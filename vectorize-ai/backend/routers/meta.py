@@ -6,6 +6,7 @@ from fastapi import APIRouter, Request
 from api.errors import error_table
 from export_engine import EXPORT_SPECS, ExportOptions
 from vectorization_engine import registry, schema_json
+from vectorization_engine.options import SEGMENTATION_VERSION
 from vectorization_engine.background import neural_available
 
 from ..deps import state
@@ -18,6 +19,7 @@ def health(request: Request):
     st = state(request)
     return {
         "ok": True,
+        "engine": SEGMENTATION_VERSION,
         "queue": st.jobs.queue_length,
         "workers": st.jobs.workers,
         "workerMode": st.jobs.mode,

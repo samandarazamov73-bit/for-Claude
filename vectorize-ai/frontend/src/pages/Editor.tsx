@@ -347,6 +347,11 @@ export default function Editor() {
         <span>{graph ? `${graph.stats.colors} colours` : ''}</span>
         <span>{graph ? `${graph.stats.shapes} shapes` : ''}</span>
         {graph?.stats.gradient_shapes ? <span>{graph.stats.gradient_shapes} gradients</span> : null}
+        {graph?.stats.enhancement ? (
+          <span title="The image was enhanced before tracing: enlarged 2× and, if blurry, deblurred" className="text-accent">
+            {graph.stats.enhancement === 'deblur' ? 'enhanced 2× · deblurred' : 'enhanced 2×'}
+          </span>
+        ) : null}
         <span>{graph ? `${graph.stats.segments} segments` : ''}</span>
         {st.selection.length > 0 && <span>{st.selection.length} selected</span>}
         <span className="ml-auto">{busy ? `${job?.status} ${pct}%` : job?.status === 'failed' ? 'error' : graph ? 'ready' : 'processing'}</span>

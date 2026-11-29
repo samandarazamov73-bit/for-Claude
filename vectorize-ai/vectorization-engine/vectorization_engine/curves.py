@@ -8,6 +8,7 @@ import numpy as np
 
 from geometry_engine import CornerOptions, CurveOptions, Line, fit_closed, fit_open, move_endpoint
 from geometry_engine.fitting import merge_collinear
+from geometry_engine.primitives import Affine
 
 from .graph import VectorGraph
 from .options import ProcessingOptions
@@ -70,9 +71,36 @@ def adaptive_sigma(base: float, contrast: float, relax: float = 1.0) -> float:
     return base * (1.0 + 1.6 * relax * _weakness(contrast))
 
 
-def fit_interface(f, g: VectorGraph, p: FitParams, max_radius: float) -> None:
+def fit_interface(f, g: VectorGraph, p: FitParams, max_radius: float, zoom: float = 1.0) -> None:
+    """Fit curves to one interface. With ``zoom`` != 1 the samples are
+    fitted in scaled coordinates and the curves scaled back."""
+    if zoom != 1.0 and not f.border:
+        a, b = (g.nodes[f.start].pt, g.nodes[f.end].pt) if not f.closed else (None, None)
+        samples = f.samples
+        f.samples = samples * zoom
+        try:
+            _fit_interface(f, g, p, max_radius * zoom, zoom)
+        finally:
+            f.samples = samples
+        back = Affine.scale(1.0 / zoom)
+        segs = [t for s in f.segments for t in s.transformed(back)]
+        if a is not None and segs:
+            if segs[0].start() != a:
+                segs = move_endpoint(segs[0], a, at_end=False) + segs[1:]
+            if segs[-1].end() != b:
+                segs = segs[:-1] + move_endpoint(segs[-1], b, at_end=True)
+        f.segments = segs
+        return
+    _fit_interface(f, g, p, max_radius, 1.0)
+
+
+def _fit_interface(f, g: VectorGraph, p: FitParams, max_radius: float, zoom: float) -> None:
+    def node(i):
+        x, y = g.nodes[i].pt
+        return (x * zoom, y * zoom) if zoom != 1.0 else (x, y)
+
     if f.border:
-        a, b = g.nodes[f.start].pt, g.nodes[f.end].pt
+        a, b = node(f.start), node(f.end)
         f.segments = [Line(a, b)]
         return
     pts, w = f.samples, f.weights
@@ -86,7 +114,7 @@ def fit_interface(f, g: VectorGraph, p: FitParams, max_radius: float) -> None:
             return
         f.segments = fit_closed(pts, w, copts, p.corner, sigma, max_radius).segments
         return
-    a, b = g.nodes[f.start].pt, g.nodes[f.end].pt
+    a, b = node(f.start), node(f.end)
     length = float(np.sqrt((np.diff(pts, axis=0) ** 2).sum(1)).sum())
     if pts.shape[0] <= 3 or length < 1.5:
         f.segments = [Line(a, b)]
@@ -100,13 +128,21 @@ def fit_interface(f, g: VectorGraph, p: FitParams, max_radius: float) -> None:
     f.segments = segs
 
 
-def fit_all(g: VectorGraph, p: FitParams, progress=None) -> None:
+def fit_all(g: VectorGraph, p: FitParams, progress=None, zoomed: dict | None = None) -> None:
+    """``zoomed``: interface id -> (zoom, params) for interfaces fitted in
+    scaled coordinates (outlines of large shapes in an enlarged image are
+    fitted in source pixels)."""
     max_radius = 4.0 * max(g.width, g.height)
     items = list(g.interfaces.values())
     total = max(1, len(items))
     step = max(1, total // 40)
+    zoomed = zoomed or {}
     for i, f in enumerate(items):
-        fit_interface(f, g, p, max_radius)
+        if f.id in zoomed:
+            zoom, pf = zoomed[f.id]
+            fit_interface(f, g, pf, max_radius, zoom)
+        else:
+            fit_interface(f, g, p, max_radius)
         if progress and i % step == 0:
             progress(i / total, f"fitting curves {i}/{total}")
 

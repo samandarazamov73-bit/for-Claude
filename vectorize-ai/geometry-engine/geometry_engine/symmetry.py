@@ -57,6 +57,17 @@ def area_centroid(poly: np.ndarray) -> np.ndarray:
     return np.array([((x + xn) * cr).sum() / (6 * a), ((y + yn) * cr).sum() / (6 * a)])
 
 
+# Distance statistics are estimated from at most this many query points (the
+# KD-tree keeps every sample): long outlines of large or upscaled artwork
+# would otherwise make each of the ~100 tested transforms slow.
+_MAX_QUERY = 1200
+
+
+def _queries(pts: np.ndarray) -> np.ndarray:
+    step = max(1, int(math.ceil(pts.shape[0] / _MAX_QUERY)))
+    return pts[::step]
+
+
 def _score(tree: cKDTree, pts: np.ndarray, m: Affine) -> tuple[float, float]:
     d, _ = tree.query(m.apply_array(pts))
     return float(d.mean()), float(np.percentile(d, 95))
@@ -66,6 +77,7 @@ def detect_symmetry(points: np.ndarray, tol: float, *, mirror: bool = True, rota
     pts = resample_closed(points, 0.5)
     c = area_centroid(pts)
     tree = cKDTree(pts)
+    q = _queries(pts)
     mean_lim, p95_lim = 0.45 * tol, 1.2 * tol
     axes: list[float] = []
     errs = []
@@ -73,16 +85,16 @@ def detect_symmetry(points: np.ndarray, tol: float, *, mirror: bool = True, rota
         cand = [0.0, math.pi / 2]
         if not axis_aligned_only:
             coarse = np.linspace(0, math.pi, 72, endpoint=False)
-            scores = np.array([_score(tree, pts, Affine.reflect(a, *c))[0] for a in coarse])
+            scores = np.array([_score(tree, q, Affine.reflect(a, *c))[0] for a in coarse])
             for i in np.argsort(scores)[:6]:
                 cand.append(float(coarse[i]))
         seen: list[float] = []
         for a0 in cand:
-            best_a, best = a0, _score(tree, pts, Affine.reflect(a0, *c))
+            best_a, best = a0, _score(tree, q, Affine.reflect(a0, *c))
             if a0 not in (0.0, math.pi / 2):
                 for step in (math.radians(1.25), math.radians(0.4), math.radians(0.12)):
                     for da in (-step, step):
-                        s = _score(tree, pts, Affine.reflect(best_a + da, *c))
+                        s = _score(tree, q, Affine.reflect(best_a + da, *c))
                         if s[0] < best[0]:
                             best_a, best = best_a + da, s
             if best[0] <= mean_lim and best[1] <= p95_lim:
@@ -97,10 +109,10 @@ def detect_symmetry(points: np.ndarray, tol: float, *, mirror: bool = True, rota
     order = 1
     if rotation:
         for n in range(12, 1, -1):
-            s = _score(tree, pts, Affine.rotate(2 * math.pi / n, *c))
+            s = _score(tree, q, Affine.rotate(2 * math.pi / n, *c))
             if s[0] <= mean_lim and s[1] <= p95_lim:
                 # every power must also map the shape onto itself
-                if all(_score(tree, pts, Affine.rotate(2 * math.pi * k / n, *c))[0] <= mean_lim for k in range(2, n)):
+                if all(_score(tree, q, Affine.rotate(2 * math.pi * k / n, *c))[0] <= mean_lim for k in range(2, n)):
                     order = n
                     errs.append(s[0])
                     break
@@ -181,9 +193,10 @@ def match_congruent(a: ShapeSignature, b: ShapeSignature, tol: float, allow_refl
             angles = [b.orientation - oa, b.orientation - oa + math.pi]
         else:
             angles = list(np.linspace(0, 2 * math.pi, 120, endpoint=False))
+        qa = _queries(a.points)
         for th in angles:
             m = Affine.translate(b.centroid[0], b.centroid[1]) @ Affine.rotate(th) @ base
-            d, _ = tree_b.query(m.apply_array(a.points))
+            d, _ = tree_b.query(m.apply_array(qa))
             s = float(d.mean())
             if best is None or s < best[0]:
                 best = (s, m)

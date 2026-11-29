@@ -264,7 +264,35 @@ def _mixture_assign(
 
 
 def label_regions(labels: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
-    """4-connected components over a multi-label map (single sparse pass)."""
+    """4-connected components over a multi-label map."""
+    values = np.unique(labels)
+    if values.shape[0] <= 32:
+        return _label_regions_per_value(labels, values)
+    return _label_regions_sparse(labels)
+
+
+def _label_regions_per_value(labels: np.ndarray, values: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    # few labels (logos, upscaled artwork): OpenCV's connected components
+    # on one mask per label, restricted to the label's bounding box
+    h, w = labels.shape
+    regions = np.zeros((h, w), np.int32)
+    colors = [-2]
+    nxt = 1
+    for v in values:
+        mask = labels == v
+        rows = np.flatnonzero(mask.any(1))
+        cols = np.flatnonzero(mask.any(0))
+        y0, y1, x0, x1 = rows[0], rows[-1] + 1, cols[0], cols[-1] + 1
+        sub = mask[y0:y1, x0:x1]
+        n, cc = cv2.connectedComponents(sub.view(np.uint8), connectivity=4, ltype=cv2.CV_32S)
+        tgt = regions[y0:y1, x0:x1]
+        tgt[sub] = cc[sub] + (nxt - 1)
+        colors.extend([int(v)] * (n - 1))
+        nxt += n - 1
+    return regions, np.asarray(colors, dtype=np.int32)
+
+
+def _label_regions_sparse(labels: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     h, w = labels.shape
     n = h * w
     idx = np.arange(n, dtype=np.int64).reshape(h, w)

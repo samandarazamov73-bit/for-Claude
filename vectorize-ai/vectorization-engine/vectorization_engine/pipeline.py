@@ -31,6 +31,7 @@ from image_processing import (
 )
 
 from image_processing.chroma import restore_subsampled_chroma
+from image_processing.enhance import MIN_SIGMA as ENHANCE_MIN_SIGMA, blur_sigma
 
 from .curves import finalize_interfaces, fit_all, fit_parameters
 from .graph import VectorGraph
@@ -211,6 +212,47 @@ def _upscaled(prepared: PreparedImage, f: int) -> PreparedImage:
     return replace(prepared, rgba=work, analysis=analysis, scale=prepared.scale * f)
 
 
+def _enhanced(prepared: PreparedImage, seg: Segmentation, f: int, sigma: float) -> PreparedImage:
+    from image_processing.enhance import enhance_flat
+
+    work = enhance_flat(prepared.rgba, seg.labels, seg.palette, factor=f, sigma=sigma)
+    analysis = replace(prepared.analysis, edge_width=prepared.analysis.edge_width * f)
+    return replace(prepared, rgba=work, analysis=analysis, scale=prepared.scale * f)
+
+
+# Regions thicker than this (largest inscribed circle, source pixels) are
+# large shapes whose outlines are fitted in source pixels.
+FINE_DETAIL_PX = 8.0
+
+
+def _coarse_interfaces(graph: VectorGraph, seg: Segmentation, up: int) -> list[int]:
+    import cv2
+    from scipy import ndimage
+
+    regions = seg.regions
+    edge = np.zeros(regions.shape, bool)
+    edge[:, 1:] |= regions[:, 1:] != regions[:, :-1]
+    edge[:, :-1] |= regions[:, :-1] != regions[:, 1:]
+    edge[1:, :] |= regions[1:, :] != regions[:-1, :]
+    edge[:-1, :] |= regions[:-1, :] != regions[1:, :]
+    dt = cv2.distanceTransform((~edge).view(np.uint8), cv2.DIST_L2, 3)
+    n = int(regions.max())
+    radius = np.asarray(ndimage.maximum(dt, labels=regions, index=np.arange(1, n + 1)), dtype=np.float64)
+    thick = 2.0 * (radius + 0.5) / up  # shape id = region id - 1
+    out = []
+    for f in graph.interfaces.values():
+        sides = [thick[s] for s in (f.left, f.right) if 0 <= s < n]
+        if sides and min(sides) >= FINE_DETAIL_PX:
+            out.append(f.id)
+    return out
+
+
+def _enhancement(seg: Segmentation) -> str | None:
+    if int(seg.stats.get("upscaled", 1)) <= 1:
+        return None
+    return "deblur" if (seg.stats.get("enhanced") or {}).get("deblurred") else "upscale"
+
+
 def _is_flat_artwork(seg: Segmentation, limit: int = 16) -> bool:
     """Logo-like input: almost all pixels flat, only a few colours, and those
     colours clearly distinct. (The bands of a smooth ramp are flat pixel by
@@ -267,9 +309,16 @@ def vectorize(
     seg = cache.load_segmentation(skey) if cache else None
     # the result reports the decoded image; an upscaled copy is internal
     source_prepared = prepared
+    work_key = f"{skey}_work"
     if seg is not None and int(seg.stats.get("upscaled", 1)) > 1:
-        prepared = _upscaled(prepared, int(seg.stats["upscaled"]))
-        a = prepared.analysis
+        # the segmentation belongs to the enlarged (and possibly deblurred)
+        # working image cached next to it
+        work = cache.load_prepared(work_key) if cache else None
+        if work is None:
+            seg = None
+        else:
+            prepared = work
+            a = prepared.analysis
     if seg is None:
         model = registry.segmentation()
 
@@ -315,19 +364,26 @@ def vectorize(
                 seg = base
         h0, w0 = prepared.rgba.shape[:2]
         if _is_flat_artwork(seg) and prepared.scale >= 1.0 and h0 * w0 * LOGO_UPSCALE**2 <= LOGO_UPSCALE_MAX_PIXELS:
-            rep("segmentation", 0.7, "tracing artwork at double resolution")
+            # Enhancement before tracing: blurry artwork is deblurred into a
+            # sharper image at double resolution; sharp artwork is enlarged.
+            sigma = blur_sigma(a.edge_width)
+            deblur = sigma >= ENHANCE_MIN_SIGMA
+            rep("segmentation", 0.62, "enhancing image quality" if deblur else "tracing artwork at double resolution")
             base_prepared = prepared
-            prepared = _upscaled(prepared, LOGO_UPSCALE)
+            prepared = _enhanced(prepared, seg, LOGO_UPSCALE, sigma) if deblur else _upscaled(prepared, LOGO_UPSCALE)
             a = prepared.analysis
             up = run_segmentation(0, 0.7, 1.0)
             if _is_flat_artwork(up, limit=24):
                 seg = up
                 seg.stats["upscaled"] = LOGO_UPSCALE
+                seg.stats["enhanced"] = {"deblurred": deblur, "blur_sigma": round(sigma, 3)}
             else:  # keep the result the decision was based on
                 prepared = base_prepared
                 a = prepared.analysis
         if cache:
             cache.save_segmentation(skey, seg)
+            if int(seg.stats.get("upscaled", 1)) > 1:
+                cache.save_prepared(work_key, prepared)
     else:
         rep("segmentation", 1.0, "using cached segmentation")
     timings["segmentation"] = time.perf_counter() - t
@@ -350,6 +406,15 @@ def vectorize(
         samples = refiner.refine(prepared.rgba, cf, samples)
     assign_samples(graph, cf, samples, soft, contrast)
     refine_junctions(graph)
+    up = int(seg.stats.get("upscaled", 1))
+    coarse_ids: list[int] = []
+    if up > 1 and not seg.fills:
+        # Boundaries were found at the enlarged resolution. Outlines of large
+        # shapes are fitted in source pixels, the units the curve and corner
+        # settings are tuned for (at 2x their straight edges and corners
+        # pick up blur and compression noise); thin strokes and small details
+        # (small text) keep the finer enlarged coordinates.
+        coarse_ids = _coarse_interfaces(graph, seg, up)
     rep("subpixel", 1.0, "sub-pixel boundaries")
     timings["subpixel"] = time.perf_counter() - t
 
@@ -361,7 +426,12 @@ def vectorize(
     flat_art = _is_flat_artwork(seg)
     gopts = replace(opts, detail="normal") if flat_art and opts.detail_level > 0 else opts
     params = fit_parameters(gopts, a.soft_edge_ratio, a.compressed, a.edge_width)
-    fit_all(graph, params, rep.sub("curves"))
+    zoomed = None
+    if coarse_ids:
+        sa = source_prepared.analysis
+        ps = fit_parameters(gopts, sa.soft_edge_ratio, sa.compressed, sa.edge_width)
+        zoomed = {i: (1.0 / up, ps) for i in coarse_ids}
+    fit_all(graph, params, rep.sub("curves"), zoomed=zoomed)
     timings["curves"] = time.perf_counter() - t
 
     # ---- stages 7-8 -----------------------------------------------------
@@ -410,6 +480,8 @@ def vectorize(
         "chroma_restored": prepared.chroma_restored,
         "flat_artwork": flat_art,
         "working_scale": round(prepared.scale, 6),
+        # "deblur" / "upscale": the image was enhanced before tracing
+        "enhancement": _enhancement(seg),
         "segmentation": seg.stats,
         "validation_problems": problems[:20],
         "timings": {k: round(v, 3) for k, v in timings.items()},

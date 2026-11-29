@@ -65,6 +65,7 @@ export interface GraphStats {
   symmetric_shapes: number
   repeated_shapes: number
   gradient_shapes?: number
+  enhancement?: 'deblur' | 'upscale' | null
   fit_tolerance: number
   timings: Record<string, number>
   analysis?: Record<string, number | boolean>

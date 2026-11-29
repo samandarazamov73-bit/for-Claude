@@ -69,6 +69,7 @@ def register(c, email="a@example.com", password="correct horse"):
 def test_health_options_and_security_headers(app_client):
     r = app_client.get("/api/health")
     assert r.json()["ok"] and r.headers["x-content-type-options"] == "nosniff"
+    assert isinstance(r.json()["engine"], int)  # lets users check which version runs
     opts = app_client.get("/api/meta/options").json()
     assert any(o["name"] == "processing.max_colors" for o in opts["processing"])
     assert any(o["name"] == "output.file_format" for o in opts["export"])
