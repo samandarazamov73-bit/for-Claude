@@ -640,6 +640,12 @@ func _build_stop() -> void:
 	sign.modulate = Color(0.1, 0.1, 0.1)
 	sign.outline_size = 0
 	sign.position = Vector3(-1.035, 2.3, 3.2)           # перед пластиной (её лицо — на x = −1,02), не за ней
+	# надпись целиком на табличке 0,42 × 0,5 м на любом языке: самая длинная строка — не шире 0,36 м
+	var sf: Font = sign.font if sign.font else ThemeDB.fallback_font
+	var sw := 1.0
+	for line in tr(sign.text).split("\n"):
+		sw = maxf(sw, sf.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, sign.font_size).x)
+	sign.pixel_size = minf(0.004, 0.36 / sw)
 	sign.rotation.y = -PI * 0.5
 	root.add_child(sign)
 	# табличка у начала тропинки
