@@ -622,19 +622,26 @@ func _build_stop() -> void:
 			Props.box(root, Vector3(0.93, 1.1 + 0.18 * (i % 3), -1.8 + i * 0.72), Vector3(0.02, 0.12, 0.5), red if i % 2 == 0 else conc)
 		Props.box(root, Vector3(0.3, 2.72, 0), Vector3(1.9, 0.14, 5.6), conc)
 		Props.box(root, Vector3(0.55, 0.45, 0), Vector3(0.4, 0.08, 3.6), Props.mat(Color(0.32, 0.22, 0.14), 0.8))
-	var pole := Props.cyl(root, Vector3(-1.0, 1.25, 3.2), 0.04, 2.5, Props.mat(Color(0.5, 0.5, 0.5), 0.5, 0.6))
-	pole.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	# столб с табличкой «А»: своя модель story/models/bus_stop_sign.glb (высота 2,5 м, табличка пустая — надпись
+	# на трёх языках пишет игра; лицом к виду «Спереди»), иначе — труба и белая пластина
+	var own_sign: Node3D = Props.own("bus_stop_sign", 2.5)
+	if own_sign:
+		root.add_child(own_sign)
+		own_sign.position = Vector3(-1.0, 0.0, 3.2)
+		own_sign.rotation.y = -PI * 0.5                   # лицо модели (+Z) — к дороге (−X)
+	else:
+		var pole := Props.cyl(root, Vector3(-1.0, 1.25, 3.2), 0.04, 2.5, Props.mat(Color(0.5, 0.5, 0.5), 0.5, 0.6))
+		pole.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		Props.box(root, Vector3(-1.01, 2.3, 3.2), Vector3(0.02, 0.5, 0.42), Props.mat(Color(0.92, 0.9, 0.8), 0.6))
 	var sign := Label3D.new()
 	sign.text = "А\nСанаторий\n«Оромгох»"
 	sign.font_size = 42
 	sign.pixel_size = 0.004
 	sign.modulate = Color(0.1, 0.1, 0.1)
 	sign.outline_size = 0
-	sign.position = Vector3(-1.0, 2.3, 3.2)
+	sign.position = Vector3(-1.035, 2.3, 3.2)           # перед пластиной (её лицо — на x = −1,02), не за ней
 	sign.rotation.y = -PI * 0.5
 	root.add_child(sign)
-	var plate := Props.box(root, Vector3(-1.01, 2.3, 3.2), Vector3(0.02, 0.5, 0.42), Props.mat(Color(0.92, 0.9, 0.8), 0.6))
-	plate.position.x -= 0.0
 	# табличка у начала тропинки
 	var p0: Vector3 = path[min(3, path.size() - 1)]
 	var arrow := Label3D.new()

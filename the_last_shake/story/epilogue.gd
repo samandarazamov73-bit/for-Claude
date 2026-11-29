@@ -77,7 +77,16 @@ func _build_room() -> void:
 	var white := _mat(Color(0.88, 0.88, 0.85))
 	var floor_m := _mat(Color(0.45, 0.42, 0.38), 0.6)
 	var metal := Props.mat(Color(0.75, 0.76, 0.78), 0.35, 0.6)
-	# комната 5 × 6 м, высота 3 м
+	# комната 5 × 6 м, высота 3 м; своя модель палаты — story/models/epi_room.glb (окно — на стене +X)
+	var own_room: Node3D = Props.own("epi_room", 6.0)
+	if own_room:
+		add_child(own_room)
+	else:
+		_build_walls(wall, white, floor_m)
+	_build_furniture(wall, white, metal)
+
+
+func _build_walls(wall: Material, white: Material, floor_m: Material) -> void:
 	Props.box(self, Vector3(0, -0.05, 0), Vector3(5.0, 0.1, 6.0), floor_m)
 	Props.box(self, Vector3(0, 3.05, 0), Vector3(5.0, 0.1, 6.0), white)
 	Props.box(self, Vector3(-2.55, 1.5, 0), Vector3(0.1, 3.0, 6.0), wall)
@@ -96,6 +105,9 @@ func _build_room() -> void:
 	Props.box(self, Vector3(2.58, 1.7, 0), Vector3(0.02, 1.6, 2.8), glass)
 	for z in [-0.7, 0.7]:
 		Props.box(self, Vector3(2.53, 1.7, z), Vector3(0.05, 1.6, 0.06), white)
+
+
+func _build_furniture(wall: Material, white: Material, metal: Material) -> void:
 	# одна лампа дневного света под потолком — холодная, ночная
 	var fill := OmniLight3D.new()
 	fill.position = Vector3(0.4, 2.8, 1.35)   # над изножьем кровати — лица доктора и родных видны
@@ -114,7 +126,21 @@ func _build_room() -> void:
 			Props.box(self, Vector3(-0.6, 0.75, z), Vector3(1.05, 0.9, 0.05), metal)
 	_model("epi_cabinet", Vector3(-2.2, 0.0, 2.2), PI * 0.5)
 	_model("epi_lamp", Vector3(0.4, 3.0, 1.35), 0.0)
-	# тело под простынёй — округлые формы, чтобы читался силуэт: голова, грудь, ноги, стопы приподнимают ткань
+	# тело под простынёй: своя модель story/models/epi_body.glb (вместе с простынёй, голова — к −Z) или
+	# округлые формы, чтобы читался силуэт: голова, грудь, ноги, стопы приподнимают ткань
+	var own_body: Node3D = Props.own("epi_body", 1.95)
+	if own_body:
+		add_child(own_body)
+		own_body.position = Vector3(-0.6, 0.64, 0.3)
+		var bb: AABB = Props.tree_aabb(own_body)
+		if bb.size.x > bb.size.z:
+			own_body.rotation.y = PI * 0.5
+	else:
+		_build_body()
+	_build_monitor(metal)
+
+
+func _build_body() -> void:
 	var sheet := _mat(Color(0.84, 0.85, 0.86), 0.95)
 	_blob(_capsule(0.2, 0.8), Vector3(-0.6, 0.8, -0.02), Vector3(PI * 0.5, 0, 0), Vector3(1.2, 1.0, 0.62), sheet)   # грудь, живот
 	_blob(_sphere(0.115), Vector3(-0.6, 0.84, -0.55), Vector3.ZERO, Vector3(1.0, 0.9, 1.1), sheet)                  # голова
@@ -122,6 +148,9 @@ func _build_room() -> void:
 		_blob(_capsule(0.085, 0.95), Vector3(-0.6 + x, 0.76, 0.72), Vector3(PI * 0.5, 0, 0), Vector3(1.0, 1.0, 0.8), sheet)   # ноги
 		_blob(_capsule(0.05, 0.2), Vector3(-0.6 + x * 1.2, 0.84, 1.17), Vector3(0.2, 0, 0), Vector3.ONE, sheet)            # стопы
 	Props.box(self, Vector3(-0.6, 0.7, 0.3), Vector3(0.98, 0.03, 2.0), sheet)       # простыня свисает с краёв
+
+
+func _build_monitor(metal: Material) -> void:
 	# монитор сердца с зелёной линией и капельница
 	var have_cab: bool = _model("epi_cabinet_2", Vector3(0.75, 0.0, -0.95), deg_to_rad(-35))
 	var top_y: float = 0.85 if have_cab else 1.1
@@ -163,7 +192,22 @@ func _build_room() -> void:
 		bag.albedo_color = Color(0.9, 0.95, 1.0, 0.5)
 		bag.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		Props.box(self, Vector3(-1.4, 1.8, -0.6), Vector3(0.12, 0.2, 0.05), bag)
-	# календарь
+	# календарь: своя картинка story/tex/calendar_1975.png (листок 60 × 75 см) или надпись на белом листе
+	var cal_tex := "res://story/tex/calendar_1975.png"
+	if ResourceLoader.exists(cal_tex):
+		var q := MeshInstance3D.new()
+		var qm := QuadMesh.new()
+		qm.size = Vector2(0.6, 0.75)
+		q.mesh = qm
+		var cm := StandardMaterial3D.new()
+		cm.albedo_texture = load(cal_tex)
+		cm.roughness = 0.9
+		q.material_override = cm
+		q.position = Vector3(-0.6, 1.85, 2.99)
+		q.rotation.y = PI
+		add_child(q)
+		_build_people()
+		return
 	var cal := Label3D.new()
 	cal.text = "НОЯБРЬ\n1975"
 	cal.font_size = 64
@@ -173,6 +217,10 @@ func _build_room() -> void:
 	cal.rotation.y = PI
 	add_child(cal)
 	Props.box(self, Vector3(-0.6, 1.85, 3.0), Vector3(0.6, 0.75, 0.01), _mat(Color(0.95, 0.94, 0.9)))
+	_build_people()
+
+
+func _build_people() -> void:
 	# доктор в белом халате (своя модель врача; без неё — «мужчина в белом»)
 	doctor = Actor.new()
 	add_child(doctor)
@@ -212,6 +260,12 @@ func _build_room() -> void:
 	cap.position = Vector3(0, 0.0, 0.03)
 	cap.scale = Vector3(1.04, 1.0, 1.08)
 	_scarf.add_child(cap)
+	var own_scarf: Node3D = Props.own("malika_scarf", 0.42)   # story/models/malika_scarf.glb — платок с хвостом
+	if own_scarf:
+		cap.queue_free()
+		_scarf.add_child(own_scarf)
+		own_scarf.rotation.y = PI                          # лицо модели (+Z) — туда же, куда смотрит голова
+		own_scarf.position.y = -0.3                        # макушка платка — чуть выше центра головы
 	var tail := MeshInstance3D.new()
 	var pm := PrismMesh.new()
 	pm.size = Vector3(0.2, 0.26, 0.02)
@@ -219,7 +273,10 @@ func _build_room() -> void:
 	tail.material_override = sc_mat
 	tail.position = Vector3(0, -0.22, 0.1)
 	tail.rotation = Vector3(-0.12, 0, PI)
-	_scarf.add_child(tail)
+	if own_scarf:
+		tail.free()
+	else:
+		_scarf.add_child(tail)
 	cam = Camera3D.new()
 	cam.fov = 58.0
 	add_child(cam)

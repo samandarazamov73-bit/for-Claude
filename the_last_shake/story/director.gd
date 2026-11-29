@@ -675,13 +675,19 @@ func _place_scalpel() -> Node3D:
 	var holder := Node3D.new()
 	game.add_child(holder)
 	holder.global_position = SCALPEL_POS
-	var blade := MeshInstance3D.new()
-	var bm := BoxMesh.new()
-	bm.size = Vector3(0.16, 0.006, 0.018)
-	blade.mesh = bm
-	blade.material_override = Props.mat(Color(0.75, 0.77, 0.8), 0.25, 0.9)
-	holder.add_child(blade)
-	blade.rotation.y = 0.5
+	var own_scalpel: Node3D = Props.own("scalpel", 0.16)       # story/models/scalpel.glb — длина ≈ 16 см вдоль X
+	if own_scalpel:
+		holder.add_child(own_scalpel)
+		var sb: AABB = Props.tree_aabb(own_scalpel)
+		own_scalpel.rotation.y = 0.5 + (PI * 0.5 if sb.size.z > sb.size.x else 0.0)   # длиной вдоль X, как лезвие
+	else:
+		var blade := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = Vector3(0.16, 0.006, 0.018)
+		blade.mesh = bm
+		blade.material_override = Props.mat(Color(0.75, 0.77, 0.8), 0.25, 0.9)
+		holder.add_child(blade)
+		blade.rotation.y = 0.5
 	var it: Area3D = Interactable.new()
 	holder.add_child(it)
 	it.setup(Vector3(0.5, 0.35, 0.5), "[E] Взять скальпель", func():
@@ -722,7 +728,8 @@ func _build_nightstand() -> void:
 	root.rotation.y = -PI * 0.5                      # ящик смотрит в комнату (+X)
 	var key := Props.glb("res://props/key_lift.glb", 0.065, 0.476)
 	nightstand["drawer"].add_child(key)
-	key.position = Vector3(0, -0.01, 0.15)
+	nightstand["key"] = key
+	key.position = nightstand.get("key_at", Vector3(0, -0.01, 0.15))
 	key.rotation = Vector3(-PI * 0.5, 0, 0)
 	var it: Area3D = Interactable.new()
 	root.add_child(it)
@@ -778,9 +785,8 @@ func _take_lift_key(play_scene: bool) -> void:
 	await tw.finished
 	ui.hint("Ключ от лифта — у тебя", 3.0)
 	await wait(0.4)
-	for c in drawer.get_children():
-		if c.get_child_count() > 0 and c is Node3D and not (c is MeshInstance3D):
-			c.visible = false
+	if is_instance_valid(nightstand.get("key")):
+		(nightstand["key"] as Node3D).visible = false
 	lift.locked = false
 	lift.forced_floor = 1
 	# дверь кабинета сама захлопывается, кто-то бьёт ладонями по матовому стеклу и убегает
@@ -1946,10 +1952,15 @@ func _tie(on: bool) -> void:
 			var b := Node3D.new()
 			player.add_child(b)
 			b.position = w
-			for i in 3:                                                  # витки бинта вокруг запястья и подлокотника
-				Props.cyl(b, Vector3(0, -0.012 * i, -0.04 + 0.045 * i), 0.047 - 0.004 * i, 0.04, cloth, Vector3(PI * 0.5, 0, 0.15 * (i - 1)))
-			Props.box(b, Vector3(0.0, 0.044, 0.0), Vector3(0.035, 0.006, 0.03), stain)
-			Props.box(b, Vector3(0.0, -0.06, 0.02), Vector3(0.07, 0.04, 0.12), cloth)    # узел под подлокотником
+			var own_b: Node3D = Props.own("bandage", 0.16)   # story/models/bandage.glb: бинт вокруг запястья и подлокотника
+			if own_b:
+				b.add_child(own_b)
+				own_b.position.y -= 0.08                     # центр модели — на запястье
+			else:
+				for i in 3:                                              # витки бинта вокруг запястья и подлокотника
+					Props.cyl(b, Vector3(0, -0.012 * i, -0.04 + 0.045 * i), 0.047 - 0.004 * i, 0.04, cloth, Vector3(PI * 0.5, 0, 0.15 * (i - 1)))
+				Props.box(b, Vector3(0.0, 0.044, 0.0), Vector3(0.035, 0.006, 0.03), stain)
+				Props.box(b, Vector3(0.0, -0.06, 0.02), Vector3(0.07, 0.04, 0.12), cloth)    # узел под подлокотником
 			for gi in b.find_children("*", "GeometryInstance3D", true, false):
 				(gi as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			_bandages.append(b)
@@ -2088,14 +2099,7 @@ func _beat_down() -> void:
 	lean_tw.tween_method(psycho.set_lean, 0.0, 0.62, 0.6)
 	await lean_tw.finished
 	# кровь под головой растёт
-	var pool := MeshInstance3D.new()
-	var cm := CylinderMesh.new()
-	cm.top_radius = 1.0
-	cm.bottom_radius = 1.0
-	cm.height = 0.004
-	cm.radial_segments = 20
-	pool.mesh = cm
-	pool.material_override = Props.mat(Color(0.18, 0.0, 0.0), 0.12)
+	var pool: MeshInstance3D = Props.blood("blood_pool", 1.0, Color(0.18, 0.0, 0.0), 20)
 	game.add_child(pool)
 	pool.global_position = Vector3(face_p.x, 7.803, face_p.z) + axis * 0.08
 	pool.scale = Vector3(0.05, 1.0, 0.05)
@@ -2157,14 +2161,7 @@ func _beat_down() -> void:
 
 
 func _blood_spot(at: Vector3, axis: Vector3) -> void:
-	var spot := MeshInstance3D.new()
-	var cm := CylinderMesh.new()
-	cm.top_radius = randf_range(0.015, 0.04)
-	cm.bottom_radius = cm.top_radius
-	cm.height = 0.003
-	cm.radial_segments = 8
-	spot.mesh = cm
-	spot.material_override = Props.mat(Color(0.22, 0.0, 0.0), 0.2)
+	var spot: MeshInstance3D = Props.blood("blood_drop", randf_range(0.015, 0.04), Color(0.22, 0.0, 0.0), 8)
 	game.add_child(spot)
 	var side := Vector3(axis.z, 0, -axis.x)
 	spot.global_position = Vector3(at.x, 7.804, at.z) + axis * randf_range(0.05, 0.35) + side * randf_range(-0.35, 0.35)
@@ -2630,7 +2627,7 @@ func _panic_attack() -> void:
 	add_child(heart)
 	heart.play()
 	var ring := AudioStreamPlayer.new()                  # звон в ушах
-	ring.stream = _tone(6400.0, 4.0)
+	ring.stream = stream("ear_ring", true) if ResourceLoader.exists("res://story/sfx/ear_ring.wav") else _tone(6400.0, 4.0)
 	ring.volume_db = -40.0
 	add_child(ring)
 	ring.play()

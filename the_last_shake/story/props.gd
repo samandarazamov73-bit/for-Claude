@@ -37,10 +37,90 @@ static func cyl(parent: Node3D, center: Vector3, r: float, h: float, m: Material
 	return mi
 
 
+## Свои модели автора вместо собранных кодом: story/models/<имя>.glb (начало координат — на полу посередине,
+## лицевая сторона — к −Z, 1 единица = 1 м). Нет файла — null, и предмет собирается из коробок, как раньше.
+const OWN_DIR := "res://story/models/"
+
+
+## size > 0 — модель любого размера приводится к нему (самая длинная сторона = size, м) и ставится низом
+## на начало координат, по центру; size = 0 — как есть.
+static func own(name: String, size := 0.0) -> Node3D:
+	var path := OWN_DIR + name + ".glb"
+	if not ResourceLoader.exists(path):
+		return null
+	var ps: PackedScene = load(path)
+	if ps == null:
+		return null
+	var m: Node3D = ps.instantiate() as Node3D
+	if m == null or size <= 0.0:
+		return m
+	var holder := Node3D.new()
+	holder.name = name
+	holder.add_child(m)
+	var b: AABB = tree_aabb(m)
+	var k: float = size / maxf(b.size[b.get_longest_axis_index()], 0.001)
+	m.scale = Vector3.ONE * k
+	m.position = -Vector3(b.get_center().x, b.position.y, b.get_center().z) * k
+	return holder
+
+
+## Общая коробка всех сеток внутри n (в осях n, без его собственного поворота и масштаба).
+static func tree_aabb(n: Node3D) -> AABB:
+	var box := AABB()
+	var first := true
+	for g in n.find_children("*", "MeshInstance3D", true, false):
+		var mi: MeshInstance3D = g
+		if mi.mesh == null:
+			continue
+		var xf := Transform3D.IDENTITY
+		var p: Node = mi
+		while p != n and p is Node3D:
+			xf = (p as Node3D).transform * xf
+			p = p.get_parent()
+		var b: AABB = xf * mi.mesh.get_aabb()
+		box = b if first else box.merge(b)
+		first = false
+	return box
+
+
+## Пятно крови на полу: своя картинка story/tex/<name>.png (вид сверху, прозрачный фон) — плоскость с ней,
+## повёрнутая наугад; нет картинки — тёмно-красный диск, как раньше. Диаметр — 2 × radius.
+static func blood(name: String, radius: float, col: Color, segs := 12) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var path := "res://story/tex/%s.png" % name
+	if ResourceLoader.exists(path):
+		var pm := PlaneMesh.new()
+		pm.size = Vector2(radius * 2.0, radius * 2.0)
+		mi.mesh = pm
+		var m := StandardMaterial3D.new()
+		m.albedo_texture = load(path)
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.roughness = 0.15                              # мокрая
+		mi.material_override = m
+		mi.rotation.y = randf() * TAU
+		return mi
+	var cm := CylinderMesh.new()
+	cm.top_radius = radius
+	cm.bottom_radius = radius
+	cm.height = 0.003
+	cm.radial_segments = segs
+	mi.mesh = cm
+	mi.material_override = mat(col, 0.12)
+	return mi
+
+
 ## Ржавая больничная каталка: 0,62 × 1,9 м, длинная сторона вдоль Z. Начало координат — на полу, посередине.
 static func gurney() -> Node3D:
 	var root := Node3D.new()
 	root.name = "Gurney"
+	var m := own("gurney", 1.9)
+	if m:
+		root.add_child(m)
+		var b: AABB = tree_aabb(m)
+		if b.size.x > b.size.z:                          # длинная сторона — вдоль Z
+			m.rotation.y = PI * 0.5
+		return root
 	var rust := mat(Color(0.36, 0.22, 0.14), 0.75, 0.45)
 	var steel := mat(Color(0.42, 0.4, 0.37), 0.5, 0.7)
 	var mattress := mat(Color(0.55, 0.52, 0.42), 0.95)
@@ -63,6 +143,29 @@ static func gurney() -> Node3D:
 static func nightstand() -> Dictionary:
 	var root := Node3D.new()
 	root.name = "Nightstand"
+	var m := own("nightstand", 0.62)
+	if m:
+		root.add_child(m)
+		m.rotation.y = PI                                # лицо модели (+Z, вид «Спереди») — к −Z, как у старой
+		# ящик — отдельная часть «Drawer» в модели: переносим её в узел без поворота, он выдвигается к −Z;
+		# нет такой части — ключ просто лежит в верхней части тумбочки
+		var dr := Node3D.new()
+		dr.name = "DrawerSlide"
+		root.add_child(dr)
+		var md: Node3D = m.find_child("Drawer*", true, false) as Node3D
+		if md:
+			var xf := Transform3D.IDENTITY
+			var p: Node = md
+			while p != root and p is Node3D:
+				xf = (p as Node3D).transform * xf
+				p = p.get_parent()
+			dr.position = xf.origin
+			md.get_parent().remove_child(md)
+			dr.add_child(md)
+			md.transform = Transform3D(xf.basis, Vector3.ZERO)
+			return {"root": root, "drawer": dr, "key_at": Vector3(0, 0.0, 0.0)}
+		dr.position = Vector3(0, 0.5, -0.1)
+		return {"root": root, "drawer": dr, "key_at": Vector3.ZERO}
 	var wood := mat(Color(0.33, 0.22, 0.14), 0.7)
 	var dark := mat(Color(0.18, 0.12, 0.08), 0.8)
 	box(root, Vector3(0, 0.31, 0), Vector3(0.45, 0.62, 0.48), wood)
@@ -202,6 +305,14 @@ static func faceless(a: Node3D) -> MeshInstance3D:
 	if model:
 		for mi in model.find_children("*", "MeshInstance3D", true, false):
 			(mi as MeshInstance3D).material_override = gown
+	var head := own("faceless_head", 0.29)              # своя гладкая голова без лица (≈ 0,22 × 0,29 м)
+	if head:
+		var holder := MeshInstance3D.new()               # тот же тип, что «яйцо»: сюжет ставит его на голову
+		holder.top_level = true
+		holder.add_child(head)
+		head.position.y = -0.145                          # «яйцо» — с центром в середине головы
+		a.add_child(holder)
+		return holder
 	var egg := MeshInstance3D.new()
 	var sm := SphereMesh.new()
 	sm.radius = 0.112
