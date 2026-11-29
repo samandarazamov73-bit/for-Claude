@@ -632,14 +632,14 @@ func _build_stop() -> void:
 	else:
 		var pole := Props.cyl(root, Vector3(-1.0, 1.25, 3.2), 0.04, 2.5, Props.mat(Color(0.5, 0.5, 0.5), 0.5, 0.6))
 		pole.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-		Props.box(root, Vector3(-1.01, 2.3, 3.2), Vector3(0.02, 0.5, 0.42), Props.mat(Color(0.92, 0.9, 0.8), 0.6))
+		Props.box(root, Vector3(-1.055, 2.3, 3.2), Vector3(0.02, 0.5, 0.42), Props.mat(Color(0.92, 0.9, 0.8), 0.6))   # перед столбом
 	var sign := Label3D.new()
 	sign.text = "А\nСанаторий\n«Оромгох»"
 	sign.font_size = 42
 	sign.pixel_size = 0.004
 	sign.modulate = Color(0.1, 0.1, 0.1)
 	sign.outline_size = 0
-	sign.position = Vector3(-1.035, 2.3, 3.2)           # перед пластиной (её лицо — на x = −1,02), не за ней
+	sign.position = Vector3(-1.07, 2.3, 3.2)            # перед пластиной (её лицо — на x = −1,065), не за ней
 	# надпись целиком на табличке 0,42 × 0,5 м на любом языке: самая длинная строка — не шире 0,36 м
 	var sf: Font = sign.font if sign.font else ThemeDB.fallback_font
 	var sw := 1.0
