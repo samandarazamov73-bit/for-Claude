@@ -64,6 +64,7 @@ func _ready() -> void:
 	_setup_environment()
 	_tune_materials()
 	_build_static_colliders()
+	stats["stair_closets"] = close_stair_closets()      # под вторым маршем на 1-м этаже — стенка кладовки
 	_build_occluders_and_ranges()
 	stats["models_swapped"] = swap_models(building)     # свои 3D-модели из sanatorium/models/
 	stats["upholstered"] = upholster()                  # бежевые диваны — в ткани, а не «фанерные ящики»
@@ -1854,6 +1855,131 @@ func _build_occluders_and_ranges() -> void:
 			ranged += 1
 	stats["occluders"] = occ
 	stats["ranged_meshes"] = ranged
+
+
+## Под вторым маршем каждой лестницы на 1-м этаже — кладовка: со стороны вестибюля у неё стенка с дверью, а со
+## стороны первого марша стенки не было — из-под лестницы светилась пустота, изнанка плит и стенки. Ставим эту
+## стенку: от колонны до наружной стены, снизу до подшивы марша (наклон 1:2) и площадки (2,65). Низ — бежевая
+## краска, верх — побелка, тёмная полоса и плинтус, как на остальных стенах; плюс коллизия.
+## Кладовка закрыта со всех четырёх сторон: в старых стенках (со стороны вестибюля, у колонны) есть щели вдоль
+## марша — изнутри за каждой стороной сплошная подложка, сквозь щель видно стену, а не пустоту под лестницей.
+## [z новой стенки, сторона первого марша (+1/−1 по z), x колонны, x площадки (низ марша), x наружной стены,
+##  z подложки за стенкой вестибюля, сторона вестибюля]
+const STAIR_CLOSETS := [[-4.97, -1.0, 31.62, 34.5, 35.94, -3.60, 1.0], [-11.23, 1.0, 4.62, 7.5, 8.94, -12.62, -1.0],
+	[-11.23, 1.0, 70.38, 67.5, 66.06, -12.62, -1.0]]
+
+
+func close_stair_closets() -> int:
+	var flights: Node3D = node("Stair1_Flights") as Node3D
+	var plaster: Material = null
+	var paint: Material = null
+	if flights is MeshInstance3D and (flights as MeshInstance3D).mesh:
+		var fm: Mesh = (flights as MeshInstance3D).mesh
+		plaster = (flights as MeshInstance3D).get_active_material(1) if fm.get_surface_count() > 1 else null
+		paint = (flights as MeshInstance3D).get_active_material(2) if fm.get_surface_count() > 2 else null
+	var dark := StandardMaterial3D.new()
+	dark.albedo_color = Color(0.22, 0.14, 0.09)
+	dark.roughness = 0.6
+	var body := StaticBody3D.new()
+	body.name = "StairClosets"
+	body.collision_layer = L_WORLD
+	body.collision_mask = 0
+	add_child(body)
+	var n := 0
+	for c in STAIR_CLOSETS:
+		var z: float = c[0]
+		var side: float = c[1]
+		var xp: float = c[2]
+		var xl: float = c[3]
+		var xo: float = c[4]
+		var y0 := FIRST_FLOOR
+		var band := y0 + 1.4                               # граница краски и побелки, как на стенах
+		var land := 2.65                                   # низ средней площадки
+		var zb: float = c[5]
+		var side_b: float = c[6]
+		var top_at := func(x: float) -> float:             # низ марша: 2,96 у площадки, вверх на 0,5 м на метр
+			return minf(2.96 + 0.5 * absf(xl - x), 4.3) + 0.04    # чуть заходит в марш — без щели у подшивы
+		# контур стенки (x, y): от колонны по полу к наружной стене, вверх до площадки, по подшиве марша назад
+		var outline := PackedVector2Array([Vector2(xp, y0), Vector2(xo, y0), Vector2(xo, land), Vector2(xl, land),
+			Vector2(xl, top_at.call(xl)), Vector2(xp, top_at.call(xp))])
+		for part in [[paint, y0, band], [plaster, band, 9.0]]:
+			var clip := PackedVector2Array([Vector2(minf(xp, xo) - 1, part[1]), Vector2(maxf(xp, xo) + 1, part[1]),
+				Vector2(maxf(xp, xo) + 1, part[2]), Vector2(minf(xp, xo) - 1, part[2])])
+			for poly in Geometry2D.intersect_polygons(outline, clip):
+				add_child(_wall_poly(poly, z, side, part[0] if part[0] else dark))
+		# подложки изнутри: за стенкой вестибюля (весь контур), у колонны и у наружной стены (до подшивы / площадки)
+		add_child(_wall_poly(outline, zb, side_b, paint if paint else dark))
+		var dx: float = signf(xo - xp)
+		var y_top: float = top_at.call(xp)
+		for wall in [[xp + dx * 0.02, -dx, y_top], [xo - dx * 0.02, dx, land]]:
+			var rect := PackedVector2Array([Vector2(z, y0), Vector2(zb, y0), Vector2(zb, wall[2]), Vector2(z, wall[2])])
+			add_child(_wall_poly_x(rect, wall[0], wall[1], plaster if plaster else dark))
+		# тёмная полоса по границе краски и плинтус у пола
+		for strip in [[band - 0.015, band + 0.015, 0.012], [y0, y0 + 0.09, 0.018]]:
+			var bx := MeshInstance3D.new()
+			var bm := BoxMesh.new()
+			bm.size = Vector3(absf(xo - xp), float(strip[1]) - float(strip[0]), float(strip[2]))
+			bx.mesh = bm
+			bx.material_override = dark
+			bx.layers = 1 << STOREY_BIT0
+			add_child(bx)
+			bx.global_position = Vector3((xp + xo) * 0.5, (float(strip[0]) + float(strip[1])) * 0.5, z + side * float(strip[2]) * 0.5)
+		_box_shape(body, Vector3(minf(xp, xo), y0, z - 0.03), Vector3(maxf(xp, xo), y0 + 1.4, z + 0.03))
+		n += 1
+	return n
+
+
+## Плоская стенка из контура (x, y) в плоскости z; лицом в сторону side по z. UV — по метрам (как у стен здания).
+func _wall_poly(poly: PackedVector2Array, z: float, side: float, mat: Material) -> MeshInstance3D:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var idx: PackedInt32Array = Geometry2D.triangulate_polygon(poly)
+	var nrm := Vector3(0, 0, side)
+	for k in range(0, idx.size(), 3):
+		var tri: Array = [poly[idx[k]], poly[idx[k + 1]], poly[idx[k + 2]]]
+		var a := Vector3(tri[0].x, tri[0].y, z)
+		var b := Vector3(tri[1].x, tri[1].y, z)
+		var cc := Vector3(tri[2].x, tri[2].y, z)
+		if (b - a).cross(cc - a).dot(nrm) < 0.0:            # обход — лицом к первому маршу
+			var t := b
+			b = cc
+			cc = t
+		for v in [a, b, cc]:
+			st.set_normal(nrm)
+			st.set_uv(Vector2(v.x, -v.y) * 0.5)
+			st.add_vertex(v + nrm * 0.004)
+	st.generate_tangents()
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	mi.material_override = mat
+	mi.layers = 1 << STOREY_BIT0
+	return mi
+
+
+## То же, но стенка поперёк — в плоскости x: контур (z, y), лицом в сторону side по x.
+func _wall_poly_x(poly: PackedVector2Array, x: float, side: float, mat: Material) -> MeshInstance3D:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var idx: PackedInt32Array = Geometry2D.triangulate_polygon(poly)
+	var nrm := Vector3(side, 0, 0)
+	for k in range(0, idx.size(), 3):
+		var a := Vector3(x, poly[idx[k]].y, poly[idx[k]].x)
+		var b := Vector3(x, poly[idx[k + 1]].y, poly[idx[k + 1]].x)
+		var cc := Vector3(x, poly[idx[k + 2]].y, poly[idx[k + 2]].x)
+		if (b - a).cross(cc - a).dot(nrm) < 0.0:
+			var t := b
+			b = cc
+			cc = t
+		for v in [a, b, cc]:
+			st.set_normal(nrm)
+			st.set_uv(Vector2(v.z, -v.y) * 0.5)
+			st.add_vertex(v)
+	st.generate_tangents()
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	mi.material_override = mat
+	mi.layers = 1 << STOREY_BIT0
+	return mi
 
 
 func _box_shape(body: Node3D, mn: Vector3, mx: Vector3) -> CollisionShape3D:

@@ -2041,6 +2041,11 @@ func _camviews() -> void:
 	pl.set_physics_process(false)
 	g.cam_attr.auto_exposure_speed = 30.0
 	var cam := Camera3D.new()
+	if _arg("fill", "") != "":                          # --fill — свет у камеры (видно тёмные углы)
+		var fl := OmniLight3D.new()
+		fl.light_energy = float(_arg("fill", "1"))
+		fl.omni_range = 8.0
+		cam.add_child(fl)
 	cam.fov = float(_arg("fov", "70"))
 	cam.near = 0.03
 	g.add_child(cam)
