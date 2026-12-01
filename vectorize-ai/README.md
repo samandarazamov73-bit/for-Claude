@@ -46,6 +46,7 @@ pip install -e ".[bench]"   # vtracer (MIT) для сравнения в бен�
 | `make run` | запуск сервера на :8000 |
 | `make examples` | перегенерировать демо-изображения `backend/examples/*.png` |
 | `python scripts/benchmark.py --compare --vtracer` | замер качества: без градиентов / с градиентами / vtracer; можно передать свои картинки |
+| `python scripts/text_benchmark.py NAME` | бенчмарк точности текста: 7 шрифтов × 4 кегля × 2 цветовые пары × PNG / JPEG / размытый JPEG |
 | `python -m billing.admin ...` | операторские команды: начислить кредиты, назначить план (см. ниже) |
 
 ## Структура
@@ -109,7 +110,7 @@ curl http://localhost:8000/api/v1/vectorize -u 'API_ID:API_SECRET' \
 ## Тесты
 
 ```bash
-python -m pytest            # 131 тест: декодирование, сегментация, геометрия, конвейер, экспорт, бэкенд
+python -m pytest            # 137 тестов: декодирование, сегментация, геометрия, конвейер, экспорт, бэкенд
 cd frontend && npm test     # vitest
 ```
 

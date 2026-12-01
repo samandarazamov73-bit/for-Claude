@@ -108,13 +108,31 @@ def apply_primitive(g: VectorGraph, shape, prim, tol: float) -> bool:
     return True
 
 
-def recognize_shapes(g: VectorGraph, opts: ProcessingOptions, tol: float, progress=None) -> int:
+def _scale_primitive(prim, k: float):
+    """The primitive enlarged by ``k`` about the origin."""
+    m = Affine.scale(k)
+    params = dict(prim.params)
+    for key in ("cx", "cy", "r", "rx", "ry", "x", "y", "width", "height", "radius", "outer_radius", "inner_radius"):
+        if isinstance(params.get(key), (int, float)):
+            params[key] = params[key] * k
+    if isinstance(params.get("points"), list):
+        params["points"] = [[x * k, y * k] for x, y in params["points"]]
+    if isinstance(params.get("center"), (list, tuple)):
+        params["center"] = [v * k for v in params["center"]]
+    pieces = [t for p in prim.pieces for t in p.transformed(m)]
+    vertices = [(x * k, y * k) for x, y in prim.vertices]
+    return type(prim)(prim.kind, params, pieces, prim.error * k, vertices)
+
+
+def recognize_shapes(g: VectorGraph, opts: ProcessingOptions, tol: float, progress=None, unit: float = 1.0) -> int:
+    """``unit``: working pixels per pixel of the resolution the recogniser
+    is tuned for (artwork traced finer is recognised in those units)."""
     enabled = opts.enabled_shapes()
     if not enabled:
         return 0
     # at higher detail levels the many tiny regions are texture, not geometry:
     # idealising them would cost time and fidelity
-    min_area = (10, 40, 150, 400)[opts.detail_level]
+    min_area = (10, 40, 150, 400)[opts.detail_level] * unit * unit
     shapes = sorted((s for s in g.shapes.values() if not s.transparent and s.area >= min_area and s.loops), key=lambda s: s.area)
     found = 0
     shape_tol = max(0.7, tol * 1.5)
@@ -127,11 +145,13 @@ def recognize_shapes(g: VectorGraph, opts: ProcessingOptions, tol: float, progre
         pts = loop_samples(g, outer)
         if pts is None or pts.shape[0] < 8:
             continue
-        size = math.sqrt(max(s.area, 1.0))
-        prim = recognize(pts, max(shape_tol, 0.004 * size), enabled)
+        size = math.sqrt(max(s.area, 1.0)) / unit
+        prim = recognize(pts / unit, max(shape_tol, 0.004 * size), enabled)
         if prim is None:
             continue
-        if apply_primitive(g, s, prim, shape_tol):
+        if unit != 1.0:
+            prim = _scale_primitive(prim, unit)
+        if apply_primitive(g, s, prim, shape_tol * unit):
             s.primitive = prim.to_json()
             found += 1
     return found

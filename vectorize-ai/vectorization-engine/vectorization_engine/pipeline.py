@@ -200,22 +200,40 @@ def prepare(data: bytes, opts: ProcessingOptions, crop: tuple[int, int, int, int
 # only two or three pixels wide, too few for clean outlines and corners.
 LOGO_UPSCALE = 2
 LOGO_UPSCALE_MAX_PIXELS = 6_400_000
+# Below this blur estimate the artwork is sharp (anti-aliasing and JPEG only):
+# its edges are rebuilt from the anti-aliased coverage too, which keeps the
+# inner corners of small letters square.
+SHARP_SIGMA = 0.35
+FIT_SCALE = 2  # working resolution the curve, corner and shape settings are tuned for
 
 
 def _upscaled(prepared: PreparedImage, f: int) -> PreparedImage:
     import cv2
 
     h, w = prepared.rgba.shape[:2]
-    work = cv2.resize(prepared.rgba.astype(np.float32), (w * f, h * f), interpolation=cv2.INTER_CUBIC)
-    work = np.clip(work + 0.5, 0, 255).astype(np.uint8)
+    src = prepared.rgba
+    work = cv2.resize(src.astype(np.float32), (w * f, h * f), interpolation=cv2.INTER_CUBIC)
+    # no ringing: bicubic overshoot next to an edge (a halo darker than the
+    # background around light letters) would become a colour of its own
+    k3 = np.ones((3, 3), np.uint8)
+    lo = cv2.resize(cv2.erode(src, k3), (w * f, h * f), interpolation=cv2.INTER_NEAREST)
+    hi = cv2.resize(cv2.dilate(src, k3), (w * f, h * f), interpolation=cv2.INTER_NEAREST)
+    work = np.clip(np.clip(work + 0.5, lo, hi), 0, 255).astype(np.uint8)
     analysis = replace(prepared.analysis, edge_width=prepared.analysis.edge_width * f)
     return replace(prepared, rgba=work, analysis=analysis, scale=prepared.scale * f)
+
+
+# local half-width range over which edges are rebuilt (thin strokes fully,
+# large shapes not at all): blurry artwork, sharp artwork
+DEBLUR_WIDTHS = (2.5, 6.0)
+SHARP_WIDTHS = (1.5, 3.0)
 
 
 def _enhanced(prepared: PreparedImage, seg: Segmentation, f: int, sigma: float) -> PreparedImage:
     from image_processing.enhance import enhance_flat
 
-    work = enhance_flat(prepared.rgba, seg.labels, seg.palette, factor=f, sigma=sigma)
+    thin, thick = DEBLUR_WIDTHS if sigma >= ENHANCE_MIN_SIGMA else SHARP_WIDTHS
+    work = enhance_flat(prepared.rgba, seg.labels, seg.palette, factor=f, sigma=sigma, thin=thin, thick=thick)
     analysis = replace(prepared.analysis, edge_width=prepared.analysis.edge_width * f)
     return replace(prepared, rgba=work, analysis=analysis, scale=prepared.scale * f)
 
@@ -259,7 +277,8 @@ def _is_flat_artwork(seg: Segmentation, limit: int = 16) -> bool:
     pixel too, but their colours are only a threshold apart.)"""
     if seg.fills:  # smooth gradients were found: not flat artwork
         return False
-    if float(seg.stats.get("flat_ratio", 0.0)) < 0.85 or not 0 < len(seg.palette) <= limit:
+    flat = max(float(seg.stats.get("flat_ratio", 0.0)), float(seg.stats.get("flat_like_ratio", 0.0)))
+    if flat < 0.85 or not 0 < len(seg.palette) <= limit:
         return False
     from image_processing.color import rgba_features
 
@@ -333,6 +352,7 @@ def vectorize(
                 min_region_px=opts.min_area_px,
                 color_threshold=opts.color_threshold,
                 detail=level,
+                lossy=str(prepared.source_format).upper() in ("JPEG", "WEBP"),
             )
             out = model.segment(
                 prepared.rgba,
@@ -363,19 +383,23 @@ def vectorize(
             if _is_flat_artwork(base):
                 seg = base
         h0, w0 = prepared.rgba.shape[:2]
-        if _is_flat_artwork(seg) and prepared.scale >= 1.0 and h0 * w0 * LOGO_UPSCALE**2 <= LOGO_UPSCALE_MAX_PIXELS:
+        sigma = blur_sigma(a.edge_width)
+        deblur = sigma >= ENHANCE_MIN_SIGMA
+        factor = LOGO_UPSCALE
+        if _is_flat_artwork(seg) and prepared.scale >= 1.0 and h0 * w0 * factor * factor <= LOGO_UPSCALE_MAX_PIXELS:
             # Enhancement before tracing: blurry artwork is deblurred into a
             # sharper image at double resolution; sharp artwork is enlarged.
-            sigma = blur_sigma(a.edge_width)
-            deblur = sigma >= ENHANCE_MIN_SIGMA
-            rep("segmentation", 0.62, "enhancing image quality" if deblur else "tracing artwork at double resolution")
+            rep("segmentation", 0.62, "enhancing image quality" if deblur else f"tracing artwork at {factor}x resolution")
             base_prepared = prepared
-            prepared = _enhanced(prepared, seg, LOGO_UPSCALE, sigma) if deblur else _upscaled(prepared, LOGO_UPSCALE)
+            if deblur or sigma < SHARP_SIGMA:
+                prepared = _enhanced(prepared, seg, factor, sigma)
+            else:
+                prepared = _upscaled(prepared, factor)
             a = prepared.analysis
             up = run_segmentation(0, 0.7, 1.0)
             if _is_flat_artwork(up, limit=24):
                 seg = up
-                seg.stats["upscaled"] = LOGO_UPSCALE
+                seg.stats["upscaled"] = factor
                 seg.stats["enhanced"] = {"deblurred": deblur, "blur_sigma": round(sigma, 3)}
             else:  # keep the result the decision was based on
                 prepared = base_prepared
@@ -427,20 +451,29 @@ def vectorize(
     gopts = replace(opts, detail="normal") if flat_art and opts.detail_level > 0 else opts
     params = fit_parameters(gopts, a.soft_edge_ratio, a.compressed, a.edge_width)
     zoomed = None
-    if coarse_ids:
+    if up > 1 and not seg.fills:
         sa = source_prepared.analysis
+        zoomed = {}
+        if up > FIT_SCALE:
+            # small details: the curve and corner settings are tuned for a
+            # 2x working resolution; a finer trace only adds sample detail
+            pf = fit_parameters(gopts, sa.soft_edge_ratio, sa.compressed, sa.edge_width * FIT_SCALE)
+            zoomed.update({i: (FIT_SCALE / up, pf) for i in graph.interfaces})
         ps = fit_parameters(gopts, sa.soft_edge_ratio, sa.compressed, sa.edge_width)
-        zoomed = {i: (1.0 / up, ps) for i in coarse_ids}
+        zoomed.update({i: (1.0 / up, ps) for i in coarse_ids})
     fit_all(graph, params, rep.sub("curves"), zoomed=zoomed)
     timings["curves"] = time.perf_counter() - t
 
     # ---- stages 7-8 -----------------------------------------------------
     t = time.perf_counter()
-    n_prims = recognize_shapes(graph, gopts, params.tolerance, rep.sub("shapes"))
+    # shape and symmetry tolerances in working pixels, as tuned at 2x
+    k_tol = up / FIT_SCALE if up > FIT_SCALE else 1.0
+    n_prims = recognize_shapes(graph, gopts, params.tolerance, rep.sub("shapes"), unit=k_tol)
     timings["shapes"] = time.perf_counter() - t
     t = time.perf_counter()
-    n_sym = apply_symmetry(graph, gopts, params.curve, params.corner, rep.sub("symmetry"))
-    n_rep = apply_repeats(graph, gopts, params.curve, params.corner)
+    sopts = replace(gopts, symmetry_tolerance=gopts.symmetry_tolerance * k_tol) if k_tol != 1.0 else gopts
+    n_sym = apply_symmetry(graph, sopts, params.curve, params.corner, rep.sub("symmetry"))
+    n_rep = apply_repeats(graph, sopts, params.curve, params.corner)
     timings["symmetry"] = time.perf_counter() - t
 
     # ---- stage 9 --------------------------------------------------------

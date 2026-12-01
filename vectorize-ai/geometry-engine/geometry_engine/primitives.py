@@ -376,7 +376,9 @@ class Arc(Segment):
         return abs(self.sweep) * self.r
 
     def to_json(self):
-        return ["A", _r(self.cx), _r(self.cy), _r(self.r), _r(self.start_angle, 6), _r(self.sweep, 6)]
+        # end points follow from centre, radius and angles: stored finer than
+        # plain coordinates so they still meet their neighbours after a reload
+        return ["A", _r(self.cx, 6), _r(self.cy, 6), _r(self.r, 6), _r(self.start_angle, 9), _r(self.sweep, 9)]
 
 
 @dataclass(slots=True)
@@ -437,13 +439,13 @@ class EllipticArc(Segment):
     def to_json(self):
         return [
             "E",
-            _r(self.cx),
-            _r(self.cy),
-            _r(self.rx),
-            _r(self.ry),
-            _r(self.rotation, 6),
-            _r(self.start_angle, 6),
-            _r(self.sweep, 6),
+            _r(self.cx, 6),
+            _r(self.cy, 6),
+            _r(self.rx, 6),
+            _r(self.ry, 6),
+            _r(self.rotation, 9),
+            _r(self.start_angle, 9),
+            _r(self.sweep, 9),
         ]
 
 

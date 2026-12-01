@@ -43,6 +43,7 @@ class SegmentationOptions:
     color_threshold: float = 0.0  # dE76; 0 = automatic
     thin_lines: bool = True  # continue thin lines into partially covered pixels
     detail: int = 0  # 0 normal, 1 high, 2 max, 3 photo: finer colours, smaller regions
+    lossy: bool = False  # decoded from a lossy format (JPEG): block artefacts expected
 
 
 # Detail levels (normal, high, max, photo): colour threshold scale and floor,
@@ -617,18 +618,30 @@ def _consolidate_blend_colors(labels: np.ndarray, pm: np.ndarray, colors: np.nda
     to a main colour (``feats`` = CIELAB features) is a near duplicate and
     joins it. Only applies to palettes of at most ``max_colors``."""
     k = colors.shape[0]
-    if k < 3 or k > max_colors:
-        return labels, 0
     opaque = labels >= 0
     total = float(opaque.sum())
     if total <= 0:
         return labels, 0
     cnt = np.bincount(labels[opaque].ravel(), minlength=k).astype(np.float64)
+    # colours of the design: JPEG noise adds many entries of a few pixels
+    # each, which do not count against the limit (they are cleaned up too)
+    used = int((cnt > 0).sum())
+    significant = int((cnt >= 0.003 * total).sum())
+    if used < 3 or significant > max_colors:
+        return labels, 0
     out = labels.copy()
     merged = 0
     if feats is not None and thr > 0:
         # near duplicates (closer than the colour threshold) are one colour
-        # in flat artwork, whatever their share: the smaller joins the larger
+        # in flat artwork, whatever their share. The colour of the interiors
+        # wins (the paler shade along the edges of thin letters can have more
+        # pixels than their pure colour).
+        same = np.ones(labels.shape, bool)
+        same[1:, :] &= labels[1:, :] == labels[:-1, :]
+        same[:-1, :] &= labels[:-1, :] == labels[1:, :]
+        same[:, 1:] &= labels[:, 1:] == labels[:, :-1]
+        same[:, :-1] &= labels[:, :-1] == labels[:, 1:]
+        interior = np.bincount(labels[same & opaque].ravel(), minlength=k).astype(np.float64)
         alive = [i for i in range(k) if cnt[i] > 0]
         pairs = sorted((float(np.linalg.norm(feats[i] - feats[j])), i, j) for x, i in enumerate(alive) for j in alive[x + 1 :])
         target = list(range(k))
@@ -641,10 +654,15 @@ def _consolidate_blend_colors(labels: np.ndarray, pm: np.ndarray, colors: np.nda
                 j = target[j]
             if i == j:
                 continue
-            big_, small_ = (i, j) if cnt[i] >= cnt[j] else (j, i)
+            # compare the merged groups' own colours: no chaining through a
+            # gradual run of blend shades (blurry text) down to the background
+            if float(np.linalg.norm(feats[i] - feats[j])) >= thr:
+                continue
+            big_, small_ = (i, j) if (interior[i], cnt[i]) >= (interior[j], cnt[j]) else (j, i)
             target[small_] = big_
             cnt[big_] += cnt[small_]
             cnt[small_] = 0
+            interior[big_] += interior[small_]
             merged += 1
         if merged:
             root = np.array(target)
@@ -665,18 +683,41 @@ def _consolidate_blend_colors(labels: np.ndarray, pm: np.ndarray, colors: np.nda
             m = (out == i).astype(np.uint8)
             thick[i] = float(cv2.distanceTransform(m, cv2.DIST_L2, 3).max()) >= 4.0
     majors = [i for i in range(k) if share[i] >= minor_share and solid[i] and thick[i]]
-    if len(majors) < 2:
-        return out, merged
     rgb = colors[:, :3].astype(np.float64)
+    # Thin design colours: small or light lettering never has an area of
+    # its own colour 8 px across, but its colour is not a mix of the other
+    # main colours - it lies far outside the segments between them. Added
+    # farthest first, so the pure colour of the letters wins over the
+    # paler anti-aliased shades around it.
+    if not majors:
+        alive = [i for i in range(k) if cnt[i] > 0 and solid[i]]
+        if alive:
+            majors = [max(alive, key=lambda i: cnt[i])]
+    cand = [i for i in range(k) if i not in majors and cnt[i] > 0 and solid[i] and share[i] >= 0.003]
+
+    def outside(c: int) -> float:
+        dist = min(float(np.linalg.norm(rgb[c] - rgb[m])) for m in majors)
+        for ia, a in enumerate(majors):
+            for b in majors[ia + 1 :]:
+                d = rgb[b] - rgb[a]
+                dd = float(d @ d)
+                if dd < 1e-9:
+                    continue
+                v = rgb[c] - rgb[a]
+                t = float(v @ d) / dd
+                if 0.0 <= t <= 1.0:
+                    dist = min(dist, float(np.linalg.norm(v - t * d)))
+        return dist
+
     lum = rgb @ np.array([0.299, 0.587, 0.114])
 
     def chroma(c):
         yv = float(c @ np.array([0.299, 0.587, 0.114]))
         return np.array([(c[2] - yv) / 1.772, (c[0] - yv) / 1.402])
 
-    for c in range(k):
-        if c in majors or cnt[c] == 0 or not solid[c]:
-            continue
+    def explain(c: int):
+        """(score, a, b) when colour c is a mix of main colours a and b, or a
+        copy of one with part of its chroma lost to the other (JPEG)."""
         best = None
         for ia, a in enumerate(majors):
             for b in majors[ia + 1 :]:
@@ -706,19 +747,104 @@ def _consolidate_blend_colors(labels: np.ndarray, pm: np.ndarray, colors: np.nda
                         score = 0.5 * pc / math.sqrt(cdd)
                         if best is None or score < best[0]:
                             best = (score, a, b)
+        return best
+
+    def nearest_major(c: int) -> tuple[float, int]:
+        return min((float(np.linalg.norm(rgb[c] - rgb[m])), m) for m in majors)
+
+    while majors and cand and len(majors) < max_colors:
+        far = max(cand, key=outside)
+        cand.remove(far)
+        if outside(far) < 60.0:
+            break
+        if nearest_major(far)[0] < 40.0 or (len(majors) >= 2 and explain(far) is not None):
+            continue  # a shade of a main colour, not a design colour
+        majors.append(far)
+    if len(majors) < 2:
+        return out, merged
+
+    for c in range(k):
+        if c in majors or cnt[c] == 0 or not solid[c]:
+            continue
+        dist, m = nearest_major(c)
+        if dist < 30.0 and not thick[c]:
+            # a thin, slightly shifted copy of a main colour (JPEG ringing
+            # next to an edge): it is that colour
+            out[labels == c] = m
+            merged += 1
+            continue
+        if not thick[c] and _overshoot(rgb, c, m, majors):
+            # ringing past a main colour, away from its neighbour (a halo
+            # darker than a dark background around light letters)
+            out[labels == c] = m
+            merged += 1
+            continue
+        best = explain(c)
         if best is None:
             continue
         _, a, b = best
+        # the rarer colour is the stroke (letters on a background)
+        fg, bgc = (a, b) if cnt[a] <= cnt[b] else (b, a)
         ys, xs = np.nonzero(labels == c)
-        px = pm[ys, xs, :3].astype(np.float64)
-        if abs(lum[a] - lum[b]) >= 40.0:
-            cov = (px @ np.array([0.299, 0.587, 0.114]) - lum[b]) / (lum[a] - lum[b])
+        h, w = labels.shape
+        y0, y1 = max(int(ys.min()) - 1, 0), min(int(ys.max()) + 2, h)
+        x0, x1 = max(int(xs.min()) - 1, 0), min(int(xs.max()) + 2, w)
+        sub = pm[y0:y1, x0:x1, :3].astype(np.float64)
+        if abs(lum[fg] - lum[bgc]) >= 40.0:
+            cov = (sub @ np.array([0.299, 0.587, 0.114]) - lum[bgc]) / (lum[fg] - lum[bgc])
         else:
-            d = rgb[a] - rgb[b]
-            cov = ((px - rgb[b]) @ d) / max(float(d @ d), 1e-9)
-        out[ys, xs] = np.where(cov >= 0.5, a, b)
+            d = rgb[fg] - rgb[bgc]
+            cov = ((sub - rgb[bgc]) @ d) / max(float(d @ d), 1e-9)
+        cov = np.clip(cov, 0.0, 1.0)
+        # Pixels on the ridge of a stroke thinner than a pixel (light or
+        # small lettering) keep the stroke colour below half coverage: a
+        # faint stroke drawn a little bold reads, a dropped one breaks the
+        # letter apart.
+        pad = np.pad(cov, 1, mode="edge")
+        ridge = ((cov >= pad[1:-1, :-2]) & (cov >= pad[1:-1, 2:])) | ((cov >= pad[:-2, 1:-1]) & (cov >= pad[2:, 1:-1]))
+        keep = (cov >= 0.5) | (ridge & (cov >= 0.2))
+        out[ys, xs] = np.where(keep[ys - y0, xs - x0], fg, bgc)
         merged += 1
     return out, merged
+
+
+def _overshoot(rgb: np.ndarray, c: int, m: int, majors: list[int]) -> bool:
+    """Colour c lies just beyond main colour m on the line from another main
+    colour through m (t in [-0.3, 0) seen from m), close to that line."""
+    for o in majors:
+        if o == m:
+            continue
+        d = rgb[o] - rgb[m]
+        dd = float(d @ d)
+        if dd < 900.0:
+            continue
+        v = rgb[c] - rgb[m]
+        t = float(v @ d) / dd
+        perp = float(np.linalg.norm(v - t * d))
+        if -0.3 <= t < 0.0 and perp <= max(15.0, 0.12 * math.sqrt(dd)):
+            return True
+    return False
+
+
+def _near_boundary(labels: np.ndarray, radius: float) -> np.ndarray:
+    """Pixels within ``radius`` px of a change of label."""
+    edge = np.zeros(labels.shape, bool)
+    edge[:, 1:] |= labels[:, 1:] != labels[:, :-1]
+    edge[:, :-1] |= labels[:, :-1] != labels[:, 1:]
+    edge[1:, :] |= labels[1:, :] != labels[:-1, :]
+    edge[:-1, :] |= labels[:-1, :] != labels[1:, :]
+    if not edge.any():
+        return edge
+    dt = cv2.distanceTransform((~edge).view(np.uint8), cv2.DIST_L2, 3)
+    return dt <= radius
+
+
+def _flat_like(labels: np.ndarray, flat: np.ndarray, transparent: np.ndarray, edge_width: float) -> float:
+    opaque = ~transparent
+    if not opaque.any():
+        return 0.0
+    near = _near_boundary(labels, 1.5 + 0.75 * max(edge_width - 1.0, 0.0))
+    return float((flat | near)[opaque].mean())
 
 
 def _candidates(filled: np.ndarray, ys: np.ndarray, xs: np.ndarray, near: np.ndarray, offset: int) -> np.ndarray:
@@ -895,9 +1021,17 @@ def segment(rgba: np.ndarray, opts: SegmentationOptions, *, noise_sigma: float =
     if k and opts.thin_lines:
         labels, extended = _unify_thin_lines(labels, pm, colors, noise_sigma, compressed)
     blends = 0
-    if k and not opts.palette and float(flat.mean()) >= 0.85:
+    # Flat artwork: almost every pixel is flat or lies on an edge between
+    # two flat areas (lettering has many edges: their anti-aliased pixels
+    # are not "non-flat" content).
+    near_edge = _near_boundary(labels, 1.5 + 0.75 * max(edge_width - 1.0, 0.0))
+    flat_like = float((flat | near_edge)[~transparent].mean()) if (~transparent).any() else 0.0
+    if k and not opts.palette and max(float(flat.mean()), flat_like) >= 0.85:
         # flat artwork: blend colours are anti-aliasing, not design colours
-        labels, blends = _consolidate_blend_colors(labels, pm, colors, centers, thr)
+        # shades closer than ~10 dE (12 in a detected JPEG) are artefacts of
+        # one colour - flat 8x8 block patches, ringing - not two colours of
+        # the design
+        labels, blends = _consolidate_blend_colors(labels, pm, colors, centers, max(thr, 12.0 if (compressed or opts.lossy) else 10.0))
 
     # ---- custom palette snapping ----------------------------------------
     out_colors = np.clip(colors + 0.5, 0, 255).astype(np.int64) if k else np.zeros((0, 4), np.int64)
@@ -970,6 +1104,7 @@ def segment(rgba: np.ndarray, opts: SegmentationOptions, *, noise_sigma: float =
         "colors": int(palette.shape[0]),
         "regions": int(region_color.shape[0] - 1),
         "flat_ratio": round(float(flat.mean()), 4),
+        "flat_like_ratio": round(_flat_like(labels, flat, transparent, edge_width), 4),
         "color_threshold": round(float(thr), 3),
         "min_region_px": round(float(min_region), 3),
         "speckles_removed": int(speckles),

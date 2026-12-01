@@ -348,8 +348,8 @@ export default function Editor() {
         <span>{graph ? `${graph.stats.shapes} shapes` : ''}</span>
         {graph?.stats.gradient_shapes ? <span>{graph.stats.gradient_shapes} gradients</span> : null}
         {graph?.stats.enhancement ? (
-          <span title="The image was enhanced before tracing: enlarged 2× and, if blurry, deblurred" className="text-accent">
-            {graph.stats.enhancement === 'deblur' ? 'enhanced 2× · deblurred' : 'enhanced 2×'}
+          <span title="The image was enhanced before tracing: enlarged and, if blurry, deblurred" className="text-accent">
+            {`enhanced ${Math.round(graph.scale)}×${graph.stats.enhancement === 'deblur' ? ' · deblurred' : ''}`}
           </span>
         ) : null}
         <span>{graph ? `${graph.stats.segments} segments` : ''}</span>

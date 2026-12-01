@@ -135,6 +135,8 @@ def enhance_flat(
     internal: int = 4,
     iters: int = 12,
     push: float = 1.25,
+    thin: float = 2.5,
+    thick: float = 6.0,
 ) -> np.ndarray:
     """Return a ``factor`` times larger RGBA image of flat artwork with
     deblurred, sharp colour boundaries. ``labels``/``palette`` come from a
@@ -144,7 +146,7 @@ def enhance_flat(
     if fi % factor:
         fi = factor
     c1, c2, a, pal = mixtures(rgba, labels, palette, radius=2 if sigma >= 0.6 else 1)
-    weight = feature_weight(labels)
+    weight = feature_weight(labels, thin, thick)
     mixed = c2 != c1
     k1 = pal.shape[0]
     counts = np.bincount(c1.ravel(), minlength=k1)
