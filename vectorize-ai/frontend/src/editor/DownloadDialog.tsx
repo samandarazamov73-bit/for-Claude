@@ -7,12 +7,13 @@ import { useCapabilities } from '../lib/capabilities'
 import { useAuth } from '../store/auth'
 import { Section, Segmented, Switch } from './controls'
 
-type Fmt = 'svg' | 'pdf' | 'eps' | 'dxf' | 'png'
+type Fmt = 'svg' | 'pdf' | 'eps' | 'cmx' | 'dxf' | 'png'
 
 const FORMATS: { value: Fmt; label: string; note: string }[] = [
   { value: 'svg', label: 'SVG', note: 'Web, Illustrator, Figma, Inkscape' },
   { value: 'pdf', label: 'PDF', note: 'Print, documents (PDF 1.4)' },
   { value: 'eps', label: 'EPS', note: 'Legacy print workflows (EPSF 3.0)' },
+  { value: 'cmx', label: 'CorelDRAW', note: 'Corel Presentation Exchange (.cmx): open in CorelDRAW with File › Open, then save as .cdr. Gradients become solid colours — use PDF for those.' },
   { value: 'dxf', label: 'DXF', note: 'CAD, laser and vinyl cutters' },
   { value: 'png', label: 'PNG', note: 'Raster rendering of the vectors' },
 ]
@@ -75,7 +76,7 @@ export function DownloadDialog({ open, onClose, token, filename, isExample, size
   return (
     <Modal open={open} onClose={onClose} title="Download">
       <div className="-mx-5 -mt-5">
-        <div className="grid grid-cols-5 border-b border-line">
+        <div className="grid grid-cols-3 border-b border-line sm:grid-cols-6">
           {FORMATS.map((f) => (
             <button key={f.value} onClick={() => setFmt(f.value)} className={`border-b-2 py-3 text-sm font-semibold ${fmt === f.value ? 'border-accent text-ink' : 'border-transparent text-muted hover:text-ink'}`}>
               {f.label}

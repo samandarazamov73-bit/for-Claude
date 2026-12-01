@@ -7,11 +7,12 @@ from dataclasses import dataclass, field, fields
 from geometry_engine import Affine, Line, Segment
 from geometry_engine.paint import GradientPaint
 
-FORMATS = ("svg", "pdf", "eps", "dxf", "png")
+FORMATS = ("svg", "pdf", "eps", "cmx", "dxf", "png")
 MIME = {
     "svg": "image/svg+xml",
     "pdf": "application/pdf",
     "eps": "application/postscript",
+    "cmx": "image/x-cmx",
     "dxf": "application/dxf",
     "png": "image/png",
 }

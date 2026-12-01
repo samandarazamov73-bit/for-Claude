@@ -132,7 +132,7 @@ def test_download_requires_subscription_and_examples_are_free(app_client):
     r = c.post(f"/api/examples/{ex[0]['name']}", headers=H)
     tok = r.json()["token"]
     wait_job(c, r.json()["jobId"])
-    for fmt in ("svg", "pdf", "eps", "dxf", "png"):
+    for fmt in ("svg", "pdf", "eps", "cmx", "dxf", "png"):
         d = c.get(f"/api/images/{tok}/download?format={fmt}")
         assert d.status_code == 200, d.text
         assert "attachment" in d.headers["content-disposition"]

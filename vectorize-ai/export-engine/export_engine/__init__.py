@@ -1,4 +1,4 @@
-"""Export engine: SVG, PDF, EPS, DXF and PNG writers."""
+"""Export engine: SVG, PDF, EPS, CMX (CorelDRAW), DXF and PNG writers."""
 from .common import EXPORT_SPECS, FORMATS, MIME, ExportError, ExportOptions, build_drawing, parse_export_public
 from .png import RasterTooLarge, rasterize_drawing, render_graph, write_png
 from .svg import write_svg
@@ -18,6 +18,10 @@ def export(graph, opts: ExportOptions) -> bytes:
         from .eps import write_eps
 
         return write_eps(graph, opts)
+    if fmt == "cmx":
+        from .cmx import write_cmx
+
+        return write_cmx(graph, opts)
     if fmt == "dxf":
         from .dxf import write_dxf
 

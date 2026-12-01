@@ -64,9 +64,10 @@ Shape     (id, color, loops: [[(interface, reversed)…] outer, holes…], paren
 | SVG 1.0 / 1.1 / Tiny 1.2 | компактные относительные пути (0,01 px, без накопления ошибки округления) (в Tiny 1.2 дуги переводятся в Безье), нативные `circle`/`ellipse`/`rect`/`polygon` для распознанных фигур, cut-outs или stacked, группировка none / color / parent / layer, заливка, обводка фигур или обводка рёбер, gap filler, физический размер (px/pt/in/cm/mm + DPI) |
 | PDF 1.4 | собственный писатель: FlateDecode, xref, ExtGState для полупрозрачности, `f*` (even-odd) |
 | EPS | EPSF-3.0 / Language Level 3, DSC-комментарии, строки короче 255 символов; полупрозрачность сводится к белому фону (в PostScript нет альфа-канала) |
+| CMX (CorelDRAW) | Corel Presentation Exchange, RIFF `CMX1` с 32-битными тегированными записями (единица — 1/254000 дюйма, ось y вверх); каждая фигура — PolyCurve с подпутями-дырами и сплошной заливкой из таблицы цветов `rclr`; обводки — через `rotl`/`rpen`/`rott`; индексы `ixmr`/`ixpg`. Открывается в CorelDRAW через «Файл › Открыть», затем сохраняется как .cdr. Градиенты пишутся средним цветом |
 | DXF (R2010, ezdxf) | `lines` — полилинии; `lines_arcs` — LWPOLYLINE с bulge, где Безье аппроксимируются дугами; `lines_arcs_splines` — дуги через bulge и точные B-SPLINE; слой и true color на каждый цвет |
 | PNG | растеризация векторов (не исходника): маска покрытия по bbox с суперсэмплингом 4×4 и композитинг «over» в premultiplied-пространстве, до 52 Мп |
-| Градиенты | SVG `linearGradient` / `radialGradient` с `gradientTransform` (в Tiny 1.2 — эквивалентный круг); PDF — shading Type 2/3 со stitching-функцией; EPS — `shfill` (Level 3); PNG и редактор — точный расчёт; DXF — средний цвет |
+| Градиенты | SVG `linearGradient` / `radialGradient` с `gradientTransform` (в Tiny 1.2 — эквивалентный круг); PDF — shading Type 2/3 со stitching-функцией; EPS — `shfill` (Level 3); PNG и редактор — точный расчёт; DXF и CMX — средний цвет |
 
 ## Подключение нейросетей
 
