@@ -1,0 +1,28 @@
+; Engine configuration file.
+; Godot 4.7
+
+config_version=5
+
+[application]
+
+config/name="Wheelchair (The Last Shake)"
+config/description="Электроколяска с героем из «The Last Shake»: модель, пульт, управление и звуки — последняя версия."
+run/main_scene="res://demo/demo.tscn"
+config/features=PackedStringArray("4.7", "Forward Plus")
+config/icon="res://icon.svg"
+
+[display]
+
+window/size/viewport_width=1600
+window/size/viewport_height=900
+window/vsync/vsync_mode=1
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+
+[physics]
+
+3d/physics_engine="Jolt Physics"
+common/physics_ticks_per_second=60
+common/physics_interpolation=true
+common/physics_jitter_fix=0.0
+
