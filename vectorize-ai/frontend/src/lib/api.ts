@@ -132,10 +132,17 @@ export async function downloadFile(url: string, fallbackName: string): Promise<v
   if (!r.ok) throw await parseError(r)
   const blob = await r.blob()
   const cd = r.headers.get('content-disposition') ?? ''
-  const m = /filename="([^"]+)"/.exec(cd)
+  const utf8 = /filename\*=UTF-8''([^;]+)/i.exec(cd)
+  const plain = /filename="([^"]+)"/.exec(cd)
+  let name = plain?.[1] ?? fallbackName
+  try {
+    if (utf8) name = decodeURIComponent(utf8[1])
+  } catch {
+    // malformed name: keep the plain one
+  }
   const a = document.createElement('a')
   a.href = URL.createObjectURL(blob)
-  a.download = m?.[1] ?? fallbackName
+  a.download = name
   document.body.appendChild(a)
   a.click()
   a.remove()

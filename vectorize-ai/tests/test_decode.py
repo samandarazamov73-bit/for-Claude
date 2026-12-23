@@ -43,7 +43,8 @@ def test_palette_gif_transparency():
 
 def test_16bit_grayscale_and_cmyk():
     arr = (np.arange(64, dtype=np.uint16).reshape(8, 8) * 1000).astype(np.uint16)
-    g16 = Image.fromarray(arr, "I;16")
+    g16 = Image.fromarray(arr)
+    assert g16.mode == "I;16"
     dec = decode_image(_encode(g16, "PNG"))
     assert dec.rgba.dtype == np.uint8 and dec.rgba[..., 0].max() > 200
     cmyk = Image.new("CMYK", (8, 8), (0, 255, 255, 0))

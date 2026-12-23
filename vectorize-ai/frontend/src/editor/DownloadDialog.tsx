@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Download, Lock } from 'lucide-react'
 import { Modal, ErrorNote, Spinner } from '../components/Chrome'
@@ -18,12 +18,15 @@ const FORMATS: { value: Fmt; label: string; note: string }[] = [
   { value: 'png', label: 'PNG', note: 'Raster rendering of the vectors' },
 ]
 
-export function DownloadDialog({ open, onClose, token, filename, isExample, size }: { open: boolean; onClose: () => void; token: string; filename: string; isExample: boolean; size: [number, number] }) {
+export function DownloadDialog({ open, onClose, token, filename, isExample, size, flat = false }: { open: boolean; onClose: () => void; token: string; filename: string; isExample: boolean; size: [number, number]; flat?: boolean }) {
   const { user, account } = useAuth()
   const [fmt, setFmt] = useState<Fmt>('svg')
   const [svgVersion, setSvgVersion] = useState('svg_1_1')
   const [stacking, setStacking] = useState('cutouts')
   const [groupBy, setGroupBy] = useState('none')
+  // Logos and lettering: one plain object per shape, lying on top of its
+  // background, needs no seam-hiding outlines under every shape.
+  useEffect(() => setStacking(flat ? 'stacked' : 'cutouts'), [flat])
   const [style, setStyle] = useState('fill_shapes')
   const [gap, setGap] = useState(true)
   const [prims, setPrims] = useState(true)

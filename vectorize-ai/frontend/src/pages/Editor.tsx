@@ -360,7 +360,7 @@ export default function Editor() {
       </footer>
 
       {info && graph && (
-        <DownloadDialog open={download} onClose={() => setDownload(false)} token={token} filename={info.filename} isExample={info.isExample} size={[info.crop ? info.crop[2] : info.width, info.crop ? info.crop[3] : info.height]} />
+        <DownloadDialog flat={!!graph.stats.flat_artwork} open={download} onClose={() => setDownload(false)} token={token} filename={info.filename} isExample={info.isExample} size={[info.crop ? info.crop[2] : info.width, info.crop ? info.crop[3] : info.height]} />
       )}
     </div>
   )

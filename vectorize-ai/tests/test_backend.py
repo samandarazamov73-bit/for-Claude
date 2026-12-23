@@ -409,3 +409,20 @@ def test_retention_sweep(app_client):
         img.expires_at = dt.datetime(2000, 1, 1)
     assert sweep_expired(st) == 1
     assert not st.storage.dir(up["token"]).exists()
+
+
+def test_download_with_non_latin_filename(tmp_path, monkeypatch):
+    # file names in Cyrillic (or with quotes) must not break the download header
+    from backend.config import Settings
+    from backend.main import create_app
+
+    settings = Settings.from_env(data_dir=tmp_path, database_url=f"sqlite:///{tmp_path}/t.sqlite3", worker_mode="thread", workers=1, rate_limits_enabled=False, secret_key="test-secret")
+    with TestClient(create_app(settings)) as c:
+        files = {"file": ('логотип "NTA".png', png_bytes(logo_scene()), "image/png")}
+        up = c.post("/api/images", files=files, headers=H).json()
+        wait_job(c, up["jobId"])
+        for fmt in ("svg", "cmx", "pdf"):
+            d = c.get(f"/api/images/{up['token']}/download?format={fmt}")
+            assert d.status_code == 200, d.text
+            cd = d.headers["content-disposition"]
+            assert "attachment" in cd and f".{fmt}" in cd and "filename*=UTF-8''" in cd

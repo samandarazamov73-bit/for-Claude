@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 import re
 from pathlib import Path
+from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, File, Form, Request, Response, UploadFile
 from fastapi.responses import FileResponse
@@ -294,6 +295,16 @@ def can_download(db: DbSession, img: Image, user: User | None, free: bool = Fals
     return user is not None and active_subscription(db, user.id, "web") is not None
 
 
+def attachment(base: str, ext: str) -> str:
+    """Content-Disposition for a user-supplied name. Header values are
+    Latin-1 only, so a Cyrillic name travels as ``filename*`` (RFC 6266)
+    next to a plain ASCII fallback."""
+    base = re.sub(r"[\x00-\x1f\x7f/\\]+", "_", base).strip() or "vectorized"
+    plain = re.sub(r"[^A-Za-z0-9 ._()\-]+", "_", base).strip(" ._") or "vectorized"
+    name = quote(f"{base}.{ext}".encode("utf-8", "replace"), safe="")
+    return f"attachment; filename=\"{plain}.{ext}\"; filename*=UTF-8''{name}"
+
+
 @router.get("/images/{token}/download")
 def download(token: str, request: Request, db: DbSession = Depends(get_db), user: User | None = Depends(current_user)):
     img = _img(request, token, db, user)
@@ -317,8 +328,7 @@ def download(token: str, request: Request, db: DbSession = Depends(get_db), user
     except RasterTooLarge as exc:
         raise ApiError("output_too_large", str(exc)) from exc
     base = re.sub(r"\.[A-Za-z0-9]+$", "", img.filename) or "vectorized"
-    fname = f"{base}.{eopts.file_format}"
-    return Response(data, media_type=MIME[eopts.file_format], headers={"Content-Disposition": f'attachment; filename="{fname}"', "Cache-Control": "no-store"})
+    return Response(data, media_type=MIME[eopts.file_format], headers={"Content-Disposition": attachment(base, eopts.file_format), "Cache-Control": "no-store"})
 
 
 @router.delete("/images/{token}")

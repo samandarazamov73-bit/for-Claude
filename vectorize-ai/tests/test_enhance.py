@@ -204,3 +204,15 @@ def test_lettering_is_flat_artwork_with_its_two_colours(font, fg, bg, quality):
     else:  # the pure colour, not a paler blend of it
         assert dist(text, fg) < 30
     assert _error(g, big, size) < (4.5 if quality == "soft" else 2.5)
+
+
+def test_jpeg_white_and_black_are_pure():
+    from PIL import Image
+
+    im = np.full((80, 160, 3), 255, np.uint8)
+    im[20:60, 20:70] = 0
+    im[20:60, 90:140] = RED
+    buf = io.BytesIO()
+    Image.fromarray(im).save(buf, "JPEG", quality=70)
+    pal = {tuple(int(v) for v in c[:3]) for c in vectorize(buf.getvalue()).graph.palette}
+    assert (255, 255, 255) in pal and (0, 0, 0) in pal and len(pal) == 3

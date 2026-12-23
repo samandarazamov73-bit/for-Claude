@@ -1035,6 +1035,12 @@ def segment(rgba: np.ndarray, opts: SegmentationOptions, *, noise_sigma: float =
 
     # ---- custom palette snapping ----------------------------------------
     out_colors = np.clip(colors + 0.5, 0, 255).astype(np.int64) if k else np.zeros((0, 4), np.int64)
+    if opts.lossy and k:
+        # JPEG rounding turns pure white into 254,255,254: a dirty white in
+        # print. Four levels are invisible, so such shades become pure.
+        near = out_colors[:, 3] == 255
+        out_colors[near & (out_colors[:, :3].min(1) >= 251), :3] = 255
+        out_colors[near & (out_colors[:, :3].max(1) <= 4), :3] = 0
     if opts.palette and k:
         entries = opts.palette
         match = np.array([e.match for e in entries], dtype=np.float64)
