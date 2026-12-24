@@ -110,7 +110,7 @@ curl http://localhost:8000/api/v1/vectorize -u 'API_ID:API_SECRET' \
 ## Тесты
 
 ```bash
-python -m pytest            # 139 тестов: декодирование, сегментация, геометрия, конвейер, экспорт, бэкенд
+python -m pytest            # 141 тест: декодирование, сегментация, геометрия, конвейер, экспорт, бэкенд
 cd frontend && npm test     # vitest
 ```
 

@@ -216,3 +216,48 @@ def test_jpeg_white_and_black_are_pure():
     Image.fromarray(im).save(buf, "JPEG", quality=70)
     pal = {tuple(int(v) for v in c[:3]) for c in vectorize(buf.getvalue()).graph.palette}
     assert (255, 255, 255) in pal and (0, 0, 0) in pal and len(pal) == 3
+
+
+def _picture():
+    """A small shaded picture: too many tones to be flat artwork."""
+    from synthetic import photo_like
+
+    return photo_like(240, 180, seed=3)[..., :3]
+
+
+def _picture_error(graph, clean):
+    return float(np.abs(render_graph(graph)[..., :3].astype(int) - clean.astype(int)).mean())
+
+
+def test_dithered_picture_is_cleaned_before_tracing(monkeypatch):
+    from PIL import Image
+
+    from vectorization_engine import ProcessingOptions
+
+    clean = _picture()
+    buf = io.BytesIO()
+    Image.fromarray(clean).quantize(32, dither=Image.Dither.FLOYDSTEINBERG).save(buf, "PNG")
+    opts = ProcessingOptions(detail="max")
+    g = vectorize(buf.getvalue(), opts).graph
+    assert g.stats["enhancement"] == "dedither" and g.stats["validation_problems"] == []
+    monkeypatch.setattr(pipeline, "_dedithered", lambda rgba: None)
+    dots = vectorize(buf.getvalue(), opts).graph
+    # nearer to the picture before dithering
+    assert _picture_error(g, clean) < 0.95 * _picture_error(dots, clean)
+
+
+def test_small_picture_is_traced_at_2x_on_high_detail(monkeypatch, tmp_path):
+    from synthetic import png_bytes
+
+    from vectorization_engine import ProcessingOptions, StageCache
+
+    clean = _picture()
+    data = png_bytes(np.dstack([clean, np.full(clean.shape[:2], 255, np.uint8)]))
+    opts, cache = ProcessingOptions(detail="max"), StageCache(str(tmp_path))
+    g = vectorize(data, opts, cache=cache).graph
+    assert g.scale == 2.0 and tuple(g.original_size) == (240, 180) and g.stats["enhancement"] == "upscale"
+    again = vectorize(data, opts, cache=cache).graph  # working image comes from the cache
+    assert again.scale == 2.0 and again.stats["shapes"] == g.stats["shapes"]
+    assert vectorize(data).graph.scale == 1.0  # "normal" stays fast
+    monkeypatch.setattr(pipeline, "PICTURE_UPSCALE_MAX_PIXELS", 0)
+    assert _picture_error(g, clean) < _picture_error(vectorize(data, opts).graph, clean)

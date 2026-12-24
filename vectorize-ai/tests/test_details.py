@@ -134,7 +134,8 @@ def test_higher_detail_is_closer_to_the_source():
         shapes.append(len(res.graph.drawable_shapes()))
         # no stray geometry: every shape lies inside the canvas
         for sh in res.graph.drawable_shapes():
-            assert sh.bbox[0] > -2 and sh.bbox[1] > -2 and sh.bbox[2] < 362 and sh.bbox[3] < 262
+            x0, y0, x1, y1 = (v / res.graph.scale for v in sh.bbox)  # working -> source pixels
+            assert x0 > -2 and y0 > -2 and x1 < 362 and y1 < 262
     assert errs[1] < 0.85 * errs[0]
     assert errs[2] < errs[1]  # photo is the closest
     assert shapes[0] < shapes[1] < shapes[2]

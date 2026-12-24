@@ -31,6 +31,7 @@ from image_processing import (
 )
 
 from image_processing.chroma import restore_subsampled_chroma
+from image_processing.preprocess import analyze
 from image_processing.enhance import MIN_SIGMA as ENHANCE_MIN_SIGMA, blur_sigma
 
 from .curves import finalize_interfaces, fit_all, fit_parameters
@@ -101,6 +102,7 @@ class PreparedImage:
     denoise_applied: str
     source_format: str
     chroma_restored: bool = False
+    few_colors: bool = False  # the file holds at most 256 colours (possibly dithered)
 
 
 @dataclass
@@ -128,7 +130,7 @@ class StageCache:
             z = np.load(path, allow_pickle=False)
             meta = json.loads(str(z["meta"]))
             a = ImageAnalysis(**meta["analysis"])
-            return PreparedImage(z["rgba"], a, meta["scale"], tuple(meta["original_size"]), meta["denoise"], meta["format"], bool(meta.get("chroma_restored", False)))
+            return PreparedImage(z["rgba"], a, meta["scale"], tuple(meta["original_size"]), meta["denoise"], meta["format"], bool(meta.get("chroma_restored", False)), bool(meta.get("few_colors", False)))
         except Exception:  # noqa: BLE001 - corrupt cache entries are ignored
             return None
 
@@ -140,6 +142,7 @@ class StageCache:
             "denoise": p.denoise_applied,
             "format": p.source_format,
             "chroma_restored": p.chroma_restored,
+            "few_colors": p.few_colors,
         }
         tmp = self._p(f"prep_{key}.tmp.npz")
         np.savez_compressed(tmp, rgba=p.rgba, meta=json.dumps(meta))
@@ -190,9 +193,10 @@ def prepare(data: bytes, opts: ProcessingOptions, crop: tuple[int, int, int, int
         rgba = np.ascontiguousarray(rgba[y0:y1, x0:x1])
     report("decode", 1.0, "decoded")
     report("preprocess", 0.1, "analysing image")
+    few = _few_colors(rgba)
     pp = preprocess(rgba, max_pixels=opts.max_pixels, denoise_mode=opts.denoise, source_format=dec.source_format)
     report("preprocess", 1.0, "preprocessed")
-    return PreparedImage(pp.rgba, pp.analysis, pp.scale, (rgba.shape[1], rgba.shape[0]), pp.denoise_applied, dec.source_format, restored)
+    return PreparedImage(pp.rgba, pp.analysis, pp.scale, (rgba.shape[1], rgba.shape[0]), pp.denoise_applied, dec.source_format, restored, few)
 
 
 # Flat artwork (logos, lettering) is traced at twice the resolution when the
@@ -265,7 +269,35 @@ def _coarse_interfaces(graph: VectorGraph, seg: Segmentation, up: int) -> list[i
     return out
 
 
+# Pictures (not flat artwork) at "high" detail and above are traced at twice
+# the resolution while the enlarged image stays below this many pixels:
+# faces, hair and foliage of a small picture are only a few pixels wide.
+PICTURE_UPSCALE = 2
+PICTURE_UPSCALE_MAX_PIXELS = 3_000_000
+
+
+def _few_colors(rgba: np.ndarray) -> bool:
+    packed = np.ascontiguousarray(rgba).view(np.uint32)
+    return np.unique(packed).shape[0] <= 256
+
+
+def _dedithered(rgba: np.ndarray) -> np.ndarray | None:
+    """An image saved with at most 256 colours (GIF, 8-bit PNG) imitates the
+    missing shades with a pattern of dots, which would be traced as noise and
+    ragged edges. Two small bilateral passes average the dots and keep the
+    edges. None when the image is not dithered."""
+    import cv2
+
+    bgr = np.ascontiguousarray(rgba[..., :3])
+    out = cv2.bilateralFilter(cv2.bilateralFilter(bgr, 5, 28, 1.6), 5, 22, 1.6)
+    if float(np.abs(out.astype(np.int16) - bgr).mean()) < 1.0:
+        return None  # few colours, but no dots
+    return np.dstack([out, rgba[..., 3]])
+
+
 def _enhancement(seg: Segmentation) -> str | None:
+    if seg.stats.get("dedithered"):
+        return "dedither"
     if int(seg.stats.get("upscaled", 1)) <= 1:
         return None
     return "deblur" if (seg.stats.get("enhanced") or {}).get("deblurred") else "upscale"
@@ -329,7 +361,7 @@ def vectorize(
     # the result reports the decoded image; an upscaled copy is internal
     source_prepared = prepared
     work_key = f"{skey}_work"
-    if seg is not None and int(seg.stats.get("upscaled", 1)) > 1:
+    if seg is not None and (int(seg.stats.get("upscaled", 1)) > 1 or seg.stats.get("dedithered")):
         # the segmentation belongs to the enlarged (and possibly deblurred)
         # working image cached next to it
         work = cache.load_prepared(work_key) if cache else None
@@ -404,9 +436,23 @@ def vectorize(
             else:  # keep the result the decision was based on
                 prepared = base_prepared
                 a = prepared.analysis
+        elif not _is_flat_artwork(seg):
+            clean = _dedithered(prepared.rgba) if prepared.few_colors else None
+            enlarge = opts.detail_level >= 1 and prepared.scale >= 1.0 and h0 * w0 * PICTURE_UPSCALE**2 <= PICTURE_UPSCALE_MAX_PIXELS
+            if clean is not None or enlarge:
+                rep("segmentation", 0.62, "cleaning up the picture" if clean is not None else "tracing the picture at 2x resolution")
+                if clean is not None:
+                    prepared = replace(prepared, rgba=clean)
+                if enlarge:
+                    prepared = _upscaled(prepared, PICTURE_UPSCALE)
+                prepared = replace(prepared, analysis=analyze(prepared.rgba))
+                a = prepared.analysis
+                seg = run_segmentation(opts.detail_level, 0.7, 1.0)
+                seg.stats["upscaled"] = PICTURE_UPSCALE if enlarge else 1
+                seg.stats["dedithered"] = clean is not None
         if cache:
             cache.save_segmentation(skey, seg)
-            if int(seg.stats.get("upscaled", 1)) > 1:
+            if prepared is not source_prepared:
                 cache.save_prepared(work_key, prepared)
     else:
         rep("segmentation", 1.0, "using cached segmentation")
@@ -432,7 +478,7 @@ def vectorize(
     refine_junctions(graph)
     up = int(seg.stats.get("upscaled", 1))
     coarse_ids: list[int] = []
-    if up > 1 and not seg.fills:
+    if up > 1 and _is_flat_artwork(seg):
         # Boundaries were found at the enlarged resolution. Outlines of large
         # shapes are fitted in source pixels, the units the curve and corner
         # settings are tuned for (at 2x their straight edges and corners
@@ -451,7 +497,7 @@ def vectorize(
     gopts = replace(opts, detail="normal") if flat_art and opts.detail_level > 0 else opts
     params = fit_parameters(gopts, a.soft_edge_ratio, a.compressed, a.edge_width)
     zoomed = None
-    if up > 1 and not seg.fills:
+    if up > 1 and _is_flat_artwork(seg):
         sa = source_prepared.analysis
         zoomed = {}
         if up > FIT_SCALE:
