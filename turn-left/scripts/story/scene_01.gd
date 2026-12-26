@@ -157,7 +157,7 @@ func _sign(R: RoadWorld, D: Driver, body: Npc) -> void:
 		e += await stepped
 		var k := smoothstep(0.0, 1.0, clampf(e / T, 0.0, 1.0))
 		var p := a.origin.lerp(up, k).lerp(up.lerp(end, k), k)
-		var aim := Transform3D(Basis(), p).looking_at(focus.lerp(focus + Vector3(0, 0.0, 0), k), Vector3.UP).basis
+		var aim := Transform3D(Basis(), p).looking_at(focus, Vector3.UP).basis
 		P.rig.global_transform = Transform3D(Basis(a.basis.get_rotation_quaternion().slerp(aim.get_rotation_quaternion(), smoothstep(0.0, 0.55, k))), p)
 		P.cam.position = Vector3.ZERO
 		P.cam.rotation = Vector3.ZERO

@@ -191,14 +191,15 @@ func _nearest() -> int:
 func _pass(t: float) -> void:
 	var e := 0.0
 	while e < t or caught:
-		e += await stepped
+		var dt: float = await stepped
+		e += dt
 		hidden = Vector2(P.global_position.x, P.global_position.z).distance_to(ZONES[_nearest()]) < 2.4
 		var a := 0.0
 		for m: Mutant in ms:
 			m.player_hidden = hidden
 			a = maxf(a, m.alarm)
 		Hud.pulse(a * 0.5)
-		if a > 0.35 and fmod(clock, 0.7) < 0.03:
+		if a > 0.35 and fmod(clock, 0.7) < dt:
 			Sfx.play("heartbeat", lerpf(-12.0, -2.0, a))
 		for c: Car in [van, truck]:       # выскочил под фары
 			if c.speed > 1.0 and not hidden and c.global_position.distance_to(P.global_position) < 14.0 and (-c.global_basis.z).dot(P.global_position - c.global_position) > 0.0:

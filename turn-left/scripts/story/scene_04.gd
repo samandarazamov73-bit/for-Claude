@@ -107,13 +107,13 @@ func run() -> void:
 func _lifting(l: Interactable) -> void:
 	var top := 0.0
 	while is_instance_valid(l) and not l.done:
-		await stepped
+		var dt: float = await stepped
 		var h := P.holding()
 		top = maxf(top, h)
 		if top > 0.25 and h < top - 0.1 and top < 2.0:      # бросил ствол на полпути
 			top = 9.0
 			Dialogue.start("s4_77")
 			Hud.hint("h_key", 5.0)
-		W.fallen_tree.rotation.z = lerpf(W.fallen_tree.rotation.z, h * 0.045, 0.2)
+		W.fallen_tree.rotation.z = lerpf(W.fallen_tree.rotation.z, h * 0.045, 1.0 - exp(-dt * 13.0))
 		P.shake = h * 0.35
 	P.shake = 0.0
