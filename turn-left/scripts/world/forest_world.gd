@@ -21,6 +21,8 @@ const COVER := [Vector2(-3.5, -194.5), Vector2(20.5, -196.0)]
 
 signal progress(v: float)
 
+var _ready_h := false
+
 var env: NightEnv
 var scatter: Scatter
 var fire: Campfire
@@ -119,6 +121,7 @@ func _heights() -> void:
 			y = lerpf(hh, y, smoothstep(13.0, 26.0, p.distance_to(HOUSE)))
 			y += smoothstep(22.0, 70.0, region(p)) * 7.0
 			_h[j * _nx + i] = y
+	_ready_h = true
 
 
 func _base(p: Vector2) -> float:
@@ -126,6 +129,8 @@ func _base(p: Vector2) -> float:
 
 
 func height(x: float, z: float) -> float:
+	if _h.is_empty() or _h.size() < _nx * _nz or not _ready_h:
+		return 0.0                # рельеф ещё считается
 	if house != null and absf(x - HOUSE.x) < House.HALF.x + 0.05 and absf(z - HOUSE.y) < House.HALF.y + 0.05:
 		return house.position.y + House.FLOOR
 	var u := clampf((x - X0) / STEP, 0.0, _nx - 1.001)

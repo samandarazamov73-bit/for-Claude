@@ -219,7 +219,8 @@ func ghost_steps(a: Vector2, b: Vector2, n: int, gap := 0.62, db := 0.0, snd := 
 ## Удерживание «тихо»: спокойствие растёт, пока держишь пробел, и падает, если отпустить.
 ## shocks — моменты испуга [секунда, насколько]. Возвращает false, если спокойствие кончилось.
 func calm_hold(time: float, lines: Array, start := 0.55, shocks := [], can_fail := true, key := "h_calm") -> bool:
-	Hud.hint(key, time)
+	Hud.hint(key, 8.0)
+	var idle := 0.0
 	var level := start
 	var e := 0.0
 	var li := 0
@@ -232,6 +233,10 @@ func calm_hold(time: float, lines: Array, start := 0.55, shocks := [], can_fail 
 		e += dt
 		var on := P.held("calm")
 		level += (0.105 if on else -0.15) * dt
+		idle = 0.0 if on else idle + dt
+		if idle > 3.0:                    # не держит — напомнить клавишу
+			Hud.hint(key, 5.0)
+			idle = -4.0
 		if k < shocks.size() and e > shocks[k][0]:
 			level -= shocks[k][1]
 			P.trauma = maxf(P.trauma, 0.35)

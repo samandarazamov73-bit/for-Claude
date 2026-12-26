@@ -4,10 +4,11 @@ extends Node3D
 ## поэтому весь лес — это ~25 вызовов отрисовки, а LOD выбирается для каждого дерева отдельно (в шейдере).
 
 const CELL := 8.0
+const STRIDE := 20                  ## 12 — положение, 4 — цвет, 4 — свои данные
 
 class Layer:
 	var mmi: MultiMeshInstance3D
-	var cells: Dictionary = {}      # Vector2i -> PackedFloat32Array (16 чисел на экземпляр)
+	var cells: Dictionary = {}      # Vector2i -> PackedFloat32Array (STRIDE чисел на экземпляр)
 	var near := 0.0
 	var far := 40.0
 	var cap := 512
@@ -25,6 +26,8 @@ func add_layer(id: String, mesh: Mesh, near: float, far: float, cap: int, shadow
 	l.cap = cap
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
+	# белый цвет экземпляра нужен OpenGL-рендереру: без него он портит COLOR вершин, и ветки «взрываются»
+	mm.use_colors = true
 	mm.use_custom_data = true
 	mm.mesh = mesh
 	mm.instance_count = cap
@@ -43,7 +46,7 @@ func add_layer(id: String, mesh: Mesh, near: float, far: float, cap: int, shadow
 static func pack(x: Transform3D, c: Color) -> PackedFloat32Array:
 	var b := x.basis
 	var o := x.origin
-	return PackedFloat32Array([b.x.x, b.y.x, b.z.x, o.x, b.x.y, b.y.y, b.z.y, o.y, b.x.z, b.y.z, b.z.z, o.z, c.r, c.g, c.b, c.a])
+	return PackedFloat32Array([b.x.x, b.y.x, b.z.x, o.x, b.x.y, b.y.y, b.z.y, o.y, b.x.z, b.y.z, b.z.z, o.z, 1.0, 1.0, 1.0, 1.0, c.r, c.g, c.b, c.a])
 
 
 func put(id: String, x: Transform3D, c: Color) -> void:
@@ -81,11 +84,11 @@ func _fill(l: Layer) -> void:
 			if d - diag > r or d + diag < l.near - 4.0:
 				continue
 			buf.append_array(l.cells[k])
-	var cnt := buf.size() / 16
+	var cnt := buf.size() / STRIDE
 	if cnt > l.cap:
 		l.overflow = maxi(l.overflow, cnt)
 		cnt = l.cap
-	buf.resize(l.cap * 16)
+	buf.resize(l.cap * STRIDE)
 	l.mmi.multimesh.buffer = buf
 	l.mmi.multimesh.visible_instance_count = cnt
 
