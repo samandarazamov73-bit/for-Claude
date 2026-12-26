@@ -27,6 +27,14 @@ def gen(job):
             time.sleep(3 + 4 * i)
         except Exception as e: time.sleep(3 + 3 * i)
     print("GAVE UP", lang, p[0], flush=True)
+def tighten(x, keep, sr=44100):
+    """Локальная модель иногда молчит посреди фразы по две секунды: тишину длиннее keep секунд укорачиваем до keep."""
+    e = np.sqrt(np.convolve(x ** 2, np.ones(1323) / 1323, "same")); q = e < max(.003, e.max() * .035); k = int(keep * sr); out = []; i = 0
+    ed = np.flatnonzero(np.diff(np.r_[0, q.astype(int), 0]))
+    for a, b in zip(ed[::2], ed[1::2]):
+        if b - a > k and a > 0 and b < len(x):
+            h = k // 2; f = 440; l, r = x[i:a + h].copy(), b - h; w = np.linspace(0, 1, f); l[-f:] = l[-f:] * (1 - w) + x[r - f:r] * w; out.append(l); i = r
+    return np.concatenate(out + [x[i:]])
 def pack(job):
     lang, p = job; dst = f"{ROOT}/audio/voice/{lang}/{p[0]}.ogg"   # mp3 — ElevenLabs, wav — build_voice_local.py
     src = next((f for f in (f"{CACHE}/{lang}/{p[0]}.mp3", f"{CACHE}/{lang}/{p[0]}.wav") if os.path.exists(f)), None)
@@ -34,6 +42,7 @@ def pack(job):
     raw = subprocess.run(["ffmpeg", "-v", "error", "-i", src, "-ac", "1", "-ar", "44100", "-f", "f32le", "-"], capture_output=True).stdout; x = np.frombuffer(raw, np.float32).copy(); tag = p[2]
     n = 441; e = np.sqrt(np.convolve(x ** 2, np.ones(n) / n, "same")); th = max(.004, e.max() * .02); k = np.where(e > th)[0]
     if len(k): x = x[max(0, k[0] - 1300):min(len(x), k[-1] + 5000)]
+    if src.endswith(".wav"): x = tighten(x, .95 if "..." in p[IDX[lang]] or "…" in p[IDX[lang]] else .5)
     e = np.sqrt(np.convolve(x ** 2, np.ones(2205) / 2205, "same")); act = e[e > e.max() * .25]; rms = np.sqrt((act ** 2).mean()) if len(act) else .1
     tgt = .060 if "whisper" in tag else .19 if any(q in tag for q in ("scream", "shout", "yell")) else .115
     x *= tgt / max(rms, 1e-4); x = np.tanh(x * 1.05) / 1.05
