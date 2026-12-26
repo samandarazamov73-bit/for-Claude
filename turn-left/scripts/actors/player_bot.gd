@@ -1,6 +1,7 @@
 class_name PlayerBot
 extends RefCounted
 ## Автопрохождение для проверки: идёт к цели, смотрит, жмёт и держит нужные клавиши. Включается ключом --autoplay.
+## Ключ --lag=N: каждый раз, когда сцена чего-то ждёт, сначала N секунд стоит, как задумавшийся игрок.
 
 var active := true
 var path: Array = []                ## точки, по которым идти
@@ -9,6 +10,7 @@ var hold: Dictionary = {}           ## действие -> держать?
 var face: Node3D                    ## кто сейчас говорит
 var run := false
 var target: Interactable
+var idle := 0.0                     ## сколько ещё стоять без дела
 var _press := 0.0
 var _stuck := 0.0
 var _side := 0.0
@@ -16,6 +18,8 @@ var _last := Vector3.ZERO
 
 
 func held(a: String) -> bool:
+	if idle > 0.0:
+		return false
 	if a == "interact" and target != null and is_instance_valid(target) and target.enabled:
 		return _press > 0.15
 	return hold.get(a, false)
@@ -28,6 +32,9 @@ func goto(pts: Array, i: Interactable = null) -> void:
 
 
 func tick(p: Player, dt: float) -> void:
+	if idle > 0.0:
+		idle -= dt
+		return
 	var at: Variant = null
 	if not path.is_empty():
 		at = path[0]
@@ -64,4 +71,4 @@ func tick(p: Player, dt: float) -> void:
 
 
 func move() -> Vector2:
-	return Vector2.ZERO if path.is_empty() else Vector2(_side, -1.0)
+	return Vector2.ZERO if path.is_empty() or idle > 0.0 else Vector2(_side, -1.0)

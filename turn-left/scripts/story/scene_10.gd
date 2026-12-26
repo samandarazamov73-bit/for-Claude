@@ -1,8 +1,8 @@
 extends StoryScene
 ## Сцена 10. Бегство к машине, дорога домой и то, что дышит сзади.
 
+const HURRY := ["s10_71", "s10_72"]
 var truck: Car
-var seen := false
 
 
 func run() -> void:
@@ -19,8 +19,10 @@ func _flee() -> void:
 	W.house.back.swing(-100.0, 0.01, "")
 	W.tent_friends.collapse()
 	W.fire.level = 0.0
+	W.open = ["track", "house"]
+	stray = "s10_78"
 	P.can_run = true
-	P.take_weapon(sm.weapon)
+	P.take_weapon(Settings.weapon)
 	P.torch(true, true)
 	var sabina: Npc
 	if stage == 0:
@@ -46,7 +48,9 @@ func _flee() -> void:
 		bot().goto((to_track if stage == 0 else []) + track(L - 4.0 if stage == 0 else 118.0, 100.0))
 	if stage == 0:
 		Dialogue.queue(["s10_01"])
+		remind(HURRY, along(118.0), 9.0)
 		await until(func() -> bool: return track_s() < 122.0 and P.global_position.z > -140.0)
+		remind([])
 		checkpoint = 1
 	# навстречу едет пикап
 	await _truck(sabina)
@@ -59,7 +63,9 @@ func _flee() -> void:
 	obj("o_run")
 	P.can_light = true
 	P.torch(true)
+	remind(HURRY, along(0.0), 9.0)
 	await until(func() -> bool: return track_s() < 12.0)
+	remind([])
 	Dialogue.queue(["s10_05"])
 	var car := W.car
 	var dr := car.to_global(Vector3(-0.95, 0.95, -0.1))
@@ -67,7 +73,7 @@ func _flee() -> void:
 	var i := spot(dr, "p_car", 0.0, 2.6)
 	i.cone = 0.6
 	var side := car.to_global(Vector3(-2.1, 0, 0.2))
-	await use(i, [v3(Vector2(7.0, 3.0)), Vector3(side.x, P.global_position.y, side.z)])
+	await use(i, [v3(Vector2(7.0, 3.0)), Vector3(side.x, P.global_position.y, side.z)], ["s10_76"])
 	Dialogue.queue(["s10_06", "s10_07"])
 	Sfx.play("car_door_open", -4.0)
 	P.set_mode(Player.Mode.LOCKED)
@@ -92,7 +98,7 @@ func _flee() -> void:
 	# заводим
 	obj("o_start")
 	Hud.hint("h_key", 8.0)
-	var key := Node3D.new()
+	remind(["s10_77"], null, 6.0)
 	for n in 3:
 		var h := 0.0
 		press("interact", true)
@@ -102,6 +108,7 @@ func _flee() -> void:
 			var dt: float = await stepped
 			if P.held("interact"):
 				h += dt
+				_idle = 0.0
 			else:
 				h = maxf(0.0, h - dt * 2.0)
 			Hud.prompt("[E]  " + Loc.t("p_key"), h / need)
@@ -114,7 +121,7 @@ func _flee() -> void:
 		await wait(0.5)
 		if n < 2:
 			await until(func() -> bool: return not P.held("interact"), 1.2)
-	key.free()
+	remind([])
 	P.shake = 0.08
 	car.lights(true)
 	car.engine(true, "car_drive", -10.0)
@@ -161,25 +168,38 @@ func _truck(sabina: Npc) -> void:
 		P.torch(false)
 		press("crouch", true)
 	var alarm := 0.0
+	var warn := {"s10_73": 0.0, "s10_74": 0.0, "s10_75": 0.0}     # фонарь, колея, стоит в рост
 	while true:
 		var dt: float = await stepped
 		var v := P.global_position - truck.global_position
-		var ahead := (-truck.global_basis.z).dot(v)
-		if ahead < -7.0:
+		if (-truck.global_basis.z).dot(v) < -7.0:
 			break
 		var pp := Vector2(P.global_position.x, P.global_position.z)
-		var off_d := pp.distance_to(W.curve.get_closest_point(pp))
+		var lane := pp.distance_to(W.curve.get_closest_point(pp)) < 2.6
 		var risk := 0.0
 		if v.length() < 40.0:
 			if P.light_on:
 				risk += 1.5
-			if off_d < 2.6:
+			if lane:
 				risk += 1.8
 			if not P.crouched and v.length() < 20.0:
 				risk += 0.5
 			if P.flat_speed() > 0.4 and v.length() < 16.0:
 				risk += 0.6
+		if truck.driving_path.is_empty():       # игрок убежал обратно к дому, и пикап приехал туда же
+			if v.length() > 16.0:
+				truck.lights(false)
+				truck.engine(false)
+				break
+			risk = 9.0
 		alarm = clampf(alarm + (risk - 0.3) * dt * 0.55, 0.0, 1.0)
+		for id: String in warn:
+			var wrong: bool = {"s10_73": P.light_on, "s10_74": lane, "s10_75": not P.crouched and not lane}[id]
+			warn[id] = warn[id] + dt if wrong else 0.0
+			if warn[id] > 1.0 and not Dialogue.busy():
+				warn.erase(id)
+				Dialogue.start(id)
+				break
 		Hud.pulse(alarm * 0.5)
 		if alarm >= 1.0:
 			truck.path_speed = 0.0
@@ -244,11 +264,11 @@ func _drive() -> void:
 	obj("o_away")
 	await wait(4.0)
 	Hud.hint("h_drive", 6.0)
+	_no_brakes(D)
 	await say(["s10_09", "s10_10"])
 	await wait(3.0)
 	await say(["s10_11", "s10_12", "s10_13"])
 	# тишина, в которой появляется третье дыхание
-	await until(func() -> bool: return clock > 0.0, 1.0)
 	await wait(32.0)
 	obj("")
 	var back := Node3D.new()
@@ -264,6 +284,17 @@ func _drive() -> void:
 	Sfx.volume(br, 6.0, 0.8)
 	await wait(1.5)
 	await _attack(D, car, sabina, br)
+
+
+## Тормозит на пустой дороге — Сабина просит ехать.
+func _no_brakes(D: FinalDrive) -> void:
+	var t := 0.0
+	while D.fight == 0.0:
+		var dt: float = await stepped
+		t = t + dt if P.held("move_back") else 0.0
+		if t > 2.0 and not Dialogue.busy():
+			Dialogue.queue(["s10_79"])
+			return
 
 
 func _attack(D: FinalDrive, car: Car, sabina: Npc, br: Node) -> void:

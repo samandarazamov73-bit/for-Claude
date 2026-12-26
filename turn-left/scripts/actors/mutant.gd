@@ -8,11 +8,13 @@ var patrol_points: Array = []
 var hunting := false                ## идёт ли проверка «видит ли он игрока»
 var alarm := 0.0                    ## 0..1, при 1 — заметил
 var player: Player
-var sniffing := false
+var player_hidden := false          ## игрок за деревом; решает сцена
 var voice := true
 var _pi := 0
 var _wait := 0.0
 var _say := randf_range(1.0, 5.0)
+var _ride: Car                      ## к какой машине идёт садиться
+var _ride_door := ""
 
 
 func _ready() -> void:
@@ -23,6 +25,15 @@ func _ready() -> void:
 	step_db = -7.0
 	speed = 0.95
 	super()
+
+
+## Забыть всё, что делал в прошлой сцене.
+func reset() -> void:
+	_ride = null
+	patrol_points = []
+	hunting = false
+	speed = 0.95
+	torch_sweep = 0.0
 
 
 func patrol(pts: Array) -> void:
@@ -39,6 +50,9 @@ func hold(c := "") -> void:
 
 func _process(dt: float) -> void:
 	super(dt)
+	if _ride and not moving:
+		_get_in()
+		return
 	if voice:
 		_say -= dt
 		if _say < 0.0:
@@ -54,10 +68,7 @@ func _process(dt: float) -> void:
 		_watch(dt)
 
 
-## Свет и движение выдают игрока, приседание и укрытие прячут. hidden приходит от сцены (за деревом или нет).
-var player_hidden := false
-
-
+## Свет и движение выдают игрока, приседание и укрытие прячут.
 func _watch(dt: float) -> void:
 	var v := player.eye() - head.global_position
 	var d := v.length()
@@ -77,19 +88,28 @@ func _watch(dt: float) -> void:
 		spotted.emit()
 
 
-## Подойти к машине, сесть (исчезнуть внутри).
+## Подойти к машине и сесть (исчезнуть внутри).
 func board(car: Car, at: Vector3, door := "") -> void:
 	patrol_points = []
 	hunting = false
 	go(at, 0.5)
-	await arrived
-	if door != "":
-		car.door(door, 55.0, 0.5)
-	await get_tree().create_timer(0.7, false).timeout
+	_ride = car
+	_ride_door = door
+	_wait = 0.7
+
+
+## Дошёл до машины: открыть дверь, через мгновение оказаться внутри.
+func _get_in() -> void:
+	if _wait == 0.7 and _ride_door != "":
+		_ride.door(_ride_door, 55.0, 0.5)
+	_wait -= get_process_delta_time()
+	if _wait > 0.0:
+		return
+	if _ride_door != "":
+		_ride.door(_ride_door, 0.0, 0.4)
+	else:
+		Sfx.play_at("car_door_muffled", _ride.global_position, 0.0, 6.0)
+	_ride = null
 	visible = false
 	voice = false
 	process_mode = Node.PROCESS_MODE_DISABLED
-	if door != "":
-		car.door(door, 0.0, 0.4)
-	else:
-		Sfx.play_at("car_door_muffled", car.global_position, 0.0, 6.0)

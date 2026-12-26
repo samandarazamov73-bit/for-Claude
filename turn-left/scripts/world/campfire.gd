@@ -2,16 +2,21 @@ class_name Campfire
 extends Node3D
 ## Костёр: кольцо камней, поленья, пламя-шейдер, искры, живой свет. level 0 — угли, 1 — горит.
 
-var level := 0.0:
+var level: float:
+	get:
+		return _level
 	set(v):
-		level = v
-		_apply()
+		if _tw:
+			_tw.kill()              # прежнее разгорание не должно спорить с новой сценой
+		_apply(v)
+var _level := 0.0
 var _light := OmniLight3D.new()
 var _flame: MeshInstance3D
 var _mat: ShaderMaterial
 var _sparks: CPUParticles3D
 var _smoke: CPUParticles3D
-var _snd: Node
+var _snd: AudioStreamPlayer3D
+var _tw: Tween
 var _coals: StandardMaterial3D
 var _t := 0.0
 
@@ -64,12 +69,13 @@ func _ready() -> void:
 	_light.omni_shadow_mode = OmniLight3D.SHADOW_DUAL_PARABOLOID
 	_light.light_volumetric_fog_energy = 0.7
 	add_child(_light)
-	_sparks = _particles(26, 1.9, Color(1.0, 0.5, 0.15) * 3.0, 0.012, 1.6, 0.5)
-	_smoke = _particles(12, 3.6, Color(0.3, 0.32, 0.36, 0.05), 0.9, 0.8, 0.25)
-	_apply()
+	_sparks = _particles(26, 1.9, Color(1.0, 0.5, 0.15) * 3.0, 0.012, 1.6)
+	_smoke = _particles(12, 3.6, Color(0.3, 0.32, 0.36, 0.05), 0.9, 0.8)
+	_snd = Sfx.loop("fire", self, -80.0, 0.0, 3.5)
+	_apply(_level)
 
 
-func _particles(n: int, life: float, c: Color, size: float, speed: float, spread: float) -> CPUParticles3D:
+func _particles(n: int, life: float, c: Color, size: float, speed: float) -> CPUParticles3D:
 	var p := CPUParticles3D.new()
 	p.amount = n
 	p.lifetime = life
@@ -112,26 +118,24 @@ static func _soft() -> GradientTexture2D:
 	return t
 
 
-func light_up(time := 2.5) -> void:
+## Разгореться или прогореть до нужного уровня за time секунд.
+func burn(to: float, time: float) -> void:
+	if _tw:
+		_tw.kill()
+	_tw = create_tween()
+	_tw.tween_method(_apply, _level, to, time)
+
+
+func _apply(v: float) -> void:
+	_level = v
 	if _snd == null:
-		_snd = Sfx.loop("fire", self, -4.0, 2.0, 3.5)
-	create_tween().tween_property(self, "level", 1.0, time).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-
-
-func die_down(to := 0.12, time := 4.0) -> void:
-	if _snd:
-		Sfx.volume(_snd, -22.0, time)
-	create_tween().tween_property(self, "level", to, time)
-
-
-func _apply() -> void:
-	if _mat == null:
 		return
 	_mat.set_shader_parameter("level", level)
 	_flame.visible = level > 0.06
 	_sparks.emitting = level > 0.3
 	_smoke.emitting = level > 0.1
 	_coals.emission_energy_multiplier = 0.1 + level * 3.2 if level > 0.0 else 0.0
+	_snd.volume_db = linear_to_db(maxf(level, 0.0001)) * 0.7 - 4.0
 
 
 func _process(dt: float) -> void:

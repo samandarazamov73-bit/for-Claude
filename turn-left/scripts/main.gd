@@ -1,6 +1,7 @@
 extends Node
 ## Вход в игру: меню на фоне ночного лагеря, запуск сюжета, пауза. Ключи для проверки:
 ##   -- --autoplay[=скорость] --scene=N --until=N     автопрохождение
+##   -- --autoplay --lag=40                           бот медлит перед каждым делом: проверка напоминаний
 ##   -- --shots=папка                                 снимок экрана каждые 15 секунд игры
 ##   -- --autoplay --bench[=секунд]                   замер кадров по сценам, итог строками [bench]; с числом — только начало сцены
 ##   -- --scale3d=1.3                                 закрепить масштаб 3D (проверка нагрузки большого экрана)
@@ -8,6 +9,7 @@ extends Node
 
 var sm := StoryManager.new()
 var in_game := false
+var _away := false   ## окно не в фокусе
 var cam := Camera3D.new()
 var _t := 0.0
 var _shots := ""
@@ -32,6 +34,9 @@ func _ready() -> void:
 		sm.restart())
 	Hud.menu.menu_requested.connect(to_menu)
 	sm.finished.connect(_on_finished)
+	sm.scene_started.connect(func(_i: int) -> void:
+		if _away and not sm.auto:
+			pause())          # пока грузилось, игрок ушёл в другое окно
 	var auto := false
 	var speed := 1.0
 	var from := 1
@@ -48,6 +53,8 @@ func _ready() -> void:
 			stage = int(a.get_slice("=", 1))
 		elif a.begins_with("--until="):
 			sm.last = int(a.get_slice("=", 1))
+		elif a.begins_with("--lag="):
+			sm.lag = float(a.get_slice("=", 1))
 		elif a.begins_with("--shots="):
 			_shots = a.get_slice("=", 1)
 		elif a.begins_with("--at="):
@@ -118,27 +125,31 @@ func _resume() -> void:
 func _on_finished() -> void:
 	if sm.auto:
 		print("[autoplay] готово, всего %d:%04.1f, реплик %d из %d" % [int(_total) / 60, fmod(_total, 60.0), Dialogue.spoken.size(), Dialogue.data.size()])
-		var miss := []
-		for id: String in Dialogue.data:
-			if not Dialogue.spoken.has(id):
-				miss.append(id)
-		print("[autoplay] не прозвучали: ", " ".join(miss))
+		var miss := Dialogue.data.keys().filter(func(id: String) -> bool: return not Dialogue.spoken.has(id))
+		var asked := func(id: String) -> bool: return int(id.get_slice("_", 1)) > 70
+		print("[autoplay] не прозвучали: ", " ".join(miss.filter(func(id: String) -> bool: return not asked.call(id))))
+		print("[autoplay] не понадобились напоминания: ", " ".join(miss.filter(asked)))
 		get_tree().quit()
 		return
 	to_menu()
 
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and in_game and not sm.auto:
-		pause()
+	if what == NOTIFICATION_APPLICATION_FOCUS_IN:
+		_away = false
+	elif what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		_away = true
+		if not sm.auto:
+			pause()
 
 
 func _unhandled_input(e: InputEvent) -> void:
 	if e.is_action_pressed("pause"):
 		pause()
+		get_viewport().set_input_as_handled()      # иначе то же нажатие дойдёт до меню и сразу закроет его
 
 
-## Автопроверка: раз в минуту пишет, где игрок и какая цель; сцена дольше 9 минут — зависание.
+## Автопроверка: раз в минуту пишет, где игрок и какая цель; сцена заметно дольше положенного — зависание.
 func _watch() -> void:
 	if sm.scene == null or not is_instance_valid(sm.player):
 		return
@@ -146,7 +157,7 @@ func _watch() -> void:
 	if int(c / 60.0) != _mark:
 		_mark = int(c / 60.0)
 		print("[watch] сцена %d %d мин: игрок %s, цель «%s», реплика %s" % [sm.index, _mark, sm.player.global_position.snapped(Vector3.ONE * 0.1), Hud._obj_key, Dialogue.current])
-	if c > 540.0:
+	if c > 540.0 + sm.lag * 20.0:
 		printerr("[watch] ERROR сцена %d зависла" % sm.index)
 		get_tree().quit(3)
 

@@ -9,6 +9,7 @@ var truck: Car
 var ms: Array = []
 var hidden := false
 var caught := false
+var _found := false
 
 
 func run() -> void:
@@ -20,7 +21,9 @@ func run() -> void:
 	sabina.walk_clip = "walk_slow"
 	P.can_run = true
 	P.can_light = false
-	W.house.live_nav(false)
+	W.open = ["track", "house"]
+	W.track_from = 168.0
+	stray = "s8_77"
 	if stage == 0:
 		P.unmount(v3(Vector2(3.4, -182.0)), 0.0)
 		P.glance(v3(Vector2(7, -211), 2.0), 0.05)
@@ -29,7 +32,14 @@ func run() -> void:
 		await talk("s8_", 1, 3)
 		sabina.follow(P, 0.8, 0.9)
 		obj("o_house")
-		await reach(v3(Vector2(6.0, -192.0)), 4.4, [])
+		var near := v3(Vector2(6.0, -192.0))
+		if bot():
+			bot().goto([near])
+		remind(["s8_71", "s8_72"], near)
+		await until(func() -> bool: return P.global_position.z < -188.5)
+		remind([])
+		if bot():
+			bot().goto([])
 	else:
 		P.unmount(v3(Vector2(5.4, -188.6)), 0.0)
 		P.glance(v3(Vector2(7, -211), 2.0), 0.05)
@@ -79,6 +89,8 @@ func _hide(sabina: Npc) -> void:
 	_out(1, [Vector2(6.0, -207.6), Vector2(11.5, -203.8), Vector2(13.8, -206.6)])
 	await _pass(1.8)
 	_out(2, [Vector2(6.8, -207.8), Vector2(8.0, -204.6)])
+	if not hidden:
+		Dialogue.start("s8_73")
 	await _pass(5.0)
 	Sfx.play_at("door_slam", door, 0.0, 9.0)
 	W.house.front.swing(0.0, 0.4, "")
@@ -122,9 +134,9 @@ func _hide(sabina: Npc) -> void:
 	await _start(truck)
 	await until(func() -> bool: return not ms[0].visible, 14.0)
 	await _start(van)
-	truck.drive(_road(truck), 6.0)
+	truck.drive(_road(), 6.0)
 	await _pass(2.6)
-	van.drive(_road(van), 6.0)
+	van.drive(_road(), 6.0)
 	Sfx.volume(van.get_meta("snd"), 2.0, 1.0)
 	await _pass(9.5)
 	Sfx.music("", 4.0)
@@ -139,10 +151,25 @@ func _hide(sabina: Npc) -> void:
 	P.can_light = true
 	P.can_run = false
 	var d := spot(door + Vector3(0, 0, 0.1), "p_open", 0.0, 2.4)
-	await use(d, [v3(Vector2(5.0, -200.0)), v3(Vector2(6.0, -209.6))])
+	_impatient(sabina, d)
+	await use(d, [v3(Vector2(5.0, -200.0)), v3(Vector2(6.0, -209.6))], ["s8_74", "s8_75", "s8_76"])
 	W.house.front.swing(-105.0, 1.8)
 	await wait(0.9)
 	finish()
+
+
+## Игрок так и не заходит: после третьей просьбы Сабина идёт к двери сама.
+func _impatient(sabina: Npc, d: Interactable) -> void:
+	await until(func() -> bool: return d.done or (_asked == 3 and not Dialogue.busy()))
+	if d.done:
+		return
+	sabina.follow_target = null
+	sabina.go_path([v3(Vector2(5.4, -204.0)), d.global_position + Vector3(0, 0, 1.0)])
+	await until(func() -> bool: return d.done or not sabina.moving)
+	if not d.done:
+		sabina.face(d.global_position)
+		await wait(0.8)
+		d.use()
 
 
 func _out(i: int, pts: Array) -> void:
@@ -160,10 +187,10 @@ func _nearest() -> int:
 	return b
 
 
-## Ждать и всё это время следить, спрятан ли игрок.
+## Ждать и всё это время следить, спрятан ли игрок. Заметили — сценарий дальше не идёт.
 func _pass(t: float) -> void:
 	var e := 0.0
-	while e < t:
+	while e < t or caught:
 		e += await stepped
 		hidden = Vector2(P.global_position.x, P.global_position.z).distance_to(ZONES[_nearest()]) < 2.4
 		var a := 0.0
@@ -173,8 +200,11 @@ func _pass(t: float) -> void:
 		Hud.pulse(a * 0.5)
 		if a > 0.35 and fmod(clock, 0.7) < 0.03:
 			Sfx.play("heartbeat", lerpf(-12.0, -2.0, a))
-		if caught and not over:
-			over = true
+		for c: Car in [van, truck]:       # выскочил под фары
+			if c.speed > 1.0 and not hidden and c.global_position.distance_to(P.global_position) < 14.0 and (-c.global_basis.z).dot(P.global_position - c.global_position) > 0.0:
+				caught = true
+		if caught and not _found:
+			_found = true
 			_caught()
 
 
@@ -184,11 +214,14 @@ func _caught() -> void:
 		m.hold()
 		m.speed = 3.4
 		m.go(P.global_position, 1.0)
+	for c: Car in [van, truck]:
+		c.driving_path.clear()
+		c.speed = 0.0
 	Sfx.play_at("roar", ms[0].head.global_position, 4.0, 12.0)
 	P.set_mode(Player.Mode.LOCKED)
-	P.glance(ms[0].head.global_position, 0.3)
+	P.glance((van if van.global_position.distance_to(P.global_position) < 14.0 and not ms[0].visible else ms[0].head).global_position, 0.3)
 	await wait(1.6)
-	failed.emit("fail_seen")
+	fail("fail_seen")
 
 
 func _start(c: Car) -> void:
@@ -199,7 +232,7 @@ func _start(c: Car) -> void:
 	c.set_meta("snd", c._engine)
 
 
-func _road(_c: Car) -> Array:
+func _road() -> Array:
 	var out := []
 	for q: Vector2 in ForestWorld.YARD.slice(1):
 		out.append(v3(q))

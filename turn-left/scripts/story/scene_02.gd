@@ -7,7 +7,11 @@ func run() -> void:
 	W.fire.level = 0.0
 	W.tent_ours.stage = 0
 	W.tent_friends.stage = 0
+	W.open = []
+	stray = "s2_79"
+	glare = {"jasur": "s2_80"}
 	W.car.lights(true)
+	W.car.screen("nav_arrived")
 	var sabina := put("sabina", Vector2(5.6, 5.2), Vector2(2, 2), "idle_look")
 	var jasur := put("jasur", Vector2(2.3, 3.9), Vector2(6, 6))
 	var anora := put("anora", Vector2(3.9, 2.9), Vector2(7, 6), "idle2")
@@ -18,13 +22,15 @@ func run() -> void:
 	Hud.hint("h_move", 8.0)
 	await talk("s2_", 1, 6)
 	W.car.lights(false)
+	W.car.nav_power(false)
 	Sfx.play_at("car_door_close", W.car.global_position, -4.0)
 	jasur.speed = 1.2
 	jasur.go(v3(Vector2(-1.1, -0.9)))
 	await talk("s2_", 7, 9)
 	# дрова
-	obj("o_wood")
+	Hud.objective("o_wood", "0 / 3")
 	Hud.hint("h_light", 7.0)
+	dark = "s2_73"
 	jasur.go(v3(Vector2(-1.05, -0.55)), 0.2)
 	anora.go(v3(Vector2(1.6, -1.6)))
 	sabina.go(v3(Vector2(1.5, 1.7)))
@@ -38,6 +44,7 @@ func run() -> void:
 		i.add_child(m)
 		logs.append([i, m])
 	var got := 0
+	remind(["s2_71", "s2_72"], logs.map(func(l: Array) -> Interactable: return l[0]))
 	if bot():
 		bot().goto([v3(Vector2(-4, 5.5))], logs[1][0])
 	while got < 3:
@@ -47,6 +54,8 @@ func run() -> void:
 			if i.done and l[1].visible:
 				l[1].visible = false
 				got += 1
+				Hud.objective("o_wood", "%d / 3" % got)
+				remind(["s2_71", "s2_72"], _aim)
 				Sfx.play("wood_pickup", -5.0, 0.08)
 				if bot():
 					for z: Array in logs:
@@ -59,10 +68,11 @@ func run() -> void:
 	obj("o_fire")
 	var drop := spot(v3(Vector2(0, 0), 0.35), "p_drop", 0.0, 2.6)
 	drop.cone = 0.6
-	await use(drop, [v3(Vector2(-3, 3.6))])
+	await use(drop, [v3(Vector2(-3, 3.6))], ["s2_74", "s2_72"])
+	dark = ""
 	Sfx.play("wood_pickup", -2.0)
 	await wait(0.6)
-	W.fire.light_up()
+	W.fire.burn(1.0, 2.5)
 	Sfx.play_at("rustle", W.fire.global_position, -6.0)
 	W.tent_friends.stage = 4
 	await wait(1.6)
@@ -74,7 +84,7 @@ func run() -> void:
 	sabina.go(v3(Vector2(-0.45, 1.95)))
 	var seat := spot(v3(Vector2(0.45, 2.4), 0.5), "p_sit", 0.0, 2.6)
 	seat.cone = 0.6
-	await use(seat, [v3(Vector2(1.2, 3.6))])
+	await use(seat, [v3(Vector2(1.2, 3.6))], ["s2_75"])
 	await _sit_down()
 	await hush()
 	await wait(1.0)
@@ -114,10 +124,13 @@ func run() -> void:
 	anora.follow(P, 0.2, 2.3)
 	obj("o_steps")
 	Hud.hint("h_light", 5.0)
+	W.open = [1]
+	dark = "-"
 	var said := false
 	var goal := v3(ForestWorld.STEPS)
 	if bot():
 		bot().goto(trail(1))
+	remind(["s2_76", "s2_77"], goal)
 	while Vector2(P.global_position.x - goal.x, P.global_position.z - goal.z).length() > 3.0:
 		await stepped
 		if not said and P.global_position.distance_to(goal) < 21.0:
@@ -125,11 +138,12 @@ func run() -> void:
 			Dialogue.queue(["s2_53", "s2_54"])
 			ghost_steps(Vector2(30, -29), Vector2(44, -40), 8, 0.36, 0.0)
 			Sfx.play_at("branch_big", v3(Vector2(34, -32), 1.0), -2.0, 9.0)
+	remind([])
 	await hush()
 	await wait(1.4)
 	await talk("s2_", 55, 59)
 	obj("o_back")
-	await reach(v3(Vector2(2.5, -2.5)), 4.0, trail(1, true))
+	await reach(v3(Vector2(2.5, -2.5)), 4.0, trail(1, true), ["s2_78", "s2_77"])
 	await wait(0.6)
 	finish()
 

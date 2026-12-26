@@ -8,6 +8,7 @@ func run() -> void:
 		Dialogue.bind_head(n, npc(n).head)
 	W.tent_friends.collapse()
 	W.fire.level = 0.12
+	W.open = []
 	sm.ambience([["amb_deep", -13.0], ["amb_wind", -16.0]])
 	var T := W.tent_friends.global_position
 	_marks(T)
@@ -22,7 +23,7 @@ func run() -> void:
 	sabina.speed = 2.6
 	sabina.go(T + Vector3(-1.5, 0, 1.1))
 	obj("o_look")
-	await reach(T, 3.4, [v3(Vector2(0.5, -4.6))])
+	await reach(T, 3.4, [v3(Vector2(0.5, -4.6))], ["s7_71"])
 	obj("")
 	sabina.pose = "fixed"
 	sabina.halt("crouch")
@@ -33,6 +34,10 @@ func run() -> void:
 	# идём
 	obj("o_track")
 	Hud.hint("h_light", 5.0)
+	W.open = ["track"]
+	stray = "s7_76"
+	dark = "s7_75"
+	glare = {"sabina": "s3_77"}
 	P.speed_mul = 0.7
 	sabina.can_run = false
 	sabina.walk_clip = "walk_slow"
@@ -42,6 +47,7 @@ func run() -> void:
 	if bot():
 		bot().goto(track(2.0, L - 4.0))
 	_whispers()
+	_hurry()
 	await until(func() -> bool: return track_s() > 9.0)
 	Dialogue.queue(["s7_15"])
 	await until(func() -> bool: return track_s() > 30.0)
@@ -74,6 +80,10 @@ func run() -> void:
 	finish()
 
 
+func _hurry() -> void:
+	remind(["s7_74", "s7_72", "s7_73"], along(W.curve.get_baked_length()))
+
+
 ## Точка рядом с колеёй: вперёд на ds, вбок на side.
 func _near(ds: float, side: float, up: float) -> Vector3:
 	var s := clampf(track_s() + ds, 0.0, W.curve.get_baked_length())
@@ -97,6 +107,7 @@ func _whispers() -> void:
 func _freeze(sabina: Npc) -> void:
 	if bot():
 		bot().goto([])
+	remind([])
 	Dialogue.start("s7_19")
 	Sfx.play("sub_drop", -8.0)
 	obj("o_freeze")
@@ -114,6 +125,7 @@ func _freeze(sabina: Npc) -> void:
 	Sfx.loop("breath_monster", m.head, -5.0, 1.0, 5.0)
 	var still := 0.0
 	var e := 0.0
+	var told := false
 	while m.moving or still < 2.0:
 		var dt: float = await stepped
 		e += dt
@@ -123,6 +135,9 @@ func _freeze(sabina: Npc) -> void:
 			still = 0.0
 			if m.moving and fmod(e, 1.5) < dt:
 				Sfx.play_at("growl", m.head.global_position, 0.0, 9.0)
+				if not told and e > 2.5:
+					told = true
+					Dialogue.start("s7_77")
 		if e > 32.0:
 			break
 	hide("mutant_c")
@@ -132,6 +147,7 @@ func _freeze(sabina: Npc) -> void:
 	P.can_light = true
 	P.torch(true)
 	obj("o_track")
+	_hurry()
 	sabina.rig.shiver = 0.9
 	if bot():
 		bot().goto(track(track_s(), W.curve.get_baked_length() - 4.0))

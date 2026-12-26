@@ -5,6 +5,10 @@ extends StoryScene
 func run() -> void:
 	sm.ambience([["amb_deep", -13.0], ["amb_wind", -17.0]])
 	W.fire.level = 0.55
+	W.open = [0]
+	stray = "s5_71"
+	dark = "-"
+	glare = {"jasur": "s2_80"}
 	var sabina := npc("sabina")
 	hide("sabina")
 	P.unmount(v3(Vector2(-15, -9.6)), -2.1)
@@ -19,13 +23,15 @@ func run() -> void:
 	Hud.fade(0.0, 1.2)
 	obj("o_camp")
 	Dialogue.queue(["s5_01"])
-	await reach(v3(Vector2(-2.6, -1.4)), 3.0, [v3(Vector2(-7.5, -6.8))])
+	await reach(v3(Vector2(-2.6, -1.4)), 3.0, [v3(Vector2(-7.5, -6.8))], ["s5_71", "s4_79"])
+	W.open = []
+	stray = ""
 	await hush()
 	await talk("s5_", 2, 4)
 	obj("o_sabina")
 	var t := spot(W.tent_ours.global_position + Vector3(0.4, 0.8, 0.4), "p_check", 0.0, 3.0)
 	t.cone = 0.5
-	await use(t, [v3(Vector2(-3.6, -2.0))])
+	await use(t, [v3(Vector2(-3.6, -2.0))], ["s5_72"])
 	Sfx.play_at("zipper", t.global_position, -4.0)
 	for x: Npc in [jasur, anora]:
 		x.mood(true)
@@ -70,6 +76,7 @@ func run() -> void:
 	P.set_mode(Player.Mode.FREE)
 	await hush()
 	sabina.pose = "stand"
+	stray = "s2_79"
 	await talk("s5_", 10, 15)
 	await wait(0.6)
 	await say("s5_16")
@@ -79,11 +86,11 @@ func run() -> void:
 	anora.speed = 1.1
 	anora.go(v3(Vector2(4.6, -3.9)))
 	await say("s5_18")
-	W.fire.die_down(0.25, 14.0)
+	W.fire.burn(0.25, 14.0)
 	sabina.go(W.tent_ours.global_position + Vector3(1.5, 0, 0.6))
 	obj("o_sleep")
 	var bed := spot(W.tent_ours.global_position + Vector3(0.5, 0.7, 0.4), "p_sleep", 0.0, 3.0)
 	bed.cone = 0.5
-	await use(bed, [v3(Vector2(-3.2, -2.2))])
+	await use(bed, [v3(Vector2(-3.2, -2.2))], ["s5_73", "s5_74"])
 	Sfx.play("zipper", -6.0)
 	finish()

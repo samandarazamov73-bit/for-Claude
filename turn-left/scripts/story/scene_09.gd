@@ -2,7 +2,6 @@ extends StoryScene
 ## Сцена 9. Пять комнат, чужие вещи, навигаторы и последняя комната. Выбор оружия.
 
 var sabina: Npc
-var seen: Dictionary = {}
 
 
 func run() -> void:
@@ -33,30 +32,36 @@ func run() -> void:
 	H.front.swing(0.0, 2.6)
 	obj("o_search")
 	await talk("s9_", 1, 2)
-	await _look("shoes", ["s9_05"], [_h(-4.3, 3.0)])
+	await _look("shoes", ["s9_05"], [_h(-4.3, 3.0)], ["s9_72", "s9_71"])
 	# чужое, что можно рассмотреть без спешки
-	for q: Array in [["extra1", _h(6.4, 1.6) + Vector3(0, 0.9, 0), "flies"], ["extra2", _h(-0.55, 4.4) + Vector3(0, 1.2, 0), "metal_scrape"], ["extra3", _h(6.3, -3.6) + Vector3(0, 0.6, 0), "cloth"], ["extra4", _h(2.0, 0.55) + Vector3(0, 1.1, 0), "nav_glitch"], ["extra5", _h(6.6, -0.7) + Vector3(0, 1.3, 0), "wood_pickup"]]:
-		var x := spot(q[1], "p_check", 0.0, 1.9)
-		x.cone = 0.86
-		x.used.connect(func() -> void: Sfx.play_at(q[2], x.global_position, -8.0, 3.0))
+	for q: Array in [
+			["s9_84", _h(6.4, 1.6) + Vector3(0, 0.9, 0), "flies"],              # печь
+			["s9_85", _h(-0.55, 4.4) + Vector3(0, 1.2, 0), "metal_scrape"],     # вешалка
+			["s9_86", _h(6.3, -3.6) + Vector3(0, 0.6, 0), "cloth"],             # кровать
+			["s9_87", _h(2.0, 0.55) + Vector3(0, 1.1, 0), "nav_glitch"],        # телевизор
+			["s9_88", _h(6.6, -0.7) + Vector3(0, 1.3, 0), "wood_pickup"]]:      # полка с книгами
+		var x := _inside(q[1], "p_check", 1.9, 0.86)
+		x.used.connect(func() -> void:
+			Sfx.play_at(q[2], x.global_position, -8.0, 3.0)
+			Dialogue.queue([q[0]]))
 	_creaks()
 	await say("s9_03")
 	# кухня
-	await reach(_h(0.4, 2.6), 1.6, [_h(-2.0, 2.65), _h(-0.4, 2.6)])
+	await reach(_h(0.4, 2.6), 1.6, [_h(-2.0, 2.65), _h(-0.4, 2.6)], ["s9_73", "s9_71"])
 	P.glance(_h(3.0, 3.6) + Vector3(0, 0.05, 0), 0.9)
 	await say("s9_04")
 	await wait(4.0)
 	Sfx.play_at("metal_scrape", _h(5.0, -3.0), -9.0, 5.0)
-	await _look("table", ["s9_11"], [_h(2.2, 2.3)])
+	await _look("table", ["s9_11"], [_h(2.2, 2.3)], ["s9_74", "s9_71"])
 	# жилая
-	await _look("photo", ["s9_12"], [_h(4.9, 2.1), _h(5.0, 0.4), _h(3.2, -1.0), _h(2.3, -1.0)])
+	await _look("photo", ["s9_12"], [_h(4.9, 2.1), _h(5.0, 0.4), _h(3.2, -1.0), _h(2.3, -1.0)], ["s9_75", "s9_71"])
 	# наверху или снаружи кто-то проходит — и стихает
 	ghost_steps(Vector2(13.0, -210.0), Vector2(17.8, -219.0), 7, 0.8, -5.0)
 	await wait(6.5)
 	Sfx.play_at("floor_creak", _h(6.0, 2.6), 0.0, 4.0)
 	await wait(1.6)
 	# мастерская
-	await _look("navs", ["s9_06"], [_h(2.2, -3.4), _h(0.4, -3.4)])
+	await _look("navs", ["s9_06"], [_h(2.2, -3.4), _h(0.4, -3.4)], ["s9_76", "s9_71"])
 	await wait(1.2)
 	H.live_nav(true)
 	Sfx.play("nav_glitch", -2.0)
@@ -65,28 +70,23 @@ func run() -> void:
 	Dialogue.start("s9_07")
 	await hush()
 	Dialogue.start("s9_08")
-	var ph := spot(H.marks.live_nav.global_position, "p_phone", 0.0, 2.6)
-	ph.cone = 0.6
-	await use(ph)
+	await use(_inside(H.marks.live_nav.global_position, "p_phone", 2.6, 0.6), [], ["s9_77"])
 	H.live_nav(false)
 	Dialogue.bind_head("nav", null)
 	Sfx.play("ui_click", -4.0)
 	await hush()
 	await talk("s9_", 9, 10)
 	# последняя комната
-	var d := spot(H.pos("last_door"), "p_open", 0.0, 2.2)
-	d.cone = 0.6
-	await use(d, [_h(-1.4, -2.4), _h(-2.1, -0.3)])
-	d.queue_free()
+	var d := _inside(H.pos("last_door"), "p_open", 2.2, 0.6)
+	await use(d, [_h(-1.4, -2.4), _h(-2.1, -0.3)], ["s9_78", "s9_71"])
 	Sfx.play_at("door_locked", H.pos("last_door"), 2.0, 4.0)
 	P.trauma = 0.15
 	await wait(0.8)
 	await talk("s9_", 30, 31)
 	await _key()
-	d = spot(H.pos("last_door"), "p_open", 1.6, 2.2)
-	d.cone = 0.6
+	d = _inside(H.pos("last_door"), "p_open", 2.2, 0.6, 1.6)
 	Dialogue.queue(["s9_13"])
-	await use(d, [_h(2.9, -2.4), _h(2.2, -3.4), _h(0.4, -3.4), _h(-1.4, -2.4), _h(-2.1, -0.3)])
+	await use(d, [_h(2.9, -2.4), _h(2.2, -3.4), _h(0.4, -3.4), _h(-1.4, -2.4), _h(-2.1, -0.3)], ["s9_80", "s9_78"])
 	Sfx.play_at("lock_open", H.pos("last_door"), 0.0, 4.0)
 	H.padlock.visible = false
 	obj("o_search")
@@ -96,9 +96,11 @@ func run() -> void:
 	sabina.halt("idle_nerv")
 	if bot():
 		bot().goto([_h(-3.6, -0.3), _h(-4.6, -1.6)])
+	remind(["s9_81"], _h(-4.6, -1.6))
 	await until(func() -> bool:
 		var v := H.pos("heads") - P.eye()
 		return P.global_position.x < H.global_position.x - 3.35 and (v.length() < 3.3 or -P.rig.global_basis.z.dot(v.normalized()) > 0.86))
+	remind([])
 	await _heads()
 	await _weapon()
 
@@ -107,10 +109,7 @@ func run() -> void:
 func _key() -> void:
 	var H := W.house
 	obj("o_key")
-	var k := spot(H.pos("key"), "p_take_key", 0.0, 2.3)
-	k.cone = 0.8
-	await use(k, [_h(-1.4, -2.4), _h(0.4, -3.4), _h(2.2, -3.4), _h(4.4, -1.6)])
-	k.queue_free()
+	await use(_inside(H.pos("key"), "p_take_key", 2.3, 0.8), [_h(-1.4, -2.4), _h(0.4, -3.4), _h(2.2, -3.4), _h(4.4, -1.6)], ["s9_79", "s9_71"])
 	H.key.visible = false
 	Sfx.play("pickup", -6.0)
 	await say("s9_32")
@@ -119,12 +118,10 @@ func _key() -> void:
 	await wait(2.4)
 	await say("s9_33")
 	P.glance(H.pos("front"), 0.6)
-	for l: OmniLight3D in H.lamps:
-		var e: float = l.get_meta("e")
-		var tw := create_tween()
-		tw.tween_property(l, "light_energy", e * 0.25, 0.5)
-		tw.tween_interval(6.0)
-		tw.tween_property(l, "light_energy", e, 2.5)
+	var tw := create_tween()
+	tw.tween_property(H, "dim", 0.25, 0.5)
+	tw.tween_interval(6.0)
+	tw.tween_property(H, "dim", 1.0, 2.5)
 	await wait(1.6)
 	Sfx.play_at("door_locked", H.pos("front"), 5.0, 9.0)
 	Sfx.play("heartbeat", -6.0)
@@ -141,11 +138,16 @@ func _h(x: float, z: float) -> Vector3:
 	return W.house.global_position + Vector3(x, House.FLOOR, z)
 
 
-func _look(m: String, lines: Array, path: Array) -> void:
-	var i := spot(W.house.pos(m), "p_check", 0.0, 2.3)
-	i.cone = 0.72
-	await use(i, path)
-	i.queue_free()
+## Точка действия в доме: сквозь стену до неё не дотянуться.
+func _inside(pos: Vector3, key: String, r: float, cone: float, hold := 0.0) -> Interactable:
+	var i := spot(pos, key, hold, r)
+	i.cone = cone
+	i.walls = true
+	return i
+
+
+func _look(m: String, lines: Array, path: Array, ask: Array) -> void:
+	await use(_inside(W.house.pos(m), "p_check", 2.3, 0.72), path, ask)
 	P.glance(W.house.pos(m) - Vector3(0, 0.25, 0), 0.7)
 	await wait(0.5)
 	await say(lines)
@@ -214,19 +216,19 @@ func _weapon() -> void:
 	var H := W.house
 	await say("s9_26")
 	obj("o_weapon")
-	var k := spot(H.pos("knife"), "p_knife", 0.0, 2.3)
-	var a := spot(H.pos("axe"), "p_axe", 0.0, 2.3)
-	k.cone = 0.75
-	a.cone = 0.75
+	var k := _inside(H.pos("knife"), "p_knife", 2.3, 0.75)
+	var a := _inside(H.pos("axe"), "p_axe", 2.3, 0.75)
+	remind(["s9_82"], [k, a])
 	if bot():
 		bot().goto([_h(-5.4, -1.0)], a if randf() < 0.5 else k)
 	await until(func() -> bool: return k.done or a.done)
+	remind([])
 	var axe := a.done
 	k.enabled = false
 	a.enabled = false
-	sm.weapon = "axe" if axe else "knife"
+	Settings.weapon = "axe" if axe else "knife"
 	(H.axe if axe else H.knife).visible = false
-	P.take_weapon(sm.weapon)
+	P.take_weapon(Settings.weapon)
 	Sfx.play("metal_scrape", -8.0)
 	await say("s9_28" if axe else "s9_27")
 	sabina.rig.limp = 0.0
@@ -235,9 +237,7 @@ func _weapon() -> void:
 	Dialogue.queue(["s9_29"])
 	Sfx.play_at("crow", _h(-14, -8), -4.0, 14.0)
 	obj("o_backdoor")
-	var d := spot(H.pos("back"), "p_open", 0.0, 2.3)
-	d.cone = 0.6
-	await use(d, [_h(-6.0, -2.6)])
+	await use(_inside(H.pos("back"), "p_open", 2.3, 0.6), [_h(-6.0, -2.6)], ["s9_83"])
 	H.back.swing(-100.0, 0.5, "door_slam")
 	await wait(0.7)
 	Sfx.muffle(20000.0, 0.4)

@@ -15,7 +15,7 @@ NC = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4, "MAT4": 16}
 # путь -> доля треугольников, которая остаётся (первое совпадение)
 KEEP = [(r"characters/.*_head", .50), (r"characters/", .42), (r"vehicles/", .40),
         (r"props/dead_tree_trunk(_02)?/", .14), (r"props/tree_stump", .18), (r"props/rock_moss", .28),
-        (r"props/(fern_02|shrub_03)", .42), (r"props/shrub_04", .30), (r"props/dry_branches", .34),
+        (r"props/(fern_02|shrub_03)", .42), (r"props/dry_branches", .34),
         (r"props/(hatchet|machete|sledgehammer)", .45), (r"props/tent_", .45), (r"props/", .36)]
 FLOOR = 120   # мельче этого части не трогаем
 

@@ -5110,5 +5110,1409 @@
 "uz": "1555456200000168435443200",
 "en": "25561677576520"
 }
+},
+"s1_71": {
+"who": "anora",
+"ru": "Саман, ты или ведёшь, или на нас смотришь. Выбери что-нибудь одно.",
+"uz": "Saman, yo mashina hayda, yo bizga qara. Bittasini tanla.",
+"en": "Saman, either drive or stare at us. Pick one.",
+"whisper": false,
+"tag": "teasing",
+"dur": {
+"ru": 5.13,
+"uz": 4.89,
+"en": 4.3
+},
+"env": {
+"ru": "0156774000000176533433469200000001789764314412762000000016655541487433436530",
+"uz": "0155443300000257888526847415510002793544517563000000033063166278557500003",
+"en": ""
+}
+},
+"s1_72": {
+"who": "jasur",
+"ru": "Э, брат, асфальт не там!",
+"uz": "Hoy, aka, asfalt u yoqda emas!",
+"en": "Hey, man, the road's not over there!",
+"whisper": false,
+"tag": "laughs",
+"dur": {
+"ru": 1.65,
+"uz": 2.04,
+"en": 3.58
+},
+"env": {
+"ru": "665466365317622940767330",
+"uz": "057750661000062171674067663110",
+"en": ""
+}
+},
+"s1_73": {
+"who": "anora",
+"ru": "Саман, держи ровнее. Меня сейчас укачает.",
+"uz": "Saman, tekisroq hayda. Ko'nglim aynib ketyapti.",
+"en": "Saman, keep it straight. I'm getting carsick.",
+"whisper": false,
+"tag": "complaining",
+"dur": {
+"ru": 3.2,
+"uz": 3.1,
+"en": 4.3
+},
+"env": {
+"ru": "23789862054455553773310000245632137332323342010",
+"uz": "0296655403321661864400000015767748751334420220",
+"en": ""
+}
+},
+"s1_74": {
+"who": "jasur",
+"ru": "Поворотник, Саман. Слева от руля рычажок такой.",
+"uz": "Burilish chirog'i, Saman. Rulning chap tomonida richagi bor.",
+"en": "Turn signal, Saman. It's that little lever on the left.",
+"whisper": false,
+"tag": "amused",
+"dur": {
+"ru": 3.3,
+"uz": 3.57,
+"en": 5.1
+},
+"env": {
+"ru": "6897715346761000000014357672558524372131310000003",
+"uz": "18553136735200055520000000089575274085657743537365530",
+"en": ""
+}
+},
+"s1_75": {
+"who": "sabina",
+"ru": "Ну что, поворачиваем? Не стоять же тут всю ночь.",
+"uz": "Xo'sh, burilamizmi? Tuni bilan shu yerda turmaymiz-ku.",
+"en": "So, are we turning? We can't sit here all night.",
+"whisper": false,
+"tag": "tired",
+"dur": {
+"ru": 3.29,
+"uz": 5.02,
+"en": 4.54
+},
+"env": {
+"ru": "3631441007686322243100000005773097724151226564110",
+"uz": "",
+"en": ""
+}
+},
+"s2_71": {
+"who": "jasur",
+"ru": "Саман, ветки сами не придут! Глянь у края поляны.",
+"uz": "Saman, shoxlar o'zi kelmaydi! Maydoncha chetiga qara.",
+"en": "Saman, the branches won't walk over here! Check the edge of the clearing.",
+"whisper": false,
+"tag": "cheerful",
+"dur": {
+"ru": 3.98,
+"uz": 3.23,
+"en": 6.54
+},
+"env": {
+"ru": "65435426851124562264645985876722200000033553235553163652210",
+"uz": "176654238187577628554242000000068585446445434210",
+"en": ""
+}
+},
+"s2_72": {
+"who": "anora",
+"ru": "Мне холодно. Это не намёк, это просьба.",
+"uz": "Men sovqotyapman. Bu shama emas, iltimos.",
+"en": "I'm cold. That's not a hint, that's a request.",
+"whisper": false,
+"tag": "teasing",
+"dur": {
+"ru": 2.88,
+"uz": 2.95,
+"en": 4.38
+},
+"env": {
+"ru": "3653107765354200261798877631000053312441100",
+"uz": "14321321335268720000025436799545212513454100",
+"en": ""
+}
+},
+"s2_73": {
+"who": "sabina",
+"ru": "Фонарик включи, любимый. А то до утра искать будешь.",
+"uz": "Fonarni yoq, jonim. Bo'lmasa tonggacha qidirasan.",
+"en": "Turn your flashlight on, love. Or you'll be looking till morning.",
+"whisper": false,
+"tag": "warmly",
+"dur": {
+"ru": 3.92,
+"uz": 4.62,
+"en": 5.9
+},
+"env": {
+"ru": "3778511037244520000002745655310000000618275078521721513310",
+"uz": "",
+"en": ""
+}
+},
+"s2_74": {
+"who": "jasur",
+"ru": "Неси сюда, прямо в костёр кидай!",
+"uz": "Bu yoqqa olib kel, to'g'ri gulxanga tashla!",
+"en": "Bring them here, right into the fire pit!",
+"whisper": false,
+"tag": "cheerful",
+"dur": {
+"ru": 2.24,
+"uz": 2.73,
+"en": 3.98
+},
+"env": {
+"ru": "687644566743646236303951556765310",
+"uz": "2888048530264100000007665472544736332640",
+"en": ""
+}
+},
+"s2_75": {
+"who": "sabina",
+"ru": "Саман, садись уже. Я тебе место нагрела.",
+"uz": "Saman, o'tir endi. Joyingni isitib qo'ydim.",
+"en": "Saman, come sit down already. I warmed up your spot.",
+"whisper": false,
+"tag": "playful",
+"dur": {
+"ru": 3.19,
+"uz": 4.14,
+"en": 4.86
+},
+"env": {
+"ru": "44557688764214467355422242005943678722674445330",
+"uz": "",
+"en": ""
+}
+},
+"s2_76": {
+"who": "jasur",
+"ru": "Ну что, командир, идём? Или постоим, подумаем?",
+"uz": "Xo'sh, komandir, ketdikmi? Yoki turib o'ylaymizmi?",
+"en": "So, chief, are we going? Or do we stand here and think about it?",
+"whisper": false,
+"tag": "quiet, amused",
+"dur": {
+"ru": 3.63,
+"uz": 4.7,
+"en": 5.82
+},
+"env": {
+"ru": "383765364565595100001567300000007426666420000755645310",
+"uz": "",
+"en": ""
+}
+},
+"s2_77": {
+"who": "anora",
+"ru": "Давайте быстрее посмотрим — и назад. Пожалуйста.",
+"uz": "Tezroq ko'raylik-da, qaytaylik. Iltimos.",
+"en": "Let's take a quick look and go back. Please.",
+"whisper": true,
+"tag": "whispers, nervous",
+"dur": {
+"ru": 4.54,
+"uz": 3.28,
+"en": 4.22
+},
+"env": {
+"ru": "",
+"uz": "0056364146533058610000057377741000000004515885100",
+"en": ""
+}
+},
+"s2_78": {
+"who": "sabina",
+"ru": "Пойдём к костру, а? Мне тут не по себе.",
+"uz": "Gulxanga qaytaylik, xo'pmi? Bu yerda o'zimni yomon his qilyapman.",
+"en": "Let's go back to the fire, okay? I don't like it here.",
+"whisper": false,
+"tag": "uneasy",
+"dur": {
+"ru": 3.82,
+"uz": 5.9,
+"en": 5.02
+},
+"env": {
+"ru": "",
+"uz": "",
+"en": ""
+}
+},
+"s2_79": {
+"who": "sabina",
+"ru": "Саман, ты куда? Не уходи далеко!",
+"uz": "Saman, qayoqqa? Uzoqqa ketma!",
+"en": "Saman, where are you going? Don't wander off!",
+"whisper": false,
+"tag": "calling out",
+"dur": {
+"ru": 3.26,
+"uz": 3.02,
+"en": 4.3
+},
+"env": {
+"ru": "",
+"uz": "",
+"en": ""
+}
+},
+"s2_80": {
+"who": "jasur",
+"ru": "Э, э, в глаза-то не свети!",
+"uz": "Hoy, hoy, ko'zimga yoritma!",
+"en": "Hey, hey, not in my eyes!",
+"whisper": false,
+"tag": "amused",
+"dur": {
+"ru": 2.78,
+"uz": 2.86,
+"en": 2.7
+},
+"env": {
+"ru": "",
+"uz": "",
+"en": ""
+}
+},
+"s3_71": {
+"who": "sabina",
+"ru": "Палатка сама не встанет. Я проверяла.",
+"uz": "Chodir o'zi tikilmaydi. Tekshirib ko'rdim.",
+"en": "The tent won't put itself up. I checked.",
+"whisper": false,
+"tag": "teasing",
+"dur": {
+"ru": 3.66,
+"uz": 4.06,
+"en": 3.9
+},
+"env": {
+"ru": "",
+"uz": "",
+"en": ""
+}
+},
+"s3_72": {
+"who": "sabina",
+"ru": "Держи, держи, не отпускай! Ещё чуть-чуть.",
+"uz": "Ushlab tur, qo'yib yuborma! Yana ozgina.",
+"en": "Hold it, hold it, don't let go! Just a little more.",
+"whisper": false,
+"tag": "straining",
+"dur": {
+"ru": 3.98,
+"uz": 3.9,
+"en": 4.78
+},
+"env": {
+"ru": "",
+"uz": "",
+"en": ""
+}
+},
+"s3_73": {
+"who": "sabina",
+"ru": "Саман, я сейчас усну стоя. Давай доделаем.",
+"uz": "Saman, hozir tik turib uxlab qolaman. Tugatib qo'yaylik.",
+"en": "Saman, I'm about to fall asleep standing up. Let's finish this.",
+"whisper": false,
+"tag": "yawns",
+"dur": {
+"ru": 4.06,
+"uz": 5.18,
+"en": 5.74
+},
+"env": {
+"ru": "",
+"uz": "",
+"en": ""
+}
+},
+"s3_74": {
+"who": "sabina",
+"ru": "Иди ко мне. Посидим, пока их нет.",
+"uz": "Yonimga kel. Ular yo'qligida o'tiramiz.",
+"en": "Come here. Let's sit a while, just us.",
+"whisper": false,
+"tag": "softly",
+"dur": {
+"ru": 3.34,
+"uz": 3.82,
+"en": 3.74
+},
+"env": {
+"ru": "",
+"uz": "",
+"en": ""
+}
+},
+"s3_75": {
+"who": "sabina",
+"ru": "Ну и долго ты там стоять будешь? Костёр тут. И я тут.",
+"uz": "U yerda ko'p turasanmi? Gulxan shu yerda. Men ham shu yerdaman.",
+"en": "How long are you going to stand there? The fire's here. And so am I.",
+"whisper": false,
+"tag": "playful",
+"dur": {
+"ru": 4.94,
+"uz": 5.74,
+"en": 6.14
+},
+"env": {
+"ru": "",
+"uz": "",
+"en": ""
+}
+},
+"s3_76": {
+"who": "sabina",
+"ru": "Эй, а палатка? Ты куда собрался?",
+"uz": "Hoy, chodir nima bo'ladi? Qayoqqa ketyapsan?",
+"en": "Hey, what about the tent? Where do you think you're going?",
+"whisper": false,
+"tag": "amused",
+"dur": {
+"ru": 3.26,
+"uz": 4.22,
+"en": 5.34
+},
+"env": {
+"ru": "",
+"uz": "",
+"en": ""
+}
+},
+"s3_77": {
+"who": "sabina",
+"ru": "Саман, фонарик! Всё, я ослепла.",
+"uz": "Saman, fonaring! Bo'ldi, ko'r bo'ldim.",
+"en": "Saman, the flashlight! Great, now I'm blind.",
+"whisper": false,
+"tag": "laughs",
+"dur": {
+"ru": 3.18,
+"uz": 3.74,
+"en": 4.22
+},
+"env": {
+"ru": "",
+"uz": "",
+"en": ""
+}
+},
+"s4_71": {
+"who": "sabina",
+"ru": "Саман, ну иди, пожалуйста. Тропинка там, за нашей палаткой.",
+"uz": "Saman, bora qol, iltimos. So'qmoq ana u yerda, chodirimiz orqasida.",
+"en": "Saman, please, go. The path's over there, behind our tent.",
+"whisper": false,
+"tag": "worried",
+"dur": {
+"ru": 5.42,
+"uz": 6.06,
+"en": 5.34
+},
+"env": {
+"ru": "",
+"uz": "",
+"en": ""
+}
+},
+"s4_72": {
+"who": "saman",
+"ru": "Так. Не стоять. Идём.",
+"uz": "Bo'ldi. Turma. Ketdik.",
+"en": "Okay. Don't just stand here. Move.",
+"whisper": false,
+"tag": "quiet, tense",
+"dur": {
+"ru": 2.38,
+"uz": 2.46,
+"en": 3.42
+},
+"env": {
+"ru": "",
+"uz": "",
+"en": ""
+}
+},
+"s4_73": {
+"who": "saman",
+"ru": "По тропинке. Они уходили по тропинке.",
+"uz": "So'qmoqdan. Ular so'qmoqdan ketishgan edi.",
+"en": "The path. They took the path.",
+"whisper": false,
+"tag": "uneasy, to himself",
+"dur": {
+"ru": 3.66,
+"uz": 4.06,
+"en": 3.02
+},
+"env": {
+"ru": "",
+"uz": "",
+"en": ""
+}
+},
+"s4_74": {
+"who": "anora",
+"ru": "Саман! Ну где ты?! Скорее!",
+"uz": "Saman! Qayerdasan?! Tezroq!",
+"en": "Saman! Where are you?! Hurry!",
+"whisper": false,
+"tag": "shouting, desperate",
+"dur": {
+"ru": 2.78,
+"uz": 2.52,
+"en": 3.02
+},
+"env": {
+"ru": "",
+"uz": "0033442100000543142575210000033379710",
+"en": ""
+}
+},
+"s4_75": {
+"who": "saman",
+"ru": "Быстрее. Быстрее...",
+"uz": "Tezroq. Tezroq...",
+"en": "Faster. Come on, faster...",
+"whisper": false,
+"tag": "breathing hard, urgent",
+"dur": {
+"ru": 2.22,
+"uz": 2.06,
+"en": 2.78
+},
+"env": {
+"ru": "",
+"uz": "",
+"en": ""
+}
+},
+"s4_76": {
+"who": "jasur",
+"ru": "Брат, давай уже. Я тут корни пущу.",
+"uz": "Aka, bo'la qol. Men bu yerda ildiz otib ketaman.",
+"en": "Come on, man. I'm growing roots here.",
+"whisper": false,
+"tag": "strained",
+"dur": {
+"ru": 3.42,
+"uz": 4.54,
+"en": 3.66
+},
+"env": {
+"ru": "",
+"uz": "",
+"en": ""
+}
+},
+"s4_77": {
+"who": "jasur",
+"ru": "Не отпускай! Держи, держи!",
+"uz": "Qo'yib yuborma! Ushla, ushla!",
+"en": "Don't let go! Hold it, hold it!",
+"whisper": false,
+"tag": "groaning in pain",
+"dur": {
+"ru": 2.78,
+"uz": 3.02,
+"en": 3.18
+},
+"env": {
+"ru": "",
+"uz": "",
+"en": ""
+}
+},
+"s4_78": {
+"who": "jasur",
+"ru": "Веди давай. Я на одной ноге быстрее тебя.",
+"uz": "Boshla endi. Men bir oyoqda ham sendan tezman.",
+"en": "Lead the way. I'm faster than you on one leg.",
+"whisper": false,
+"tag": "wincing, joking",
+"dur": {
+"ru": 3.98,
+"uz": 4.38,
+"en": 4.3
+},
+"env": {
+"ru": "",
+"uz": "",
+"en": ""
+}
+},
+"s4_79": {
+"who": "anora",
+"ru": "Пойдёмте отсюда. Сабина же там одна.",
+"uz": "Ketaylik bu yerdan. Sabina u yerda yolg'iz-ku.",
+"en": "Let's get out of here. Sabina's all alone back there.",
+"whisper": false,
+"tag": "anxious",
+"dur": {
+"ru": 3.58,
+"uz": 3.56,
+"en": 4.94
+},
+"env": {
+"ru": "",
+"uz": "16285664565732420000000011945558647864575642520373000",
+"en": ""
+}
+},
+"s4_80": {
+"who": "saman",
+"ru": "Нет. Не туда.",
+"uz": "Yo'q. U yoqqa emas.",
+"en": "No. Not that way.",
+"whisper": false,
+"tag": "quiet",
+"dur": {
+"ru": 1.74,
+"uz": 2.22,
+"en": 2.06
+},
+"env": {
+"ru": "",
+"uz": "",
+"en": ""
+}
+},
+"s5_71": {
+"who": "anora",
+"ru": "Давайте к костру. Меня уже ноги не держат.",
+"uz": "Gulxanga boraylik. Oyog'imda turolmayapman.",
+"en": "Let's get to the fire. I can barely stand.",
+"whisper": false,
+"tag": "tired",
+"dur": {
+"ru": 4.06,
+"uz": 3.02,
+"en": 4.06
+},
+"env": {
+"ru": "",
+"uz": "034525964344542200000000369778452684555055100",
+"en": ""
+}
+},
+"s5_72": {
+"who": "jasur",
+"ru": "Саман, загляни в палатку. Вдруг спит.",
+"uz": "Saman, chodirga qara-chi. Balki uxlayotgandir.",
+"en": "Saman, check the tent. Maybe she's asleep.",
+"whisper": false,
+"tag": "uneasy",
+"dur": {
+"ru": 3.66,
+"uz": 4.38,
+"en": 4.06
+},
+"env": {
+"ru": "",
+"uz": "",
+"en": ""
+}
+},
+"s5_73": {
+"who": "sabina",
+"ru": "Саман, ты идёшь? Мне одной холодно.",
+"uz": "Saman, kelyapsanmi? Yolg'iz sovqotyapman.",
+"en": "Saman, are you coming? It's cold in here on my own.",
+"whisper": false,
+"tag": "softly",
+"dur": {
+"ru": 3.5,
+"uz": 3.98,
+"en": 4.78
+},
+"env": {
+"ru": "",
+"uz": "",
+"en": ""
+}
+},
+"s5_74": {
+"who": "sabina",
+"ru": "Ты там спать собрался? Ну прости меня. Иди сюда.",
+"uz": "O'sha yerda uxlamoqchimisan? Kechir endi meni. Kel bu yoqqa.",
+"en": "Are you planning to sleep out there? I said I'm sorry. Come here.",
+"whisper": false,
+"tag": "apologetic, quiet",
+"dur": {
+"ru": 4.54,
+"uz": 5.5,
+"en": 5.9
+},
+"env": {
+"ru": "",
+"uz": "",
+"en": ""
+}
+},
+"s6_71": {
+"who": "sabina",
+"ru": "Я сейчас закричу... Саман, я сейчас закричу...",
+"uz": "Hozir qichqirib yuboraman... Saman, hozir qichqirib yuboraman...",
+"en": "I'm going to scream... Saman, I'm going to scream...",
+"whisper": true,
+"tag": "whispers, panicked",
+"dur": {
+"ru": 4.38,
+"uz": 5.82,
+"en": 4.86
+},
+"env": {
+"ru": "",
+"uz": "",
+"en": ""
+}
+},
+"s7_71": {
+"who": "sabina",
+"ru": "Саман, иди сюда! Быстрее!",
+"uz": "Saman, bu yoqqa kel! Tezroq!",
+"en": "Saman, come here! Hurry!",
+"whisper": false,
+"tag": "crying, calling",
+"dur": {
+"ru": 2.7,
+"uz": 2.94,
+"en": 2.62
+},
+"env": {
+"ru": "",
+"uz": "",
+"en": ""
+}
+},
+"s7_72": {
+"who": "sabina",
+"ru": "Не стой, пожалуйста. Они же всё дальше и дальше.",
+"uz": "Turma, iltimos. Ular borgan sari uzoqlashyapti.",
+"en": "Don't stop, please. They're getting farther and farther away.",
+"whisper": true,
+"tag": "whispers, tearful",
+"dur": {
+"ru": 4.54,
+"uz": 4.46,
+"en": 5.58
+},
+"env": {
+"ru": "",
+"uz": "",
+"en": ""
+}
+},
+"s7_73": {
+"who": "sabina",
+"ru": "Пойдём, Саман. Когда стоим — ещё страшнее.",
+"uz": "Yur, Saman. To'xtasak, battar qo'rqinchli.",
+"en": "Come on, Saman. It's worse when we stand still.",
+"whisper": true,
+"tag": "whispers, scared",
+"dur": {
+"ru": 4.06,
+"uz": 4.06,
+"en": 4.46
+},
+"env": {
+"ru": "",
+"uz": "",
+"en": ""
+}
+},
+"s7_74": {
+"who": "sabina",
+"ru": "Вон следы. Вперёд, по колее.",
+"uz": "Ana izlar. Oldinga, g'ildirak izidan.",
+"en": "There, the tire tracks. Straight ahead.",
+"whisper": true,
+"tag": "whispers",
+"dur": {
+"ru": 2.94,
+"uz": 3.66,
+"en": 3.82
+},
+"env": {
+"ru": "",
+"uz": "",
+"en": ""
+}
+},
+"s7_75": {
+"who": "sabina",
+"ru": "Посвети. Я ничего не вижу.",
+"uz": "Yorit. Hech narsani ko'rmayapman.",
+"en": "Turn the light on. I can't see anything.",
+"whisper": true,
+"tag": "whispers, scared",
+"dur": {
+"ru": 2.78,
+"uz": 3.34,
+"en": 3.9
+},
+"env": {
+"ru": "",
+"uz": "",
+"en": ""
+}
+},
+"s7_76": {
+"who": "sabina",
+"ru": "Не туда, Саман. Следы в другой стороне.",
+"uz": "U yoqqa emas, Saman. Izlar boshqa tomonda.",
+"en": "Not that way, Saman. The tracks go the other way.",
+"whisper": true,
+"tag": "whispers",
+"dur": {
+"ru": 3.82,
+"uz": 4.06,
+"en": 4.62
+},
+"env": {
+"ru": "",
+"uz": "",
+"en": ""
+}
+},
+"s7_77": {
+"who": "sabina",
+"ru": "Стой! Оно нас слышит!",
+"uz": "To'xta! U bizni eshityapti!",
+"en": "Stop! It can hear us!",
+"whisper": true,
+"tag": "whispers, terrified",
+"dur": {
+"ru": 2.38,
+"uz": 2.86,
+"en": 2.38
+},
+"env": {
+"ru": "",
+"uz": "",
+"en": ""
+}
+},
+"s8_71": {
+"who": "sabina",
+"ru": "Пойдём ближе. Отсюда ничего не видно.",
+"uz": "Yaqinroq boraylik. Bu yerdan hech narsa ko'rinmayapti.",
+"en": "Let's get closer. I can't see anything from here.",
+"whisper": true,
+"tag": "whispers",
+"dur": {
+"ru": 3.66,
+"uz": 5.02,
+"en": 4.62
+},
+"env": {
+"ru": "",
+"uz": "",
+"en": ""
+}
+},
+"s8_72": {
+"who": "sabina",
+"ru": "Саман, они там, я знаю. Пожалуйста.",
+"uz": "Saman, ular o'sha yerda, bilaman. Iltimos.",
+"en": "Saman, they're in there, I know it. Please.",
+"whisper": true,
+"tag": "whispers, pleading",
+"dur": {
+"ru": 3.5,
+"uz": 4.06,
+"en": 4.14
+},
+"env": {
+"ru": "",
+"uz": "",
+"en": ""
+}
+},
+"s8_73": {
+"who": "sabina",
+"ru": "Саман, сюда! За дерево!",
+"uz": "Saman, bu yoqqa! Daraxt orqasiga!",
+"en": "Saman, over here! Behind the tree!",
+"whisper": true,
+"tag": "whispers urgently",
+"dur": {
+"ru": 2.54,
+"uz": 3.34,
+"en": 3.42
+},
+"env": {
+"ru": "",
+"uz": "",
+"en": ""
+}
+},
+"s8_74": {
+"who": "sabina",
+"ru": "Ну пойдём уже. Пока они не вернулись.",
+"uz": "Yur endi. Ular qaytib kelmasidan.",
+"en": "Come on, let's go already. Before they come back.",
+"whisper": true,
+"tag": "whispers, impatient",
+"dur": {
+"ru": 3.66,
+"uz": 3.34,
+"en": 4.62
+},
+"env": {
+"ru": "",
+"uz": "",
+"en": ""
+}
+},
+"s8_75": {
+"who": "sabina",
+"ru": "Саман, дверь. Открывай, я рядом.",
+"uz": "Saman, eshik. Och, men yoningdaman.",
+"en": "Saman, the door. Open it, I'm right here.",
+"whisper": true,
+"tag": "whispers, nervous",
+"dur": {
+"ru": 3.26,
+"uz": 3.5,
+"en": 3.98
+},
+"env": {
+"ru": "",
+"uz": "",
+"en": ""
+}
+},
+"s8_76": {
+"who": "sabina",
+"ru": "Всё. Не хочешь — я сама зайду.",
+"uz": "Bo'ldi. Xohlamasang, o'zim kiraman.",
+"en": "That's it. If you won't, I'll go in myself.",
+"whisper": true,
+"tag": "whispers, tearful, determined",
+"dur": {
+"ru": 3.1,
+"uz": 3.5,
+"en": 4.14
+},
+"env": {
+"ru": "",
+"uz": "",
+"en": ""
+}
+},
+"s8_77": {
+"who": "sabina",
+"ru": "Не отходи от меня. Дом там.",
+"uz": "Yonimdan ketma. Uy ana u yerda.",
+"en": "Stay close to me. The house is over there.",
+"whisper": true,
+"tag": "whispers",
+"dur": {
+"ru": 2.86,
+"uz": 3.18,
+"en": 4.06
+},
+"env": {
+"ru": "",
+"uz": "",
+"en": ""
+}
+},
+"s9_71": {
+"who": "sabina",
+"ru": "Идём, Саман. Я здесь долго не выдержу.",
+"uz": "Yur, Saman. Bu yerda uzoq chiday olmayman.",
+"en": "Keep moving, Saman. I can't stay in here for long.",
+"whisper": true,
+"tag": "whispers, scared",
+"dur": {
+"ru": 3.74,
+"uz": 4.06,
+"en": 4.7
+},
+"env": {
+"ru": "",
+"uz": "",
+"en": ""
+}
+},
+"s9_72": {
+"who": "sabina",
+"ru": "Посмотри, там, у стены... Это обувь?",
+"uz": "Qara, devor tagida... Oyoq kiyimmi bu?",
+"en": "Look, over by the wall... Are those shoes?",
+"whisper": true,
+"tag": "whispers",
+"dur": {
+"ru": 3.58,
+"uz": 3.74,
+"en": 4.06
+},
+"env": {
+"ru": "",
+"uz": "",
+"en": ""
+}
+},
+"s9_73": {
+"who": "sabina",
+"ru": "Давай туда. В следующую комнату.",
+"uz": "Ana u yoqqa. Keyingi xonaga o'taylik.",
+"en": "That way. Let's try the next room.",
+"whisper": true,
+"tag": "whispers, nervous",
+"dur": {
+"ru": 3.26,
+"uz": 3.66,
+"en": 3.42
+},
+"env": {
+"ru": "",
+"uz": "",
+"en": ""
+}
+},
+"s9_74": {
+"who": "sabina",
+"ru": "На столе что-то лежит. Посмотри ты.",
+"uz": "Stolda nimadir yotibdi. Sen qara.",
+"en": "There's something on the table. You look.",
+"whisper": true,
+"tag": "whispers, uneasy",
+"dur": {
+"ru": 3.5,
+"uz": 3.34,
+"en": 3.98
+},
+"env": {
+"ru": "",
+"uz": "",
+"en": ""
+}
+},
+"s9_75": {
+"who": "sabina",
+"ru": "Там фотография на стене. Посвети.",
+"uz": "Devorda surat bor ekan. Yorit-chi.",
+"en": "There's a photo on the wall. Shine the light on it.",
+"whisper": true,
+"tag": "whispers",
+"dur": {
+"ru": 3.34,
+"uz": 3.42,
+"en": 4.78
+},
+"env": {
+"ru": "",
+"uz": "",
+"en": ""
+}
+},
+"s9_76": {
+"who": "sabina",
+"ru": "Там мастерская, кажется. Глянь, что на столе.",
+"uz": "U yer ustaxona shekilli. Stolda nima borligini ko'r.",
+"en": "I think that's a workshop. See what's on the table.",
+"whisper": true,
+"tag": "whispers, uneasy",
+"dur": {
+"ru": 4.3,
+"uz": 4.86,
+"en": 4.78
+},
+"env": {
+"ru": "",
+"uz": "",
+"en": ""
+}
+},
+"s9_77": {
+"who": "sabina",
+"ru": "Саман, выключи! Они же услышат!",
+"uz": "Saman, o'chir! Ular eshitib qoladi!",
+"en": "Saman, turn it off! They'll hear it!",
+"whisper": true,
+"tag": "whispers, panicked",
+"dur": {
+"ru": 3.18,
+"uz": 3.5,
+"en": 3.58
+},
+"env": {
+"ru": "",
+"uz": "",
+"en": ""
+}
+},
+"s9_78": {
+"who": "sabina",
+"ru": "Осталась та дверь. Проверим — и уходим.",
+"uz": "O'sha eshik qoldi. Tekshiramiz-u, ketamiz.",
+"en": "There's only that door left. We check it, and we leave.",
+"whisper": true,
+"tag": "whispers, nervous",
+"dur": {
+"ru": 3.82,
+"uz": 4.06,
+"en": 5.1
+},
+"env": {
+"ru": "",
+"uz": "",
+"en": ""
+}
+},
+"s9_79": {
+"who": "sabina",
+"ru": "Посмотри у кровати. На стене, повыше.",
+"uz": "Karavot yonidan qara. Devorda, balandroqda.",
+"en": "Check by the bed. On the wall, a bit higher.",
+"whisper": true,
+"tag": "whispers, urgent",
+"dur": {
+"ru": 3.66,
+"uz": 4.14,
+"en": 4.22
+},
+"env": {
+"ru": "",
+"uz": "",
+"en": ""
+}
+},
+"s9_80": {
+"who": "sabina",
+"ru": "Открывай. Только тихо.",
+"uz": "Och. Faqat sekin.",
+"en": "Open it. Just be quiet.",
+"whisper": true,
+"tag": "whispers, scared",
+"dur": {
+"ru": 2.46,
+"uz": 2.06,
+"en": 2.54
+},
+"env": {
+"ru": "",
+"uz": "",
+"en": ""
+}
+},
+"s9_81": {
+"who": "sabina",
+"ru": "Заходи... Я сразу за тобой.",
+"uz": "Kir... Men orqangdan kiraman.",
+"en": "Go in... I'm right behind you.",
+"whisper": true,
+"tag": "whispers, trembling",
+"dur": {
+"ru": 2.86,
+"uz": 3.02,
+"en": 3.1
+},
+"env": {
+"ru": "",
+"uz": "",
+"en": ""
+}
+},
+"s9_82": {
+"who": "sabina",
+"ru": "Бери что угодно, и уходим. Пожалуйста.",
+"uz": "Nima bo'lsa ham ol-da, ketaylik. Iltimos.",
+"en": "Just grab anything and let's go. Please.",
+"whisper": false,
+"tag": "crying, pleading",
+"dur": {
+"ru": 3.74,
+"uz": 3.98,
+"en": 3.9
+},
+"env": {
+"ru": "",
+"uz": "",
+"en": ""
+}
+},
+"s9_83": {
+"who": "sabina",
+"ru": "Саман, дверь! Не смотри туда больше!",
+"uz": "Saman, eshik! U yoqqa boshqa qarama!",
+"en": "Saman, the door! Don't look back there!",
+"whisper": false,
+"tag": "tearful, urgent",
+"dur": {
+"ru": 3.58,
+"uz": 3.58,
+"en": 3.82
+},
+"env": {
+"ru": "",
+"uz": "",
+"en": ""
+}
+},
+"s9_84": {
+"who": "saman",
+"ru": "Печка ещё тёплая. Недавно топили.",
+"uz": "Pechka hali issiq. Yaqinda yoqishgan.",
+"en": "The stove's still warm. Someone lit it not long ago.",
+"whisper": true,
+"tag": "whispers, tense",
+"dur": {
+"ru": 3.34,
+"uz": 3.66,
+"en": 4.86
+},
+"env": {
+"ru": "",
+"uz": "",
+"en": ""
+}
+},
+"s9_85": {
+"who": "sabina",
+"ru": "Ремни, верёвки... Зачем им столько верёвок?",
+"uz": "Kamarlar, arqonlar... Buncha arqon ularga nimaga kerak?",
+"en": "Belts, ropes... Why do they need so much rope?",
+"whisper": true,
+"tag": "whispers, scared",
+"dur": {
+"ru": 4.14,
+"uz": 5.1,
+"en": 4.38
+},
+"env": {
+"ru": "",
+"uz": "",
+"en": ""
+}
+},
+"s9_86": {
+"who": "saman",
+"ru": "Кровать одна. А их трое.",
+"uz": "Karavot bitta. Ular esa uchta.",
+"en": "One bed. And there are three of them.",
+"whisper": true,
+"tag": "whispers",
+"dur": {
+"ru": 2.62,
+"uz": 3.1,
+"en": 3.66
+},
+"env": {
+"ru": "",
+"uz": "",
+"en": ""
+}
+},
+"s9_87": {
+"who": "sabina",
+"ru": "Телевизор... Они здесь просто живут, Саман.",
+"uz": "Televizor... Ular shunchaki shu yerda yashaydi, Saman.",
+"en": "A TV... They just live here, Saman.",
+"whisper": true,
+"tag": "whispers, hollow",
+"dur": {
+"ru": 4.14,
+"uz": 5.02,
+"en": 3.5
+},
+"env": {
+"ru": "",
+"uz": "",
+"en": ""
+}
+},
+"s9_88": {
+"who": "saman",
+"ru": "Детские книжки. С чужими именами.",
+"uz": "Bolalar kitoblari. Begona ismlar yozilgan.",
+"en": "Children's books. With other people's names in them.",
+"whisper": true,
+"tag": "whispers, disturbed",
+"dur": {
+"ru": 3.34,
+"uz": 4.06,
+"en": 4.86
+},
+"env": {
+"ru": "",
+"uz": "",
+"en": ""
+}
+},
+"s10_71": {
+"who": "sabina",
+"ru": "Не стой! Бежим, Саман, бежим!",
+"uz": "Turma! Yugur, Saman, yugur!",
+"en": "Don't stop! Run, Saman, run!",
+"whisper": false,
+"tag": "panting, scared",
+"dur": {
+"ru": 3.02,
+"uz": 2.86,
+"en": 2.94
+},
+"env": {
+"ru": "",
+"uz": "",
+"en": ""
+}
+},
+"s10_72": {
+"who": "sabina",
+"ru": "Они же вернутся! Быстрее!",
+"uz": "Ular qaytib keladi-ku! Tezroq!",
+"en": "They'll come back! Hurry!",
+"whisper": false,
+"tag": "panting, desperate",
+"dur": {
+"ru": 2.7,
+"uz": 3.1,
+"en": 2.7
+},
+"env": {
+"ru": "",
+"uz": "",
+"en": ""
+}
+},
+"s10_73": {
+"who": "sabina",
+"ru": "Фонарь! Погаси фонарь!",
+"uz": "Fonar! Fonarni o'chir!",
+"en": "The light! Kill the light!",
+"whisper": true,
+"tag": "whispers urgently",
+"dur": {
+"ru": 2.46,
+"uz": 2.46,
+"en": 2.78
+},
+"env": {
+"ru": "",
+"uz": "",
+"en": ""
+}
+},
+"s10_74": {
+"who": "sabina",
+"ru": "С дороги! В лес, быстро!",
+"uz": "Yo'ldan chiq! O'rmonga, tez!",
+"en": "Off the road! Into the trees, quick!",
+"whisper": true,
+"tag": "whispers urgently",
+"dur": {
+"ru": 2.62,
+"uz": 2.94,
+"en": 3.58
+},
+"env": {
+"ru": "",
+"uz": "",
+"en": ""
+}
+},
+"s10_75": {
+"who": "sabina",
+"ru": "Пригнись! Увидят же!",
+"uz": "Egil! Ko'rib qolishadi!",
+"en": "Get down! They'll see us!",
+"whisper": true,
+"tag": "whispers urgently",
+"dur": {
+"ru": 2.3,
+"uz": 2.54,
+"en": 2.7
+},
+"env": {
+"ru": "",
+"uz": "",
+"en": ""
+}
+},
+"s10_76": {
+"who": "sabina",
+"ru": "Садись! Саман, за руль, быстрее!",
+"uz": "O'tir! Saman, rulga, tezroq!",
+"en": "Get in! Saman, behind the wheel, hurry!",
+"whisper": false,
+"tag": "panicked",
+"dur": {
+"ru": 3.26,
+"uz": 2.94,
+"en": 3.82
+},
+"env": {
+"ru": "",
+"uz": "",
+"en": ""
+}
+},
+"s10_77": {
+"who": "sabina",
+"ru": "Ключ! Крути ключ и держи!",
+"uz": "Kalit! Kalitni bura va ushlab tur!",
+"en": "The key! Turn it and hold it!",
+"whisper": false,
+"tag": "panicked",
+"dur": {
+"ru": 2.7,
+"uz": 3.42,
+"en": 3.02
+},
+"env": {
+"ru": "",
+"uz": "",
+"en": ""
+}
+},
+"s10_78": {
+"who": "sabina",
+"ru": "Не туда! Машина в другой стороне!",
+"uz": "U yoqqa emas! Mashina narigi tomonda!",
+"en": "Not that way! The car's the other way!",
+"whisper": false,
+"tag": "scared, urgent",
+"dur": {
+"ru": 3.34,
+"uz": 3.66,
+"en": 3.74
+},
+"env": {
+"ru": "",
+"uz": "",
+"en": ""
+}
+},
+"s10_79": {
+"who": "sabina",
+"ru": "Не тормози, Саман. Пожалуйста, просто едь.",
+"uz": "To'xtama, Saman. Iltimos, shunchaki hayda.",
+"en": "Don't slow down, Saman. Please, just drive.",
+"whisper": false,
+"tag": "scared, exhausted",
+"dur": {
+"ru": 4.06,
+"uz": 4.06,
+"en": 4.14
+},
+"env": {
+"ru": "",
+"uz": "",
+"en": ""
+}
 }
 }

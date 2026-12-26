@@ -203,7 +203,7 @@ func _attack(sabina: Npc) -> void:
 	Dialogue.stop()
 	Sfx.play("breath_panic", -60.0)
 	var br := Sfx.loop("breath_panic", sabina.head, -7.0, 0.3, 3.0)
-	var ok := await calm_hold(28.0, ["s6_09", "s6_10", "s6_11"], 0.52, [[4.5, 0.12], [10.0, 0.16], [16.5, 0.14], [22.5, 0.12]])
+	var ok := await calm_hold(28.0, ["s6_09", "s6_10", "s6_11"], 0.52, [[4.5, 0.12], [10.0, 0.16], [16.5, 0.14], [22.5, 0.12]], true, "h_calm", "s6_71")
 	if not ok:
 		Dialogue.start("s6_16")
 		Sfx.stop(br, 0.3)

@@ -38,7 +38,6 @@ var _goal := Vector3.ZERO
 var _stop := 0.25
 var _path: Array = []
 var _face: Variant = null
-var _yaw_vel := 0.0
 var _step := 0.0
 var _v := 0.0
 var _model: Node3D
@@ -153,10 +152,6 @@ func sneak(on: bool) -> void:
 
 func offset_anim(sec: float) -> void:
 	_ap.seek(fmod(sec, _ap.current_animation_length), true)
-
-
-func anim_length(c: String) -> float:
-	return _ap.get_animation(_pre + c).length
 
 
 # --- движение ---
@@ -379,15 +374,6 @@ func _physics_process(_dt: float) -> void:
 		torch.global_position = global_position + Vector3(0, 1.05, 0) + f * 0.35
 		var to := global_position + f * 5.0 + Vector3(0, 0.15 + sin(Time.get_ticks_msec() * 0.0021) * 0.15, 0) + global_basis.x * sin(Time.get_ticks_msec() * 0.0013) * torch_sweep
 		torch.look_at(to, Vector3.UP)
-
-
-func attach(bone: String, node: Node3D, pos := Vector3.ZERO, rot := Vector3.ZERO) -> void:
-	var at := BoneAttachment3D.new()
-	at.bone_name = bone
-	skel.add_child(at)
-	at.add_child(node)
-	node.position = pos
-	node.rotation = rot
 
 
 func cast_shadow(on: bool) -> void:

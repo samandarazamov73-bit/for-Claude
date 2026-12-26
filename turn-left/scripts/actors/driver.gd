@@ -27,7 +27,6 @@ var _tires: Node
 var _bump := 0.0
 var _t := 0.0
 var _skid_t := 0.0
-var _y := 0.0
 var _pitch := 0.0
 
 

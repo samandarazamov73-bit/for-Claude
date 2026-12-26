@@ -82,8 +82,8 @@ func show_page(p: String) -> void:
 				_button("settings", func() -> void: show_page("settings"))
 				_button("to_menu", func() -> void: menu_requested.emit())
 			else:
-				if Settings.progress > 0:
-					_button("continue", func() -> void: start_requested.emit(Settings.progress))
+				if Settings.current > 0:
+					_button("continue", func() -> void: start_requested.emit(Settings.current))
 				_button("new_game", func() -> void: start_requested.emit(1))
 				if Settings.progress > 1:
 					_button("chapters", func() -> void: show_page("chapters"))
@@ -106,7 +106,6 @@ func show_page(p: String) -> void:
 			_slider("subtitle_scale", 0.8, 1.6)
 			_toggle("invert_y")
 			_toggle("head_bob")
-			_toggle("system_voice")
 			_button("back", func() -> void: show_page("main"))
 	_focus_first.call_deferred()
 

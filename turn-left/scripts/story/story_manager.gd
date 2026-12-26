@@ -1,7 +1,7 @@
 class_name StoryManager
 extends Node3D
 ## Главный автомат: ведёт игру через 10 сцен, готовит карты и актёров, перезапускает с контрольной точки,
-## сохраняет прогресс и пишет в журнал длительность каждой сцены.
+## сохраняет прогресс и печатает длительность каждой сцены.
 
 signal finished
 signal scene_started(i: int)
@@ -25,9 +25,8 @@ var scene: StoryScene
 var cast: Dictionary = {}
 var busy := false
 var auto := false                   ## автопрохождение
-var weapon := "knife"
+var lag := 0.0                      ## сколько секунд бот медлит перед каждым делом
 var last := COUNT                   ## на какой сцене остановиться (для проверки)
-var log_lines: Array[String] = []
 var _amb: Array[Node] = []
 var _token := 0
 
@@ -214,16 +213,22 @@ func start(i: int, stage := 0) -> void:
 	scene.checkpoint = stage
 	scene.done.connect(_on_done.bind(i))
 	scene.failed.connect(_on_failed.bind(i))
+	player.strayed.connect(scene._strayed)
 	add_child(scene)
 	busy = false
+	Settings.current = i
+	Settings.progress = maxi(Settings.progress, i)
+	save()
 	if stage == 0:
-		scene.checkpoint = 0
-		Settings.progress = maxi(Settings.progress, i)
-		if not auto:
-			Settings.save()
 		Hud.chapter(i)
 	scene_started.emit(i)
 	scene.run()
+
+
+## Автопроверка чужой прогресс не трогает.
+func save() -> void:
+	if not auto:
+		Settings.save()
 
 
 ## Исходное состояние перед сценой: ничего не держим, никого не видно.
@@ -272,11 +277,14 @@ func _reset_npc(x: Npc) -> void:
 	x.halt()
 	x.process_mode = Node.PROCESS_MODE_INHERIT
 	x.scared = false
+	x.speed = 1.2
 	x.can_run = true
 	x.crumbs = false
 	if x.has_meta("no_look"):
 		x.remove_meta("no_look")
-	if not x is Mutant:
+	if x is Mutant:
+		(x as Mutant).reset()
+	else:
 		x.idle_clip = "idle1"
 		x.walk_clip = "walk"
 		x.steps_sound = "step_dirt"
@@ -286,33 +294,33 @@ func _reset_npc(x: Npc) -> void:
 	x.rig.hands_w = 0.0
 	x.rig.grip = 0.0
 	x.visible = false
+	x.rig.look_weight = 1.0
 	if x.torch:
 		x.torch.visible = false
+	Dialogue.bind_head(x.who, x.head)       # сцена могла привязать голос к другому месту
 
 
 func _reset_forest() -> void:
+	forest.open = ForestWorld.ZONES
+	forest.track_from = 0.0
 	forest.env.indoor(false, 0.01)
 	forest.env.fog(1.0, 0.01)
-	forest.car.lights(false)
-	forest.car.visible = true
+	forest.car.reset()
 	forest.tent_ours.visible = true
 	forest.tent_ours.solid(true)
 	forest.tent_ours.collapsed = false
 	forest.tent_friends.collapsed = false
 	forest.tent_ours.stage = 4
 	forest.tent_friends.stage = 4
-	forest.house.front.swing(0.0, 0.01, "")
-	forest.house.back.swing(0.0, 0.01, "")
-	forest.house.last_door.swing(0.0, 0.01, "")
-	forest.house.live_nav(false)
-	forest.house.knife.visible = true
-	forest.house.axe.visible = true
+	forest.house.reset()
 	forest.fallen_tree.rotation.z = 0.0
 
 
 func _on_done(i: int) -> void:
 	_note(i, scene.clock)
 	if i >= last:
+		Settings.current = 0
+		save()
 		finished.emit()
 		return
 	start(i + 1)
@@ -345,9 +353,7 @@ func leave() -> void:
 
 
 func _note(i: int, sec: float, extra := "") -> void:
-	var s := "[story] сцена %d: %d:%04.1f %s" % [i, int(sec) / 60, fmod(sec, 60.0), extra]
-	log_lines.append(s)
-	print(s)
+	print("[story] сцена %d: %d:%04.1f %s" % [i, int(sec) / 60, fmod(sec, 60.0), extra])
 
 
 # --- жесты и взгляды во время реплик ---

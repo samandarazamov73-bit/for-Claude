@@ -30,6 +30,7 @@ func run() -> void:
 	sm.ambience([["amb_wind", -22.0]])
 	var radio := Sfx.loop("radio", car.nav, -17.0, 3.0, 3.0, "Music")
 	Hud.fade(0.0, 3.0)
+	_backseat(D)
 	await wait(4.5)
 	obj("o_drive")
 	Hud.hint("h_drive", 9.0)
@@ -73,13 +74,17 @@ func run() -> void:
 	obj("o_left")
 	Hud.hint("h_blinker", 30.0)
 	press("blinker_left", true)
+	remind(["s1_74", "s1_36"], null, 7.0)
 	await until(func() -> bool: return P.held("blinker_left") or P.held("move_left"), 25.0)
+	remind([])
 	press("blinker_left", false)
 	car.blinker = -1
 	Hud.hint("h_drive", 6.0)
 	await wait(1.0)
 	press("move_left", true)
+	remind(["s1_75"], null, 5.0)
 	await until(func() -> bool: return P.held("move_left") or P.held("move_forward"), 12.0)
+	remind([])
 	press("move_left", false)
 	obj("")
 	Hud.hint("")
@@ -97,6 +102,26 @@ func run() -> void:
 	await wait(1.8)
 	Hud.bars(false, 0.1)
 	finish()
+
+
+## Пассажиры замечают, как водитель ведёт: засмотрелся назад, лезет на обочину, виляет.
+func _backseat(D: Driver) -> void:
+	var say_ := {"back": "s1_71", "edge": "s1_72", "weave": "s1_73"}
+	var t := {"back": 0.0, "edge": 0.0, "weave": 0.0}
+	var side := 0.0
+	while D.input_on and not say_.is_empty():
+		var dt: float = await stepped
+		t.back = t.back + dt if absf(wrapf(P.yaw, -PI, PI)) > 1.6 else 0.0
+		t.edge = t.edge + dt if absf(D.lat) > D.lat_max - 0.1 else 0.0
+		t.weave = maxf(0.0, t.weave - dt * 0.35)
+		if absf(D.steer) > 0.7 and signf(D.steer) != side:
+			side = signf(D.steer)
+			t.weave += 1.0
+		for k: String in say_:
+			if t[k] > {"back": 4.0, "edge": 1.4, "weave": 5.0}[k]:
+				Dialogue.cut_in(say_[k])
+				say_.erase(k)
+				break
 
 
 func _flicker(car: Car) -> void:

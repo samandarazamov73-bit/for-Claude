@@ -137,7 +137,3 @@ static func mesh(path: String, node := "") -> Mesh:
 
 static func prop_mesh(n: String, sub := "") -> Mesh:
 	return mesh("res://assets/props/%s/%s.gltf" % [n, n], sub)
-
-
-static func clear() -> void:
-	_c.clear()

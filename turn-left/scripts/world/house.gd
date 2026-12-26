@@ -19,7 +19,7 @@ var axe: Node3D
 var key: Node3D
 var padlock: Node3D
 var porch: OmniLight3D
-var phones: Array[MeshInstance3D] = []
+var dim := 1.0                      ## общая яркость керосинок
 
 var _kit := MeshKit.new()
 var _t := 0.0
@@ -28,14 +28,15 @@ var _m: Dictionary = {}
 
 class HouseDoor extends Node3D:
 	var leaf: Node3D
-	var opened := false
-	var angle := 100.0
+	var _tw: Tween
 
 	func swing(deg: float, time := 1.4, sound := "door_creak") -> void:
-		opened = absf(deg) > 5.0
 		if sound != "":
 			Sfx.play_at(sound, global_position + Vector3(0, 1, 0), -2.0, 6.0)
-		create_tween().tween_property(leaf, "rotation:y", deg_to_rad(deg), time).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		if _tw:
+			_tw.kill()
+		_tw = create_tween()
+		_tw.tween_property(leaf, "rotation:y", deg_to_rad(deg), time).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 
 
 func _ready() -> void:
@@ -508,7 +509,6 @@ func _phones() -> void:
 		m.position = Vector3(-0.6 + r.randfn(0.0, 0.34), FLOOR + 0.752 + 0.011 * (i % 5), -4.42 + r.randfn(0.0, 0.11))
 		m.rotation = Vector3(r.randf_range(-0.1, 0.1), r.randf() * TAU, r.randf_range(-0.1, 0.1))
 		add_child(m)
-		phones.append(m)
 	var p := MeshInstance3D.new()
 	var bx := BoxMesh.new()
 	bx.size = Vector3(0.2, 0.125, 0.015)
@@ -591,11 +591,15 @@ func _process(dt: float) -> void:
 	_t += dt
 	for i in lamps.size():
 		var l := lamps[i]
-		l.light_energy = l.get_meta("e") * (0.86 + 0.08 * sin(_t * 9.0 + i * 2.0) + 0.06 * sin(_t * 15.7 + i))
+		l.light_energy = dim * l.get_meta("e") * (0.86 + 0.08 * sin(_t * 9.0 + i * 2.0) + 0.06 * sin(_t * 15.7 + i))
 	porch.light_energy = 1.5 * (0.9 + 0.1 * sin(_t * 41.0) * float(fmod(_t, 7.0) < 0.6))
 
 
-## Внутри ли точка (мировые координаты).
-func inside(p: Vector3, pad := 0.0) -> bool:
-	var l := p - global_position
-	return absf(l.x) < HALF.x + pad and absf(l.z) < HALF.y + pad
+## Как до прихода гостей: двери закрыты, ключ, замок и оружие на местах.
+func reset() -> void:
+	for d: HouseDoor in [front, back, last_door]:
+		d.swing(0.0, 0.01, "")
+	for n: Node3D in [key, padlock, knife, axe]:
+		n.visible = true
+	live_nav(false)
+	dim = 1.0

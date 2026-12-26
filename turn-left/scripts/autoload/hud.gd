@@ -5,7 +5,6 @@ extends CanvasLayer
 const AMBER := Color("e2a21c")
 const CREAM := Color("e9e4d4")
 const DARK := Color("0b0e13")
-const RED := Color("b3261e")
 
 var font: Font = load("res://fonts/ui_regular.tres")
 var bold: Font = load("res://fonts/ui_bold.tres")
@@ -20,6 +19,7 @@ var _sub_text: RichTextLabel
 var _obj: HBoxContainer
 var _obj_text: Label
 var _obj_key := ""
+var _obj_note := ""
 var _prompt: VBoxContainer
 var _prompt_text: Label
 var _ring: Ring
@@ -30,7 +30,10 @@ var _calm: CalmBar
 var _fade: ColorRect
 var _bars: Array[ColorRect] = []
 var _title: VBoxContainer
+var _title_tw: Tween
+var _center_tw: Tween
 var _fade_tw: Tween
+var _marker: Marker
 var _loading: Control
 var _ready_once := false      ## первая загрузка в этом запуске уже прошла
 var _credits: Control
@@ -60,6 +63,39 @@ class TurnArrow extends Control:
 		for i in pts.size():
 			pts[i] *= k
 		draw_colored_polygon(pts, color)
+
+
+## Метка цели для того, кто заблудился: ромб над нужным местом, за краем экрана — стрелка к нему.
+class Marker extends Control:
+	var goal: Variant                ## Vector3 или null
+	var _a := 0.0
+
+	func _process(dt: float) -> void:
+		_a = move_toward(_a, 1.0 if goal != null else 0.0, dt * 1.5)
+		visible = _a > 0.0
+		if visible and goal != null:
+			queue_redraw()
+
+	func _draw() -> void:
+		var cam := get_viewport().get_camera_3d()
+		if goal == null or cam == null:
+			return
+		var c := size / 2.0
+		var l: Vector3 = cam.global_transform.affine_inverse() * (goal as Vector3)
+		var p := cam.unproject_position(goal) if l.z < 0.0 else Vector2.INF
+		var m := 70.0
+		var col := Color(Hud.AMBER, _a * (0.62 + 0.25 * sin(Time.get_ticks_msec() * 0.004)))
+		if Rect2(Vector2(m, m), size - Vector2(m, m) * 2.0).has_point(p):
+			for q: Array in [[9.0, Color(Hud.DARK, _a * 0.6)], [6.5, col]]:
+				var r: float = q[0]
+				draw_colored_polygon(PackedVector2Array([p + Vector2(0, -r), p + Vector2(r, 0), p + Vector2(0, r), p + Vector2(-r, 0)]), q[1])
+			return
+		# за кадром: стрелка у края в ту сторону, куда повернуться
+		var d := Vector2(l.x, -l.y * 0.4)
+		d = d.normalized() if d.length() > 0.01 else Vector2.DOWN
+		var e := c + d * minf((c.x - m) / maxf(absf(d.x), 0.001), (c.y - m) / maxf(absf(d.y), 0.001))
+		var s := Vector2(-d.y, d.x) * 11.0
+		draw_colored_polygon(PackedVector2Array([e + d * 16.0, e + s, e - s]), col)
 
 
 class CalmBar extends Control:
@@ -110,7 +146,7 @@ func _ready() -> void:
 	menu = GameMenu.new()
 	menu.visible = false
 	_full(menu)
-	Loc.language_changed.connect(func() -> void: objective(_obj_key, true))
+	Loc.language_changed.connect(func() -> void: objective(_obj_key, _obj_note, true))
 	hide_play()
 
 
@@ -155,6 +191,10 @@ func _build_play() -> void:
 	_sub_text.add_theme_font_override("bold_font", bold)
 	_sub.add_child(_sub_text)
 	_root.add_child(_sub)
+	_marker = Marker.new()
+	_marker.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_marker.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(_marker)
 	# цель
 	_obj = HBoxContainer.new()
 	_obj.position = Vector2(44, 40)
@@ -252,8 +292,16 @@ func hide_play() -> void:
 	_hint_t = 0.0
 	_calm.visible = false
 	_dot.visible = false
+	marker(null)
 	pulse(0.0)
 	eyelids(0.0)
+	for tw: Tween in [_title_tw, _center_tw]:
+		if tw:
+			tw.kill()
+	_title.modulate.a = 0.0
+	_center.modulate.a = 0.0
+	if is_instance_valid(_credits):
+		_credits.queue_free()
 
 
 func crosshair(on: bool) -> void:
@@ -273,11 +321,13 @@ func subtitle(who: String, text: String, color := CREAM) -> void:
 	_sub_text.text = "[center][b][color=#%s]%s[/color][/b]  %s[/center]" % [color.to_html(false), who, text]
 
 
-func objective(key: String, silent := false) -> void:
+## note — короткая приписка к цели, например «1 / 3».
+func objective(key: String, note := "", silent := false) -> void:
 	var fresh := key != "" and key != _obj_key and not silent
 	_obj_key = key
+	_obj_note = note
 	_obj.visible = key != ""
-	_obj_text.text = Loc.t(key) if key != "" else ""
+	_obj_text.text = (Loc.t(key) + "   " + note).strip_edges() if key != "" else ""
 	if fresh:
 		Sfx.ui("ui_ok", -14.0)
 		_obj.modulate.a = 0.0
@@ -292,6 +342,11 @@ func prompt(text: String, progress := 0.0) -> void:
 	if text != "" and _prompt_text.text != text:
 		_prompt_text.text = text
 	_ring.value = progress
+
+
+## Показать, где цель (Vector3), или убрать метку (null).
+func marker(goal: Variant) -> void:
+	_marker.goal = goal
 
 
 func hint(key: String, time := 6.0) -> void:
@@ -316,10 +371,6 @@ func eyelids(v: float) -> void:
 	_fx.set_shader_parameter("eyelids", v)
 
 
-func vignette(v: float) -> void:
-	_fx.set_shader_parameter("vignette", v)
-
-
 func bars(on: bool, time := 0.8) -> void:
 	var h := _root.size.y * 0.105 if on else 0.0
 	var tw := create_tween().set_parallel().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
@@ -342,18 +393,22 @@ func fade(to: float, time := 1.0, color := Color.BLACK) -> Tween:
 func chapter(i: int) -> void:
 	(_title.get_child(0) as Label).text = str(i)
 	(_title.get_child(1) as Label).text = Loc.t("sc%d" % i)
-	var tw := create_tween()
-	tw.tween_property(_title, "modulate:a", 1.0, 0.9)
-	tw.tween_interval(2.2)
-	tw.tween_property(_title, "modulate:a", 0.0, 0.9)
+	if _title_tw:
+		_title_tw.kill()
+	_title_tw = create_tween()
+	_title_tw.tween_property(_title, "modulate:a", 1.0, 0.9)
+	_title_tw.tween_interval(2.2)
+	_title_tw.tween_property(_title, "modulate:a", 0.0, 0.9)
 
 
 func center_text(key: String, time := 3.0) -> void:
 	_center.text = Loc.t(key)
-	var tw := create_tween()
-	tw.tween_property(_center, "modulate:a", 1.0, 0.6)
-	tw.tween_interval(time)
-	tw.tween_property(_center, "modulate:a", 0.0, 0.8)
+	if _center_tw:
+		_center_tw.kill()
+	_center_tw = create_tween()
+	_center_tw.tween_property(_center, "modulate:a", 1.0, 0.6)
+	_center_tw.tween_interval(time)
+	_center_tw.tween_property(_center, "modulate:a", 0.0, 0.8)
 
 
 func loading(v: float) -> void:
@@ -421,7 +476,7 @@ func credits(done: Callable) -> void:
 	var h := _root.size.y
 	box.position.y = h * 0.42
 	_credits.modulate.a = 0.0
-	var tw := create_tween()
+	var tw := _credits.create_tween()
 	tw.tween_property(_credits, "modulate:a", 1.0, 1.5)
 	tw.tween_interval(2.0)
 	tw.tween_property(box, "position:y", h * 0.45 - box.size.y, 46.0)

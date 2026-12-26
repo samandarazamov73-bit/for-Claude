@@ -2,6 +2,8 @@ class_name Player
 extends CharacterBody3D
 ## Игрок (Саман): ходьба, бег, приседание, фонарь с инерцией, действие E, удержание «тихо», сидячие и лежачие камеры.
 
+signal strayed                   ## вышел за границу, которую держит сцена
+
 enum Mode { FREE, LOOK, LOCKED }
 
 const LIGHT := 16.0              ## сила фонаря
@@ -48,9 +50,8 @@ var _step := 0.0
 var _focus: Interactable
 var _hold := 0.0
 var _hold_used := false
-var _mount_yaw := 0.0
 var _far_t := 0.0
-var _lz := Vector2.ZERO
+var _turn: Tween                    ## взгляд ведёт режиссура
 var _roll := 0.0
 var _view: Node3D
 var _back := false
@@ -112,26 +113,19 @@ func teleport(p: Vector3, look_yaw := 0.0) -> void:
 	reset_light()
 
 
-func look_to(p: Vector3) -> void:
-	var v := p - eye()
-	yaw = atan2(-v.x, -v.z)
-	pitch = atan2(v.y, Vector2(v.x, v.z).length())
-	if mount:
-		yaw -= mount.global_rotation.y
-
-
 ## Плавно перевести взгляд (для режиссуры), t — время.
-func glance(p: Vector3, t := 1.0) -> Tween:
+func glance(p: Vector3, t := 1.0) -> void:
 	var v := p - eye()
 	var ty := atan2(-v.x, -v.z) - (mount.global_rotation.y if mount else 0.0)
 	var tp := atan2(v.y, Vector2(v.x, v.z).length())
 	var a := yaw
 	var b := pitch
-	var tw := create_tween()
-	tw.tween_method(func(k: float) -> void:
+	if _turn:
+		_turn.kill()
+	_turn = create_tween()
+	_turn.tween_method(func(k: float) -> void:
 		yaw = lerp_angle(a, ty, k)
 		pitch = lerpf(b, tp, k), 0.0, 1.0, t).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
-	return tw
 
 
 func eye() -> Vector3:
@@ -265,15 +259,15 @@ func _soft_push(dt: float) -> void:
 
 ## Мягкая граница карты: чем дальше за пределы, тем сильнее разворачивает.
 func _bounds(dt: float) -> void:
-	if world == null or not world.has_method("region"):
+	if not world is ForestWorld:
 		return
 	var p := Vector2(global_position.x, global_position.z)
-	var over: float = world.region(p)
+	var f: Array = (world as ForestWorld).fence(p)
+	var over: float = f[0]
 	_far_t = maxf(0.0, _far_t - dt)
 	if over <= 0.0:
 		return
-	var c: Vector2 = world.region_center(p)
-	var inward := (c - p).normalized()
+	var inward: Vector2 = (f[1] - p).normalized()
 	var o := Vector2(velocity.x, velocity.z)
 	var out_v := -o.dot(inward)
 	if out_v > 0.0:
@@ -283,6 +277,7 @@ func _bounds(dt: float) -> void:
 	if over > 0.8 and _far_t <= 0.0:
 		_far_t = 9.0
 		Hud.hint("h_far", 2.5)
+		strayed.emit()
 
 
 func _surface() -> String:
@@ -402,7 +397,7 @@ func _interact(dt: float) -> void:
 		if d > i.reach:
 			continue
 		var s := f.dot(v / maxf(d, 0.01)) - d * 0.04
-		if s > i.cone and s > bs:
+		if s > i.cone and s > bs and not (i.walls and _behind_wall(i.global_position)):
 			bs = s
 			best = i
 	_set_focus(best)
@@ -429,6 +424,12 @@ func _interact(dt: float) -> void:
 		Hud.prompt("[E]  " + Loc.t(best.prompt), _hold / best.hold)
 	if not down:
 		_hold_used = false
+
+
+## Стена между глазами и целью. Стол или полка, на которой цель лежит, не считаются.
+func _behind_wall(p: Vector3) -> bool:
+	var h := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(rig.global_position, p, 1))
+	return not h.is_empty() and (h.position as Vector3).distance_to(p) > 0.55
 
 
 func holding() -> float:

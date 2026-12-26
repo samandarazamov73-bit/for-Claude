@@ -16,6 +16,8 @@ const TRACK := [Vector2(3, -8), Vector2(-2, -18), Vector2(-9, -32), Vector2(3, -
 const ROAD := [Vector2(80, 80), Vector2(52, 56), Vector2(30, 34), Vector2(18, 16), Vector2(9.5, 7), Vector2(4.9, -0.5), Vector2(3, -8)]
 const YARD := [Vector2(9, -202), Vector2(-6, -200), Vector2(-28, -204), Vector2(-62, -198), Vector2(-118, -206)]
 const TRAILS := [[Vector2(-3, -3), Vector2(-14, -9), Vector2(-28, -17), Vector2(-40, -23), Vector2(-48, -30)], [Vector2(4, -4), Vector2(12, -13), Vector2(21, -21), Vector2(28, -27)]]
+## части карты, которые сцена открывает игроку, кроме самой поляны: колея, двор дома, тропы 0 и 1
+const ZONES := ["track", "house", 0, 1]
 ## большие деревья у дома, за которыми прячутся
 const COVER := [Vector2(-3.5, -194.5), Vector2(20.5, -196.0)]
 
@@ -33,6 +35,8 @@ var tent_ours: Tent
 var tent_friends: Tent
 var fallen_tree: Node3D
 var focus: Node3D                   ## вокруг кого подгружается растительность
+var open: Array = ZONES             ## что открыто игроку сейчас
+var track_from := 0.0               ## с какого метра открыта колея
 
 var _nx := int((X1 - X0) / STEP) + 1
 var _nz := int((Z1 - Z0) / STEP) + 1
@@ -43,6 +47,7 @@ var _trails: Array[Curve2D] = []
 var _trunks: Dictionary = {}
 var _n1 := FastNoiseLite.new()
 var _n2 := FastNoiseLite.new()
+var _sparse := RandomNumberGenerator.new()
 
 
 func build() -> void:
@@ -51,6 +56,7 @@ func build() -> void:
 	_n1.frequency = 0.011
 	_n2.seed = SEED + 1
 	_n2.frequency = 0.055
+	_sparse.seed = SEED + 2
 	_smooth(curve, TRACK)
 	_smooth(_road, ROAD)
 	_smooth(_yard, YARD)
@@ -119,7 +125,7 @@ func _heights() -> void:
 			y = lerpf(soft, y, smoothstep(2.0, 11.0, dt))
 			y = lerpf(0.0, y, smoothstep(12.0, 24.0, p.length()))
 			y = lerpf(hh, y, smoothstep(13.0, 26.0, p.distance_to(HOUSE)))
-			y += smoothstep(22.0, 70.0, region(p)) * 7.0
+			y += smoothstep(22.0, 70.0, _outside(p)) * 7.0
 			_h[j * _nx + i] = y
 	_ready_h = true
 
@@ -156,32 +162,26 @@ func at(p: Vector2) -> Vector3:
 	return Vector3(p.x, height(p.x, p.y), p.y)
 
 
-## Расстояние за пределы разрешённой зоны (<= 0 — внутри).
-func region(p: Vector2) -> float:
-	var d := p.length() - 17.0
-	d = minf(d, p.distance_to(curve.get_closest_point(p)) - 7.5)
-	d = minf(d, p.distance_to(HOUSE) - 31.0)
-	for t in _trails:
-		d = minf(d, p.distance_to(t.get_closest_point(p)) - 7.0)
-	return d
-
-
-func region_center(p: Vector2) -> Vector2:
-	var best := Vector2.ZERO
-	var bd := p.length() - 17.0
-	var c := curve.get_closest_point(p)
-	if p.distance_to(c) - 7.5 < bd:
-		bd = p.distance_to(c) - 7.5
-		best = c
-	if p.distance_to(HOUSE) - 31.0 < bd:
-		bd = p.distance_to(HOUSE) - 31.0
-		best = HOUSE
-	for t in _trails:
-		var q := t.get_closest_point(p)
-		if p.distance_to(q) - 7.0 < bd:
-			bd = p.distance_to(q) - 7.0
-			best = q
+## Ближайшая открытая зона: [насколько точка снаружи (<= 0 — внутри), середина зоны].
+func fence(p: Vector2, zones := open) -> Array:
+	var best := [p.length() - 17.0, Vector2.ZERO]
+	for z: Variant in zones:
+		var c := HOUSE
+		var r := 31.0
+		if z is int:
+			c = _trails[z].get_closest_point(p)
+			r = 7.0
+		elif z == "track":
+			c = curve.sample_baked(maxf(curve.get_closest_offset(p), track_from))
+			r = 7.5
+		if p.distance_to(c) - r < best[0]:
+			best = [p.distance_to(c) - r, c]
 	return best
+
+
+## Расстояние до мест, где вообще бывает игрок: дальше лес реже и без коллизий.
+func _outside(p: Vector2) -> float:
+	return fence(p, ZONES)[0]
 
 
 func _terrain() -> void:
@@ -293,7 +293,7 @@ func _plant() -> void:
 		var cellx := X0 + 4.0
 		while cellx < X1 - 4.0:
 			var c := Vector2(cellx + 2.0, cellz + 2.0)
-			var rd := region(c)
+			var rd := _outside(c)
 			var n := 9 if rd < 0.0 else (5 if rd < 10.0 else 1)
 			for i in n:
 				var p := Vector2(cellx + r.randf() * 4.0, cellz + r.randf() * 4.0)
@@ -306,7 +306,7 @@ func _plant() -> void:
 func _tree(sp: String, p: Vector2, r: RandomNumberGenerator, sc: float, bodies: Dictionary) -> void:
 	var pos := at(p) - Vector3(0, 0.08, 0)
 	var rad := Flora.tree(scatter, sp, pos, r, sc)
-	if region(p) > 6.0:
+	if _outside(p) > 6.0:
 		return
 	var k := Vector2i(floori(p.x / 4.0), floori(p.y / 4.0))
 	if not _trunks.has(k):
@@ -333,7 +333,7 @@ func _free(p: Vector2, pad: float) -> bool:
 	if p.distance_to(Vector2(-0.9, -196.0)) < 2.6 or p.distance_to(Vector2(17.6, -197.4)) < 2.2:
 		return false              # здесь останавливается тот, кто принюхивается
 	if p.length() < 9.4 + pad + _n2.get_noise_2d(p.x * 3.0, p.y * 3.0) * 2.0:
-		return pad < 0.5 and p.length() > 4.5 and randf() < 0.35 and p.distance_to(Vector2(9, 8)) > 3.0
+		return pad < 0.5 and p.length() > 4.5 and _sparse.randf() < 0.35 and p.distance_to(Vector2(9, 8)) > 3.0
 	if p.distance_to(Vector2(10.5, 8.5)) < 3.2 + pad:
 		return false
 	if p.distance_to(curve.get_closest_point(p)) < 1.7 + pad * 0.9 or p.distance_to(_road.get_closest_point(p)) < 1.8 + pad or p.distance_to(_yard.get_closest_point(p)) < 1.9 + pad:

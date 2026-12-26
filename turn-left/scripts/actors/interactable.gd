@@ -10,6 +10,7 @@ var hold := 0.0
 var reach := 2.3
 var cone := 0.8
 var enabled := true
+var walls := false               ## в доме: сквозь стену не достать
 var once := true
 var done := false
 

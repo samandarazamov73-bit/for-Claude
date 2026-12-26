@@ -1,11 +1,11 @@
 extends Node
 ## Настройки игрока, клавиши, пресеты графики, адаптивное разрешение и сохранение прогресса.
 
-signal changed
 signal quality_applied
 
 const PATH := "user://settings.cfg"
 const LANGS := ["ru", "uz", "en"]
+const SAVED := ["language", "quality", "volume", "voice_volume", "music_volume", "sensitivity", "invert_y", "fullscreen", "subtitle_scale", "adaptive", "head_bob", "progress", "current", "weapon"]
 enum Quality { LOW, MEDIUM, HIGH }
 
 ## Параметры пресетов. Всё тяжёлое в сцене читает значения отсюда.
@@ -26,10 +26,11 @@ var sensitivity := 1.0
 var invert_y := false
 var fullscreen := true
 var subtitle_scale := 1.0
-var system_voice := true
 var adaptive := true
 var head_bob := true
-var progress := 0          ## до какой сцены дошёл игрок (для «Продолжить»)
+var progress := 0          ## до какой сцены дошёл игрок: они открыты в списке сцен
+var current := 0           ## на какой сцене остановился («Продолжить»); 0 — нечего продолжать
+var weapon := "knife"      ## что взял в доме
 var first_run := true
 var hold := false          ## идёт загрузка: медленные кадры не повод снижать чёткость
 
@@ -116,8 +117,10 @@ func _load() -> void:
 	var c := ConfigFile.new()
 	if c.load(PATH) == OK:
 		first_run = false
-		for k in ["language", "quality", "volume", "voice_volume", "music_volume", "sensitivity", "invert_y", "fullscreen", "subtitle_scale", "system_voice", "adaptive", "head_bob", "progress"]:
+		for k: String in SAVED:
 			set(k, c.get_value("game", k, get(k)))
+		progress = clampi(progress, 0, StoryManager.COUNT)
+		current = clampi(int(c.get_value("game", "current", progress)), 0, StoryManager.COUNT)
 	else:
 		var l := OS.get_locale_language()
 		language = l if l in LANGS else ("ru" if l in ["be", "kk", "ky", "tg", "uk"] else "en")
@@ -129,7 +132,7 @@ func _load() -> void:
 
 func save() -> void:
 	var c := ConfigFile.new()
-	for k in ["language", "quality", "volume", "voice_volume", "music_volume", "sensitivity", "invert_y", "fullscreen", "subtitle_scale", "system_voice", "adaptive", "head_bob", "progress"]:
+	for k: String in SAVED:
 		c.set_value("game", k, get(k))
 	c.save(PATH)
 
@@ -164,7 +167,6 @@ func apply() -> void:
 	RenderingServer.positional_soft_shadow_filter_set_quality(p("soft"))
 	# на экранах 120 Гц ровные 60 приятнее скачков между 60 и 120, и ноутбук меньше греется
 	Engine.max_fps = 60 if OS.has_feature("macos") and DisplayServer.screen_get_refresh_rate() > 66.0 else 0
-	changed.emit()
 	quality_applied.emit()
 
 

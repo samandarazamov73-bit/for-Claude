@@ -12,7 +12,6 @@ class Layer:
 	var near := 0.0
 	var far := 40.0
 	var cap := 512
-	var overflow := 0
 
 var layers: Dictionary = {}         # имя -> Layer
 var _queue: Array = []
@@ -86,21 +85,7 @@ func _fill(l: Layer) -> void:
 			buf.append_array(l.cells[k])
 	var cnt := buf.size() / STRIDE
 	if cnt > l.cap:
-		l.overflow = maxi(l.overflow, cnt)
 		cnt = l.cap
 	buf.resize(l.cap * STRIDE)
 	l.mmi.multimesh.buffer = buf
 	l.mmi.multimesh.visible_instance_count = cnt
-
-
-func triangles() -> int:
-	var t := 0
-	for id: String in layers:
-		var l: Layer = layers[id]
-		var m := l.mmi.multimesh.mesh
-		var f := 0
-		for s in m.get_surface_count():
-			var a := m.surface_get_arrays(s)
-			f += (a[Mesh.ARRAY_INDEX].size() if a[Mesh.ARRAY_INDEX] != null else a[Mesh.ARRAY_VERTEX].size()) / 3
-		t += f * l.mmi.multimesh.visible_instance_count
-	return t

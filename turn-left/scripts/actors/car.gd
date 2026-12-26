@@ -227,11 +227,6 @@ func engine(on: bool, sound := "", db := -6.0) -> void:
 		_engine = Sfx.loop(sound if sound != "" else ("car_idle_out" if kind == "wagon" else "truck_idle"), self, db, 0.6, 9.0)
 
 
-func engine_pitch(p: float) -> void:
-	if is_instance_valid(_engine):
-		_engine.set("pitch_scale", p)
-
-
 func seat(n: Npc, place: String, anim := "sit") -> void:
 	if n.get_parent():
 		n.get_parent().remove_child(n)
@@ -317,19 +312,32 @@ func hold_release(n: Npc) -> void:
 	n.rig.hands = [null, null]
 
 
+## Заглушить и погасить всё: сцена начинается заново.
+func reset() -> void:
+	lights(false)
+	engine(false)
+	nav_power(true)
+	screen("nav_straight")
+	blinker = 0
+	brake = false
+	steer = 0.0
+
+
 ## Водитель держит руль: цели для кистей крутятся вместе с баранкой.
 func hold_wheel(n: Npc) -> void:
 	var sw: Node3D = parts.get("steering")
 	if sw == null:
 		return
-	var hub := Node3D.new()
-	hub.name = "wheel_hub"
-	add_child(hub)
-	hub.position = sw.position
-	for i in 2:
-		var h := Node3D.new()
-		hub.add_child(h)
-		h.position = Vector3(-0.128 if i == 0 else 0.128, 0.03, 0.075)
-		n.rig.hands[i] = h
+	var hub: Node3D = get_node_or_null("wheel_hub")
+	if hub == null:
+		hub = Node3D.new()
+		hub.name = "wheel_hub"
+		add_child(hub)
+		hub.position = sw.position
+		for i in 2:
+			var h := Node3D.new()
+			hub.add_child(h)
+			h.position = Vector3(-0.128 if i == 0 else 0.128, 0.03, 0.075)
+	n.rig.hands = hub.get_children()
 	n.rig.hands_w = 1.0
 	n.rig.grip = 1.0

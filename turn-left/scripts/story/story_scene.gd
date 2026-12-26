@@ -15,10 +15,33 @@ var checkpoint := 0                 ## куда вернёт неудача
 var clock := 0.0
 var over := false
 
+## Что говорят спутники, если игрок ведёт себя не так: каждая реплика звучит один раз.
+var stray := ""                     ## ушёл за границу места, где идёт сцена
+var dark := ""                      ## идёт в темноте с погашенным фонарём ("-" — только подсказка клавиши)
+var glare := {}                     ## светит в лицо: имя -> реплика
+
+## Напоминания: чего от игрока сейчас ждут.
+const PATIENCE := 17.0              ## столько секунд можно спокойно стоять
+var _ask: Array = []
+var _aim: Variant
+var _asked := 0
+var _idle := 0.0
+var _gap := PATIENCE
+var _best := INF
+var _dark_t := 0.0
+var _glare_t := 0.0
+
 
 func _process(dt: float) -> void:
+	if over:
+		return                          # сцена кончилась: сценарий замирает там, где стоял
 	clock += dt
 	stepped.emit(dt)
+	if over or not is_instance_valid(P) or P.mode == Player.Mode.LOCKED:
+		return
+	_patience(dt)
+	if P.mode == Player.Mode.FREE:
+		_manners(dt)
 
 
 func run() -> void:
@@ -86,21 +109,23 @@ func bot() -> PlayerBot:
 	return P.bot if P.bot and P.bot.active else null
 
 
-## Ждать, пока игрок подойдёт к точке. path — маршрут для автопрохождения.
-func reach(p: Vector3, r: float, path := []) -> void:
+## Ждать, пока игрок подойдёт к точке. path — маршрут для автопрохождения, ask — напоминания, если он медлит.
+func reach(p: Vector3, r: float, path := [], ask := []) -> void:
 	if bot():
 		bot().goto(path + [p])
-	while Vector2(P.global_position.x - p.x, P.global_position.z - p.z).length() > r:
-		await stepped
+	remind(ask, p)
+	await until(func() -> bool: return Vector2(P.global_position.x - p.x, P.global_position.z - p.z).length() < r)
+	remind([])
 	if bot():
 		bot().goto([])
 
 
-func use(i: Interactable, path := []) -> void:
+func use(i: Interactable, path := [], ask := []) -> void:
 	if bot():
 		bot().goto(path, i)
-	while is_instance_valid(i) and not i.done:
-		await stepped
+	remind(ask, i)
+	await until(func() -> bool: return not is_instance_valid(i) or i.done)
+	remind([])
 	if bot():
 		bot().look = null
 
@@ -112,6 +137,92 @@ func press(action: String, on: bool) -> void:
 
 func spot(pos: Vector3, key: String, hold := 0.0, r := 2.3) -> Interactable:
 	return Interactable.make(sm.temp, pos, key, hold, r)
+
+
+# --- если игрок медлит или делает не то ---
+
+## С этой минуты игрока ждут. Стоит на месте или уходит от цели — спутник говорит очередную реплику из ask,
+## после второй над целью появляется метка. Каждая реплика звучит не больше двух раз.
+## aim — куда нужно прийти: точка, узел, список точек действия или Callable -> [точка, сколько метров осталось].
+func remind(ask: Array, aim: Variant = null, patience := PATIENCE) -> void:
+	_ask = ask
+	_aim = aim
+	_asked = 0
+	_idle = 0.0
+	_gap = patience
+	_best = INF
+	Hud.marker(null)
+	if bot() and not ask.is_empty():
+		bot().idle = sm.lag
+
+
+func _patience(dt: float) -> void:
+	if _ask.is_empty():
+		return
+	var a := _where()
+	if _asked > 1:
+		Hud.marker(a[0])
+	if a[1] < _best - 0.8 or P.holding() > 0.0:
+		_best = minf(_best, a[1])
+		_idle = 0.0
+	if Dialogue.busy():
+		return
+	_idle += dt * (2.2 if a[1] > _best + 6.0 else 1.0)
+	if _idle > _gap:
+		_idle = 0.0
+		_gap = minf(_gap * 1.3, 40.0)
+		if _asked < _ask.size() * 2:
+			Dialogue.queue([_ask[_asked % _ask.size()]])
+		_asked += 1
+
+
+## [точка цели или null, сколько до неё осталось]
+func _where() -> Array:
+	if _aim is Callable:
+		return (_aim as Callable).call()
+	var best := [null, 0.0]
+	for q: Variant in (_aim if _aim is Array else [_aim]):
+		if q == null or (q is Object and not is_instance_valid(q)) or (q is Interactable and not (q as Interactable).enabled):
+			continue
+		var p: Vector3 = (q as Node3D).global_position if q is Node3D else q + Vector3(0, 0.9, 0)
+		var d := Vector2(p.x - P.global_position.x, p.z - P.global_position.z).length()
+		if best[0] == null or d < best[1]:
+			best = [p, d]
+	return best
+
+
+## Цель в конце колеи: метка бежит впереди игрока.
+func along(to: float) -> Callable:
+	return func() -> Array:
+		var s := track_s()
+		return [v3(W.curve.sample_baked(move_toward(s, to, 16.0)), 1.0), absf(to - s)]
+
+
+func _strayed() -> void:
+	if stray != "" and not Dialogue.busy():
+		Dialogue.queue([stray])
+		stray = ""
+
+
+## Фонарь: в темноте нужен, а в лицо светить не надо.
+func _manners(dt: float) -> void:
+	_dark_t = _dark_t + dt if dark != "" and P.can_light and not P.light_on else 0.0
+	if _dark_t > 9.0 and not Dialogue.busy():
+		_dark_t = -30.0
+		Hud.hint("h_light", 5.0)
+		if dark != "-":
+			Dialogue.queue([dark])
+			dark = "-"
+	var hit := ""
+	if P.light_on:
+		for n: String in glare:
+			var v := npc(n).head.global_position - P.eye()
+			if npc(n).visible and v.length() < 3.5 and -P.rig.global_basis.z.dot(v.normalized()) > 0.985:
+				hit = n
+	_glare_t = _glare_t + dt if hit != "" else 0.0
+	if _glare_t > 2.2 and not Dialogue.busy():
+		Dialogue.queue([glare[hit]])
+		glare.erase(hit)
 
 
 # --- актёры ---
@@ -217,10 +328,12 @@ func ghost_steps(a: Vector2, b: Vector2, n: int, gap := 0.62, db := 0.0, snd := 
 # --- успокоить ---
 
 ## Удерживание «тихо»: спокойствие растёт, пока держишь пробел, и падает, если отпустить.
-## shocks — моменты испуга [секунда, насколько]. Возвращает false, если спокойствие кончилось.
-func calm_hold(time: float, lines: Array, start := 0.55, shocks := [], can_fail := true, key := "h_calm") -> bool:
+## shocks — моменты испуга [секунда, насколько], plea — что скажет Сабина, если не помогать.
+## Возвращает false, если спокойствие кончилось.
+func calm_hold(time: float, lines: Array, start := 0.55, shocks := [], can_fail := true, key := "h_calm", plea := "") -> bool:
 	Hud.hint(key, 8.0)
 	var idle := 0.0
+	var ready := false                  # пока не нашёл клавишу, спокойствие тает медленно
 	var level := start
 	var e := 0.0
 	var li := 0
@@ -232,8 +345,12 @@ func calm_hold(time: float, lines: Array, start := 0.55, shocks := [], can_fail 
 		var dt: float = await stepped
 		e += dt
 		var on := P.held("calm")
-		level += (0.105 if on else -0.15) * dt
+		ready = ready or on or e > 7.0
+		level += (0.105 if on else -0.15 if ready else -0.045) * dt
 		idle = 0.0 if on else idle + dt
+		if idle > 2.0 and plea != "" and not Dialogue.busy():
+			Dialogue.start(plea)
+			plea = ""
 		if idle > 3.0:                    # не держит — напомнить клавишу
 			Hud.hint(key, 5.0)
 			idle = -4.0

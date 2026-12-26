@@ -74,7 +74,7 @@ func apply() -> void:
 	env.glow_intensity = 0.55
 	env.glow_bloom = 0.03
 	env.glow_hdr_threshold = 1.1
-	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SOFTLIGHT if false else Environment.GLOW_BLEND_MODE_SCREEN
+	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SCREEN
 	moon.shadow_enabled = Settings.p("moon_shadow")
 
 
