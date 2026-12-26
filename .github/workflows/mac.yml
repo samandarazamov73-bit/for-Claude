@@ -63,6 +63,7 @@ jobs:
           P
           run() { n=$1; shift; s=$SECONDS; perl -e 'alarm shift; exec @ARGV' 100 "$B" "$@" > $n.log 2>&1; c=$?; echo "== $n код $c за $((SECONDS-s)) с"; grep -aE "^\[bench\]|^\[warm\]|готово" $n.log; grep -aE "ERROR|WARNING" $n.log | sort | uniq -c | sort -rn | head -6; grep -aE "error:" $n.log | sort | uniq -c | sort -rn | head -8; [ $c = 0 ] || crash $n; }
           for a in "1 25,150" "2 100,220" "3 60,150" "4 45,80" "5 20,45" "6 12,60" "7 45,140" "8 15,45" "9 45,120" "10 12,30"; do set -- $a; l=ru; [ $1 = 4 ] && l=uz; [ $1 = 7 ] && l=en; run shot$1 --fixed-fps 30 -- --autoplay --lang=$l --scene=$1 --until=$1 --shots=$PWD/shots --at=$2; done
+          for r in 1 2 3 4; do run road$r --fixed-fps 30 -- --autoplay --lang=ru --scene=1 --until=1 --shots=$PWD/shots --at=$((3+r)); done
           run shot10b --fixed-fps 30 -- --autoplay --lang=ru --scene=10 --stage=3 --until=10 --shots=$PWD/shots --at=8
           run lag8 --fixed-fps 30 -- --autoplay --lag=100 --lang=ru --scene=8 --until=8 --shots=$PWD/shots --at=60
           run lag3 --fixed-fps 30 -- --autoplay --lag=60 --lang=ru --scene=3 --until=3 --shots=$PWD/shots --at=65

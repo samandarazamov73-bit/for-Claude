@@ -103,7 +103,8 @@ func _preload() -> void:
 
 ## Несколько кадров под чёрным экраном: видеокарта готовит шейдеры леса, людей, фонаря и надписей до начала сцены.
 ## Камера обходит круг, чтобы в кадр попали костёр, палатки и машина, потом смотрит из мест, где света другие (views:
-## [точка, поворот, с фонарём ли]); люди и машина переходят вместе с ней. Ждём ровных кадров, но не дольше шести секунд.
+## [точка, поворот, с фонарём ли]); люди и машина переходят вместе с ней.
+## На каждом месте первый кадр собирает шейдеры, следующие ими рисуют, поэтому ждём ровных кадров, но всего не дольше десяти секунд.
 func _warm_up(at: Vector3, views: Array, car: Car = null) -> void:
 	var crowd := Node3D.new()
 	world.add_child(crowd)
@@ -120,28 +121,30 @@ func _warm_up(at: Vector3, views: Array, car: Car = null) -> void:
 	player.cam.current = true
 	player.torch(true, true)
 	get_viewport().disable_3d = false
-	var t0 := Time.get_ticks_msec()
-	var even := 0
-	var n := 0
-	var least := 4 + views.size()
-	var took := []
 	Hud.rehearse()
-	while n < least or (even < 8 and Time.get_ticks_msec() - t0 < 6000):
-		var t := Time.get_ticks_msec()
-		var v: Array = views[n - 4] if n >= 4 and n < least else [at, n * PI / 2.0, true]
+	var spots := range(4).map(func(i: int) -> Array: return [at, i * PI / 2.0, true]) + views
+	var took := []
+	var t0 := Time.get_ticks_msec()
+	for i in spots.size():
+		var v: Array = spots[i]
 		player.teleport(v[0], v[1])
 		player.torch(v[2], true)
-		if n >= 4 and n < least:
+		if i >= 4:
 			crowd.global_transform = Transform3D(Basis(Vector3.UP, player.yaw), player.global_position + player.heading() * (4.5 if car else 1.8))
 			if car:
 				car.global_transform = crowd.global_transform
-				car.beams.visible = n % 2 == 0     # на ровной дороге фары салон не задевают, на уклоне задевают
-		await get_tree().process_frame
-		n += 1
-		Hud.loading(0.95 + 0.04 * minf(1.0, float(n) / least))
-		took.append(Time.get_ticks_msec() - t)
-		even = even + 1 if took[-1] < 60 else 0
-	print("[warm] кадров %d за %d мс %s" % [n, Time.get_ticks_msec() - t0, took.slice(0, 16)])
+				car.beams.visible = i % 2 == 0     # на ровной дороге фары салон не задевают, на уклоне задевают
+		var from := Time.get_ticks_msec()
+		var shown := 0
+		var even := 0
+		while shown < 2 or (even < 3 and Time.get_ticks_msec() - t0 < 10000):
+			var t := Time.get_ticks_msec()
+			await get_tree().process_frame
+			shown += 1
+			even = even + 1 if Time.get_ticks_msec() - t < 60 else 0
+		took.append(Time.get_ticks_msec() - from)
+		Hud.loading(0.95 + 0.04 * (i + 1) / spots.size())
+	print("[warm] %d мс, по точкам %s" % [Time.get_ticks_msec() - t0, took])
 	player.torch(false, true)
 	Hud.hide_play()
 	Settings.hold = false
