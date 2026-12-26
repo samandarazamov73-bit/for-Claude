@@ -166,7 +166,7 @@ func _heads() -> void:
 	Sfx.play("sting_2", 0.0)
 	Sfx.play("sub_drop", -3.0)
 	P.trauma = 1.0
-	P.light.light_energy = Player.LIGHT * 1.4
+	P.lamp(1.1)
 	create_tween().tween_property(P.cam, "fov", 50.0, 2.6).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	Hud.pulse(0.45)
 	Sfx.muffle(700.0, 1.2)
@@ -205,7 +205,7 @@ func _heads() -> void:
 	await talk("s9_", 23, 25)
 	Sfx.stop(sob, 4.0)
 	create_tween().tween_property(P.cam, "fov", 72.0, 1.0)
-	P.light.light_energy = Player.LIGHT
+	P.lamp()
 	sm.ambience([["amb_house", -10.0]])
 	P.set_mode(Player.Mode.FREE)
 

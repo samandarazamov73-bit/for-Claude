@@ -57,11 +57,10 @@ func _ready() -> void:
 	beams.position = Vector3(0, dims[4] + 0.42, zf - 0.06)
 	beams.rotation.x = deg_to_rad(-3.6)
 	beams.light_color = Color(1.0, 0.93, 0.8)
-	beams.light_energy = 75.0
 	beams.spot_range = 62.0
 	beams.spot_angle = 40.0
 	beams.spot_attenuation = 0.75
-	beams.light_projector = Mats.tex("res://assets/decals/beam_cookie.png")
+	Settings.shaped(beams, Mats.tex("res://assets/decals/beam_cookie.png"), 75.0, 0.3)
 	beams.shadow_enabled = true
 	beams.shadow_blur = 1.0
 	beams.shadow_bias = 0.06

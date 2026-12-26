@@ -185,7 +185,7 @@ func _reset_player() -> void:
 	p.can_light = true
 	p.speed_mul = 1.0
 	p.crouched = false
-	p.light.light_energy = 16.0
+	p.lamp()
 	p.torch(false, true)
 	p.take_weapon("")
 	p.cam.fov = 72.0

@@ -4,13 +4,14 @@ extends CharacterBody3D
 
 enum Mode { FREE, LOOK, LOCKED }
 
-const LIGHT := 12.5              ## сила фонаря
+const LIGHT := 16.0              ## сила фонаря
 const WALK := 1.75
 const RUN := 4.3
 const CROUCH := 0.95
 const EYE := 1.62
 const EYE_CROUCH := 0.92
 
+var _lamp := LIGHT               ## сила с поправкой на рендерер
 var mode: Mode = Mode.LOCKED
 var world: Node
 var cam := Camera3D.new()
@@ -75,11 +76,10 @@ func _ready() -> void:
 	cam.far = 260.0
 	rig.add_child(cam)
 	light.light_color = Color(1.0, 0.95, 0.85)
-	light.light_energy = LIGHT
 	light.spot_range = 30.0
 	light.spot_angle = 31.0
 	light.spot_attenuation = 0.85
-	light.light_projector = Mats.tex("res://assets/decals/flash_cookie.png")
+	_lamp = Settings.shaped(light, Mats.tex("res://assets/decals/flash_cookie.png"), LIGHT, 0.2)
 	light.shadow_enabled = true
 	light.shadow_bias = 0.04
 	light.shadow_normal_bias = 1.2
@@ -376,7 +376,7 @@ func flicker(n := 6) -> void:
 	var tw := create_tween()
 	for i in n:
 		tw.tween_property(light, "light_energy", randf_range(0.1, 1.2), randf_range(0.03, 0.09))
-		tw.tween_property(light, "light_energy", LIGHT, randf_range(0.03, 0.14))
+		tw.tween_property(light, "light_energy", _lamp, randf_range(0.03, 0.14))
 
 
 # --- действие ---
@@ -452,3 +452,8 @@ func take_weapon(kind: String) -> void:
 	_view.add_child(m)
 	rig.add_child(_view)
 	_view.position = Vector3(0.27, -0.36, -0.52)
+
+
+## Сила фонаря в долях от обычной.
+func lamp(k := 1.0) -> void:
+	light.light_energy = _lamp * k

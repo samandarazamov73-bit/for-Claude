@@ -47,6 +47,18 @@ func p(key: String) -> Variant:
 	return PRESETS[quality][key]
 
 
+## Свет с рисунком пятна. В OpenGL рисунок не проецируется, и луч вышел бы сплошным и слепящим:
+## там берём слабее и с мягким краем. Возвращает рабочую силу света.
+func shaped(l: SpotLight3D, cookie: Texture2D, energy: float, compat_mul: float) -> float:
+	if is_compat():
+		energy *= compat_mul
+		l.spot_angle_attenuation = 1.7
+	else:
+		l.light_projector = cookie
+	l.light_energy = energy
+	return energy
+
+
 func is_compat() -> bool:
 	return RenderingServer.get_current_rendering_method() == "gl_compatibility"
 
