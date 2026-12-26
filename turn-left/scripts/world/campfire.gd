@@ -66,7 +66,7 @@ func _ready() -> void:
 	_light.shadow_enabled = Settings.p("extra_lights")
 	_light.shadow_bias = 0.05
 	_light.shadow_blur = 1.5
-	_light.omni_shadow_mode = OmniLight3D.SHADOW_DUAL_PARABOLOID
+	_light.omni_shadow_mode = OmniLight3D.SHADOW_CUBE if Settings.is_compat() else OmniLight3D.SHADOW_DUAL_PARABOLOID
 	_light.light_volumetric_fog_energy = 0.7
 	add_child(_light)
 	_sparks = _particles(26, 1.9, Color(1.0, 0.5, 0.15) * 3.0, 0.012, 1.6)

@@ -91,11 +91,12 @@ class Marker extends Control:
 				draw_colored_polygon(PackedVector2Array([p + Vector2(0, -r), p + Vector2(r, 0), p + Vector2(0, r), p + Vector2(-r, 0)]), q[1])
 			return
 		# за кадром: стрелка у края в ту сторону, куда повернуться
-		var d := Vector2(l.x, -l.y * 0.4)
-		d = d.normalized() if d.length() > 0.01 else Vector2.DOWN
-		var e := c + d * minf((c.x - m) / maxf(absf(d.x), 0.001), (c.y - m) / maxf(absf(d.y), 0.001))
-		var s := Vector2(-d.y, d.x) * 11.0
-		draw_colored_polygon(PackedVector2Array([e + d * 16.0, e + s, e - s]), col)
+		var d := Vector2(1.0 if l.x > 0.0 else -1.0, 0.0)
+		if l.z < 0.0 and p.x > m and p.x < size.x - m:
+			d = Vector2(0.0, signf(p.y - c.y))
+		var e := Vector2(clampf(p.x, m, size.x - m) if d.x == 0.0 else c.x, c.y) + d * (c - Vector2(m, m))
+		var s := Vector2(-d.y, d.x) * 9.0
+		draw_colored_polygon(PackedVector2Array([e + d * 20.0, e + s, e + d * 5.0, e - s]), col)
 
 
 class CalmBar extends Control:

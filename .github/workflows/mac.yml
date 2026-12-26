@@ -53,17 +53,19 @@ jobs:
         run: |
           B="app/TURN LEFT.app/Contents/MacOS/TURN LEFT"
           run() { n=$1; shift; s=$SECONDS; perl -e 'alarm shift; exec @ARGV' 100 "$B" "$@" > $n.log 2>&1; echo "== $n код $? за $((SECONDS-s)) с"; grep -aE "^\[bench\]|^\[warm\]|готово" $n.log; grep -aE "ERROR|WARNING" $n.log | sort | uniq -c | sort -rn | head -6; grep -aE "error:" $n.log | sort | uniq -c | sort -rn | head -8; }
-          for a in "1 5,40" "2 8" "3 30" "4 10" "5 10" "6 30" "7 6,20" "8 8,20" "9 20" "10 12,30"; do set -- $a; run shot$1 --fixed-fps 30 -- --autoplay --lang=ru --scene=$1 --until=$1 --shots=$PWD/shots --at=$2; done
+          for a in "1 25,150" "2 100,220" "3 60,150" "4 45,80" "5 20,45" "6 12,60" "7 45,140" "8 15,45" "9 45,120" "10 12,30"; do set -- $a; run shot$1 --fixed-fps 30 -- --autoplay --lang=ru --scene=$1 --until=$1 --shots=$PWD/shots --at=$2; done
           run shot10b --fixed-fps 30 -- --autoplay --lang=ru --scene=10 --stage=3 --until=10 --shots=$PWD/shots --at=8
+          run lag8 --fixed-fps 30 -- --autoplay --lag=100 --lang=ru --scene=8 --until=8 --shots=$PWD/shots --at=60
+          run lag3 --fixed-fps 30 -- --autoplay --lag=60 --lang=ru --scene=3 --until=3 --shots=$PWD/shots --at=65
           for s in 1 2 3 7 8 9 10; do run bench$s --disable-vsync -- --autoplay --bench=15 --scale3d=1.28 --lang=ru --scene=$s --until=$s; done
           run vsync2 -- --autoplay --bench=15 --lang=ru --scene=2 --until=2
           for f in shots/*; do sips -Z 900 -s format jpeg -s formatOptions 60 "$f" --out s.jpg > /dev/null 2>&1; echo "IMG $(basename $f) $(base64 -i s.jpg | tr -d '\n')"; done
-      - name: Холодный старт, шесть раз
+      - name: Холодный старт, два раза
         shell: bash {0}
         run: |
           B="app/TURN LEFT.app/Contents/MacOS/TURN LEFT"; C=$(getconf DARWIN_USER_CACHE_DIR)
           find "$HOME/Library/Application Support" -maxdepth 4 -name "shader_cache" 2>/dev/null; ls "$C" | grep -i turnleft
-          for i in 1 2 3 4 5 6; do
+          for i in 1 2; do
             find "$HOME/Library/Application Support" -maxdepth 4 -name "shader_cache" -exec rm -rf {} + 2>/dev/null; rm -rf "$C"/uz.turnleft.game*
             sc=$(( i % 2 ? 7 : 2 )); s=$SECONDS; rm -rf cold; mkdir cold; "$B" --fixed-fps 30 -- --autoplay --lang=ru --scene=$sc --until=$sc --shots=$PWD/cold --at=4 > cold$i.log 2>&1 & p=$!
             for k in $(seq 90); do kill -0 $p 2>/dev/null || break; sleep 1; done
