@@ -234,8 +234,15 @@ func _terrain() -> void:
 		mi.mesh = m
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(mi)
+		# форма для физики — из тех же точек, без чтения сетки обратно из видеопамяти
+		var faces := PackedVector3Array()
+		faces.resize(I.size())
+		for k in I.size():
+			faces[k] = V[I[k]]
+		var ground := ConcavePolygonShape3D.new()
+		ground.set_faces(faces)
 		var cs := CollisionShape3D.new()
-		cs.shape = m.create_trimesh_shape()
+		cs.shape = ground
 		body.add_child(cs)
 		j0 = j1
 
