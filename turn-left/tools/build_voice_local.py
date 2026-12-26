@@ -29,12 +29,13 @@ else:
     sd = load_file(f"{M}/t3_uz.safetensors"); t3 = T3(); t3.hp.text_tokens_dict_size = 2454
     n = sd["text_emb.weight"].shape[0]; t3.text_emb = torch.nn.Embedding(n, t3.dim); t3.text_head = torch.nn.Linear(t3.cfg.hidden_size, n, bias=False); print(t3.load_state_dict(sd, strict=False)); t3.eval()
     s3 = S3Gen(); s3.load_state_dict(load_file(f"{M}/s3gen.safetensors"), strict=False); s3.eval(); tts = ChatterboxTTS(t3, s3, ve, EnTokenizer(f"{M}/tokenizer_uz.json"), "cpu"); cond = {}
+    cap = [1000]; inf = t3.inference; t3.inference = lambda **k: inf(**{**k, "max_new_tokens": cap[0]})   # 25 шагов = 1 секунда речи
     ex = lambda s: .9 if any(k in s for k in ("scream", "shout", "terrif", "desperate", "panick")) else .7 if any(k in s for k in ("laugh", "urgent", "crying", "scared", "excited", "tearful", "angr")) else .5
     for p in sorted(L, key=lambda p: p[1]):
         out = f"{CACHE}/uz/{p[0]}.wav"
         if have(p[0]) and p[0] not in redo: continue
         if cond.get("w") != p[1]: tts.prepare_conditionals(f"{REF}/{p[1]}.wav"); cond["w"] = p[1]
-        txt = clean(p[4]).replace("ʻ", "'").replace("‘", "'").replace("ʼ", "'"); n = len(re.sub(r"\W", "", txt)); best = None; t = time.time()
+        txt = clean(p[4]).replace("ʻ", "'").replace("‘", "'").replace("ʼ", "'"); n = len(re.sub(r"\W", "", txt)); best = None; t = time.time(); cap[0] = min(1000, int(25 * (n / 4.5 + 1.5)))
         for k in range(5):   # модель иногда не может остановиться или молчит: норма — 5–15 букв в секунду, иначе другой дубль
             torch.manual_seed(seed(p[0]) + k * 101); x = tts.generate(txt, exaggeration=ex(p[2]), cfg_weight=.45, temperature=.75).squeeze(0).numpy(); d = len(x) / tts.sr; bad = abs(np.log(max(n, 1) / max(d - .3, .05) / 9))
             if best is None or bad < best[0]: best = (bad, x)
