@@ -31,6 +31,7 @@ var adaptive := true
 var head_bob := true
 var progress := 0          ## до какой сцены дошёл игрок (для «Продолжить»)
 var first_run := true
+var hold := false          ## идёт загрузка: медленные кадры не повод снижать чёткость
 
 var _t := 0.0
 var _frames := 0
@@ -206,7 +207,7 @@ func _bus(bus_name: String, v: float) -> void:
 ## Держим 60 к/с: каждые полсекунды подстраиваем внутреннее разрешение 3D в пределах пресета.
 ## Одиночные рывки (загрузка сцены) не считаются, а обратно картинка растёт только до уровня, который уже держался.
 func _process(dt: float) -> void:
-	if not adaptive or Engine.time_scale != 1.0 or get_tree().paused or dt > 0.2:
+	if hold or not adaptive or Engine.time_scale != 1.0 or get_tree().paused or dt > 0.2:
 		_t = 0.0
 		_frames = 0
 		return

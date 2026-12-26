@@ -11,6 +11,7 @@ var _n := 0
 var _scene := 0
 var _ms: PackedFloat32Array = []
 var _gpu := 0.0
+var _last := 0
 var _slow: Array = []   ## [мс, секунда сцены] — самые долгие кадры
 var _tris := 0
 var _draws := 0
@@ -52,7 +53,7 @@ func _gpu_ms() -> float:
 
 func _process(dt: float) -> void:
 	if _bench:
-		_collect(dt)
+		_collect()
 	if not _label.visible:
 		return
 	_t += dt
@@ -64,7 +65,11 @@ func _process(dt: float) -> void:
 		_n = 0
 
 
-func _collect(dt: float) -> void:
+## Время берём по часам: dt движок обрезает на долгих кадрах.
+func _collect() -> void:
+	var now := Time.get_ticks_usec()
+	var dt := (now - _last) / 1000000.0
+	_last = now
 	if _sm.index != _scene or _sm.scene == null:
 		_report()
 		_scene = _sm.index

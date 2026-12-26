@@ -73,6 +73,7 @@ func _progress(v: float) -> void:
 
 ## Модели и картинки — в память. 3D на это время выключено: видеокарта занята только копированием.
 func _preload() -> void:
+	Settings.hold = true
 	get_viewport().disable_3d = true
 	Hud.loading(0.02)
 	var list: Array = PEOPLE.map(func(n: String) -> String: return "characters/%s/%s" % [n, n])
@@ -89,7 +90,7 @@ func _preload() -> void:
 
 
 ## Несколько кадров под чёрным экраном: видеокарта готовит шейдеры леса, людей и фонаря до начала сцены.
-## Ждём, пока кадры пойдут ровно, но не дольше трёх секунд.
+## Камера обходит круг, чтобы в кадр попали костёр, палатки и машина. Ждём ровных кадров, но не дольше шести секунд.
 func _warm_up(at: Vector3) -> void:
 	var crowd := Node3D.new()
 	world.add_child(crowd)
@@ -108,11 +109,16 @@ func _warm_up(at: Vector3) -> void:
 	get_viewport().disable_3d = false
 	var t0 := Time.get_ticks_msec()
 	var even := 0
-	while even < 4 and Time.get_ticks_msec() - t0 < 3000:
+	var n := 0
+	while n < 5 or (even < 8 and Time.get_ticks_msec() - t0 < 6000):
 		var t := Time.get_ticks_msec()
+		player.teleport(at, n * PI / 2.0)
 		await get_tree().process_frame
+		n += 1
 		even = even + 1 if Time.get_ticks_msec() - t < 60 else 0
+	print("[warm] кадров %d за %d мс" % [n, Time.get_ticks_msec() - t0])
 	player.torch(false, true)
+	Settings.hold = false
 	crowd.queue_free()
 	if is_instance_valid(cam):
 		cam.current = true

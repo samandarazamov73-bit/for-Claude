@@ -32,6 +32,7 @@ var _bars: Array[ColorRect] = []
 var _title: VBoxContainer
 var _fade_tw: Tween
 var _loading: Control
+var _ready_once := false      ## первая загрузка в этом запуске уже прошла
 var _credits: Control
 var _center: Label
 
@@ -357,7 +358,8 @@ func center_text(key: String, time := 3.0) -> void:
 
 func loading(v: float) -> void:
 	_loading.visible = v < 1.0
-	(_loading.get_node("text") as Label).text = Loc.t("loading")
+	(_loading.get_node("text") as Label).text = Loc.t("loading_first" if Settings.first_run and not _ready_once else "loading")
+	_ready_once = _ready_once or v >= 1.0
 	var b: ColorRect = _loading.get_node("bar")
 	b.offset_right = _root.size.x * v
 

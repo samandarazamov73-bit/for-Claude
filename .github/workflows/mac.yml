@@ -52,7 +52,7 @@ jobs:
         shell: bash {0}
         run: |
           B="app/TURN LEFT.app/Contents/MacOS/TURN LEFT"
-          run() { n=$1; shift; s=$SECONDS; perl -e 'alarm shift; exec @ARGV' 100 "$B" "$@" > $n.log 2>&1; echo "== $n код $? за $((SECONDS-s)) с"; grep -aE "^\[bench\]|готово" $n.log; grep -aE "ERROR|WARNING" $n.log | sort | uniq -c | sort -rn | head -6; grep -aE "error:" $n.log | sort | uniq -c | sort -rn | head -8; }
+          run() { n=$1; shift; s=$SECONDS; perl -e 'alarm shift; exec @ARGV' 100 "$B" "$@" > $n.log 2>&1; echo "== $n код $? за $((SECONDS-s)) с"; grep -aE "^\[bench\]|^\[warm\]|готово" $n.log; grep -aE "ERROR|WARNING" $n.log | sort | uniq -c | sort -rn | head -6; grep -aE "error:" $n.log | sort | uniq -c | sort -rn | head -8; }
           for a in "1 5,40" "2 8" "3 30" "4 10" "5 10" "6 30" "7 6,20" "8 8,20" "9 20" "10 12,30"; do set -- $a; run shot$1 --fixed-fps 30 -- --autoplay --lang=ru --scene=$1 --until=$1 --shots=$PWD/shots --at=$2; done
           run shot10b --fixed-fps 30 -- --autoplay --lang=ru --scene=10 --stage=3 --until=10 --shots=$PWD/shots --at=8
           for s in 1 2 3 7 8 9 10; do run bench$s --disable-vsync -- --autoplay --bench=15 --scale3d=1.28 --lang=ru --scene=$s --until=$s; done

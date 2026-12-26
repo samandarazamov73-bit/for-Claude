@@ -174,6 +174,11 @@
   "uz": "Yoʻnalish tuzilmoqda…",
   "en": "Calculating route…"
  },
+ "loading_first": {
+  "ru": "Первый запуск: игра готовится к вашему компьютеру. Это бывает один раз и может занять пару минут…",
+  "uz": "Birinchi ishga tushirish: oʻyin kompyuteringizga moslashmoqda. Bu faqat bir marta boʻladi va bir necha daqiqa olishi mumkin…",
+  "en": "First launch: getting the game ready for your computer. This happens once and can take a couple of minutes…"
+ },
  "warning": {
   "ru": "В игре есть кровь, насилие и резкие звуки. Лучше играть в наушниках.",
   "uz": "Oʻyinda qon, zoʻravonlik va keskin tovushlar bor. Quloqchin bilan oʻynagan maʼqul.",

@@ -65,7 +65,7 @@ func _ready() -> void:
 		sm.auto = true
 		Engine.time_scale = speed
 		Engine.physics_ticks_per_second = int(60 * maxf(1.0, minf(speed, 4.0)))
-		Engine.max_physics_steps_per_frame = 32
+		Engine.max_physics_steps_per_frame = int(8 * maxf(1.0, speed))
 		sm.last = maxi(sm.last, from) if sm.last != StoryManager.COUNT else sm.last
 		in_game = true
 		sm.start(from, stage)
