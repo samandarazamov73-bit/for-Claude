@@ -13,6 +13,8 @@ var asleep := false
 var leg_up := 0.0                  ## согнутая нога (Жасур под деревом)
 var hands: Array = [null, null]    ## цели для левой и правой кисти (Node3D) — руль, чужая голова
 var hands_w := 0.0
+var elbow := Vector3(1.0, -1.1, -0.35)    ## куда смотрят локти
+var hands_turn := false            ## кисть повёрнута так же, как цель (рукоять в кулаке)
 var grip := 0.0                    ## сжатые пальцы
 var jaw_axis := Vector3(0, 0, 1)
 var jaw_open := 0.30
@@ -90,7 +92,9 @@ func _process_modification_with_delta(dt: float) -> void:
 	if hands_w > 0.0:
 		for i in 2:
 			if is_instance_valid(hands[i]):
-				_reach(s, _arms[i], (s.global_transform.affine_inverse() * (hands[i] as Node3D).global_position), Vector3(1.0 if i == 0 else -1.0, -1.1, -0.35))
+				_reach(s, _arms[i], (s.global_transform.affine_inverse() * (hands[i] as Node3D).global_position), elbow * Vector3(1.0 if i == 0 else -1.0, 1.0, 1.0))
+				if hands_turn:
+					_grasp(s, _arms[i], s.global_transform.basis.inverse() * (hands[i] as Node3D).global_basis)
 	if grip > 0.0:
 		for i in _fingers:
 			s.set_bone_pose_rotation(i, s.get_bone_pose_rotation(i) * Quaternion(Vector3(0, 0, 1), 0.72 * grip))
@@ -140,6 +144,18 @@ func _reach(s: Skeleton3D, a: Array, t: Vector3, pole: Vector3) -> void:
 	pb = s.get_bone_global_pose(a[1]).origin
 	pc = s.get_bone_global_pose(a[2]).origin
 	_swing(s, a[1], pc - pb, pa + dir * d - pb)
+
+
+## Кисть принимает поворот цели, а предплечье докручивается вслед, чтобы рукав не перекрутило.
+func _grasp(s: Skeleton3D, a: Array, want: Basis) -> void:
+	var arm := s.get_bone_global_pose(a[1])
+	var hand := s.get_bone_global_pose(a[2])
+	var q := (want * hand.basis.inverse()).get_rotation_quaternion()
+	var axis := (hand.origin - arm.origin).normalized()
+	var twist := wrapf(2.0 * atan2(Vector3(q.x, q.y, q.z).dot(axis), q.w), -PI, PI)
+	var par := s.get_bone_global_pose(a[0]).basis
+	s.set_bone_pose_rotation(a[1], (par.inverse() * Basis(axis, twist * 0.85) * arm.basis).get_rotation_quaternion())
+	s.set_bone_pose_rotation(a[2], (s.get_bone_global_pose(a[1]).basis.inverse() * want).get_rotation_quaternion())
 
 
 func _swing(s: Skeleton3D, bone: int, from: Vector3, to: Vector3) -> void:

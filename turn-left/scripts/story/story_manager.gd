@@ -50,7 +50,8 @@ func use_forest() -> void:
 	await forest.build()
 	world = forest
 	_spawn_player()
-	await _warm_up(forest.ground(Vector3(0, 0, 7)))
+	var h := forest.house.global_position + Vector3(0, House.FLOOR, 0)
+	await _warm_up(forest.ground(Vector3(0, 0, 7)), [h + Vector3(-4.0, 0, 4.4), h + Vector3(3.0, 0, 1.6), h + Vector3(-4.0, 0, -2.5)])
 
 
 func use_road(asphalt: bool, keep_scene := false) -> void:
@@ -89,8 +90,9 @@ func _preload() -> void:
 
 
 ## Несколько кадров под чёрным экраном: видеокарта готовит шейдеры леса, людей и фонаря до начала сцены.
-## Камера обходит круг, чтобы в кадр попали костёр, палатки и машина. Ждём ровных кадров, но не дольше шести секунд.
-func _warm_up(at: Vector3) -> void:
+## Камера обходит круг, чтобы в кадр попали костёр, палатки и машина, потом заглядывает в комнаты дома.
+## Ждём ровных кадров, но не дольше шести секунд.
+func _warm_up(at: Vector3, rooms := []) -> void:
 	var crowd := Node3D.new()
 	world.add_child(crowd)
 	crowd.global_position = at + Vector3(0, 0, -3.5)
@@ -109,9 +111,13 @@ func _warm_up(at: Vector3) -> void:
 	var t0 := Time.get_ticks_msec()
 	var even := 0
 	var n := 0
-	while n < 5 or (even < 8 and Time.get_ticks_msec() - t0 < 6000):
+	var least := 5 + rooms.size() * 2
+	while n < least or (even < 8 and Time.get_ticks_msec() - t0 < 6000):
 		var t := Time.get_ticks_msec()
-		player.teleport(at, n * PI / 2.0)
+		if n >= 5 and n < least:
+			player.teleport(rooms[(n - 5) / 2], PI / 4.0 + n * PI)
+		else:
+			player.teleport(at, n * PI / 2.0)
 		await get_tree().process_frame
 		n += 1
 		even = even + 1 if Time.get_ticks_msec() - t < 60 else 0

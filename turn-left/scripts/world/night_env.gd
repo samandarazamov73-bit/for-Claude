@@ -42,7 +42,7 @@ func _ready() -> void:
 	moon.light_color = Color(0.62, 0.73, 1.0)
 	moon.light_energy = 0.17
 	moon.light_specular = 0.6
-	moon.light_cull_mask = 1 | 4   # 2 — только интерьер дома
+	moon.light_cull_mask = 1 | 4 | ViewHand.LAYER   # 2 — только интерьер дома
 	moon.light_angular_distance = 0.6
 	moon.light_volumetric_fog_energy = 0.8
 	moon.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL

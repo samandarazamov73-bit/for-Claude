@@ -222,6 +222,8 @@ func _process(dt: float) -> void:
 		return
 	if follow_target != null and is_instance_valid(follow_target):
 		_follow(dt)
+		if not crumbs and follow_target is Player:
+			_spread((follow_target as Player).npcs, dt)
 	elif moving:
 		_walk(dt)
 	elif _face != null:
@@ -256,6 +258,18 @@ func _follow(dt: float) -> void:
 		var s := clampf(maxf(ts, 0.8) + (d - 1.2) * 0.8, 0.6, 5.2 if can_run else 1.9)
 		_v = move_toward(_v, s, dt * 4.0)
 	_advance(want, dt)
+
+
+## Спутники не стоят друг в друге: кто идёт следом, мягко отступает на ширину плеч.
+func _spread(others: Array, dt: float) -> void:
+	for n: Node3D in others:
+		if n == self or not is_instance_valid(n) or not n.visible:
+			continue
+		var d := global_position - n.global_position
+		d.y = 0.0
+		var l := d.length()
+		if l < 0.72 and l > 0.01:
+			global_position += d / l * minf((0.72 - l) * 2.5, 0.6) * dt
 
 
 ## Идёт ровно по следам ведущего, поэтому не срезает углы сквозь стены.

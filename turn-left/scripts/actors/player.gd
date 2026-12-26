@@ -14,6 +14,9 @@ const EYE := 1.62
 const EYE_CROUCH := 0.92
 
 var _lamp := LIGHT               ## сила с поправкой на рендерер
+var _dim := 1.0                  ## приглушён сценой
+var _shy := 1.0                  ## приглушён, потому что светит человеку в лицо
+var _blink := 1.0                ## помехи
 var mode: Mode = Mode.LOCKED
 var world: Node
 var cam := Camera3D.new()
@@ -36,7 +39,6 @@ var shake := 0.0
 var trauma := 0.0
 var cine := false                   ## камерой управляет сцена, rig не трогаем
 var breath_amp := 1.0
-var weapon := ""
 var bot: PlayerBot                  ## автопрохождение
 var npcs: Array = []                ## от них игрок мягко отталкивается
 
@@ -53,7 +55,7 @@ var _hold_used := false
 var _far_t := 0.0
 var _turn: Tween                    ## взгляд ведёт режиссура
 var _roll := 0.0
-var _view: Node3D
+var _view: ViewHand
 var _back := false
 var _yaw_keep := 0.0
 
@@ -86,6 +88,7 @@ func _ready() -> void:
 	light.shadow_normal_bias = 1.2
 	light.shadow_blur = 1.2
 	light.light_volumetric_fog_energy = 1.1
+	light.light_cull_mask = 0xFFFFF & ~ViewHand.LAYER
 	light.light_specular = 0.7
 	light.top_level = true
 	light.visible = false
@@ -350,7 +353,8 @@ func _update_rig(dt: float) -> void:
 	cam.position = bob + Vector3(sin(t * 37.0), sin(t * 43.0 + 1.0), 0) * 0.02 * sh
 	cam.rotation = Vector3(sin(t * 31.0) * 0.012 * sh, sin(t * 29.0 + 2.0) * 0.012 * sh, sin(t * 23.0) * 0.02 * sh)
 	if _view:
-		_view.position = Vector3(0.27, -0.36, -0.52) + Vector3(cos(_bob * 4.36) * 0.012, absf(sin(_bob * 4.36)) * -0.014, 0) * _bob_w
+		_view.position = Vector3(cos(_bob * 4.36) * 0.012, absf(sin(_bob * 4.36)) * -0.014, 0) * _bob_w
+		_view.glow.visible = light_on
 
 
 func reset_light() -> void:
@@ -364,14 +368,22 @@ func _update_light(dt: float) -> void:
 	want.origin += want.basis * Vector3(0.2, -0.17, -0.12)
 	var q := light.global_basis.get_rotation_quaternion().slerp(want.basis.get_rotation_quaternion(), 1.0 - exp(-dt * 11.0))
 	light.global_transform = Transform3D(Basis(q), want.origin)
+	# вплотную к человеку луч слабеет: глаза привыкают, лицо не превращается в белое пятно
+	var near := 1.0
+	for n: Node3D in npcs:
+		var v := n.global_position + Vector3(0, 1.3, 0) - want.origin
+		var beam := smoothstep(0.75, 0.95, Vector2(v.x, v.z).normalized().dot(Vector2(-want.basis.z.x, -want.basis.z.z).normalized()))
+		near = minf(near, lerpf(1.0, 0.3, beam * (1.0 - smoothstep(0.7, 4.0, v.length()))))
+	_shy = lerpf(_shy, near, 1.0 - exp(-dt * 5.0))
+	light.light_energy = _lamp * _dim * _shy * _blink
 
 
 ## Моргание фонаря (помехи рядом с «ними»).
 func flicker(n := 6) -> void:
 	var tw := create_tween()
 	for i in n:
-		tw.tween_property(light, "light_energy", randf_range(0.1, 1.2), randf_range(0.03, 0.09))
-		tw.tween_property(light, "light_energy", _lamp, randf_range(0.03, 0.14))
+		tw.tween_property(self, "_blink", randf_range(0.01, 0.08), randf_range(0.03, 0.09))
+		tw.tween_property(self, "_blink", 1.0, randf_range(0.03, 0.14))
 
 
 # --- действие ---
@@ -437,24 +449,14 @@ func holding() -> float:
 
 
 func take_weapon(kind: String) -> void:
-	weapon = kind
 	if _view:
 		_view.queue_free()
 		_view = null
-	if kind == "":
-		return
-	_view = Node3D.new()
-	var m := MeshInstance3D.new()
-	m.mesh = Mats.prop_mesh("machete" if kind == "knife" else "hatchet")
-	var k := 0.62 if kind == "knife" else 1.45
-	m.scale = Vector3(k, k, k)
-	m.rotation = Vector3(-0.55, 0.35, 0.18) if kind == "knife" else Vector3(-0.35, -1.2, 0.12)
-	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_view.add_child(m)
-	rig.add_child(_view)
-	_view.position = Vector3(0.27, -0.36, -0.52)
+	if kind != "":
+		_view = ViewHand.new(kind)
+		rig.add_child(_view)
 
 
 ## Сила фонаря в долях от обычной.
 func lamp(k := 1.0) -> void:
-	light.light_energy = _lamp * k
+	_dim = k
