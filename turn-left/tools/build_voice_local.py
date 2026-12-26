@@ -7,17 +7,18 @@ redo = set(sys.argv[sys.argv.index("--redo") + 1].split(",")) if "--redo" in sys
 L = [l.rstrip("\n").split("|") for f in sorted(glob.glob(f"{ROOT}/data/dialogue_*.txt")) for l in open(f, encoding="utf-8") if re.match(r"^s\d+_\d+\|", l)]
 os.makedirs(f"{CACHE}/{LANG}", exist_ok=True); salt = int(os.environ.get("SALT", "0"))
 def clean(t): return re.sub(r"\s+", " ", t.replace("«", '"').replace("»", '"').replace("—", ",").replace("…", "...")).replace(" ,", ",").strip()
+def have(i): return any(os.path.exists(f"{CACHE}/{LANG}/{i}.{x}") for x in ("wav", "mp3"))   # mp3 — уже записано в ElevenLabs
 def seed(i): return (zlib.crc32(i.encode()) + salt * 7919) % 100000
 if LANG != "uz":
     refs = {w: base64.b64encode(open(f"{REF}/{w}.wav", "rb").read()).decode() for w in ("saman", "jasur", "sabina", "anora", "nav")}
     for p in L:
         out = f"{CACHE}/{LANG}/{p[0]}.wav"
-        if os.path.exists(out) and p[0] not in redo: continue
+        if have(p[0]) and p[0] not in redo: continue
         st = p[2].strip("[]").replace("][", ", "); st = st.replace("whispers", "whispering very quietly").replace("laughs", "laughing").replace("sighs", "sighing")
         d = {"input": (f"({st})" if st else "") + clean(p[IDX[LANG]]), "speaker_ref_b64": refs[p[1]], "seed": seed(p[0]), "flow_steps": 7}
         for k in range(3):
             try:
-                b = urllib.request.urlopen(urllib.request.Request("http://127.0.0.1:9931/tts", json.dumps(d).encode(), {"Content-Type": "application/json"}), timeout=400).read(); open(out + ".tmp", "wb").write(b); os.replace(out + ".tmp", out); break
+                b = urllib.request.urlopen(urllib.request.Request("http://127.0.0.1:9931/tts", json.dumps(d).encode(), {"Content-Type": "application/json"}), timeout=400).read(); open(out + ".tmp", "wb").write(b); os.replace(out + ".tmp", out); print(p[0], len(b) // 1000, "kB", flush=True); break
             except Exception as e: print("retry", p[0], str(e)[:120], flush=True); time.sleep(3)
     print("DONE", LANG, len(glob.glob(f"{CACHE}/{LANG}/*.wav")))
 else:
@@ -31,7 +32,7 @@ else:
     ex = lambda s: .9 if any(k in s for k in ("scream", "shout", "terrif", "desperate", "panick")) else .7 if any(k in s for k in ("laugh", "urgent", "crying", "scared", "excited", "tearful", "angr")) else .5
     for p in sorted(L, key=lambda p: p[1]):
         out = f"{CACHE}/uz/{p[0]}.wav"
-        if os.path.exists(out) and p[0] not in redo: continue
+        if have(p[0]) and p[0] not in redo: continue
         if cond.get("w") != p[1]: tts.prepare_conditionals(f"{REF}/{p[1]}.wav"); cond["w"] = p[1]
         torch.manual_seed(seed(p[0])); t = time.time(); x = tts.generate(clean(p[4]).replace("ʻ", "'").replace("‘", "'").replace("ʼ", "'"), exaggeration=ex(p[2]), cfg_weight=.45, temperature=.75).squeeze(0).numpy(); sf.write(out, x, tts.sr); print(p[0], round(len(x) / tts.sr, 1), "s in", round(time.time() - t, 1), flush=True)
         if os.environ.get("LIMIT") and int(os.environ["LIMIT"]) <= len(glob.glob(f"{CACHE}/uz/*.wav")): break

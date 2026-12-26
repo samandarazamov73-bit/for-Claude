@@ -411,7 +411,7 @@ func credits(done: Callable) -> void:
 	for n in ["saman", "sabina", "jasur", "anora"]:
 		add.call(Loc.speaker(n), 34, bold, CREAM)
 	add.call(Loc.t("cr_assets"), 22, font, AMBER, 80)
-	for l in ["Poly Haven — CC0", "Microsoft Rocketbox — MIT", "Freesound / FSD50K — CC0", "“'80s Generic USA Station wagon”, “Old Chevy van” — DanielZhabotinsky, CC BY 4.0", "“RUSTY TRUCK” — randombug, CC BY 4.0", "“Tent” — Tactical_Beard, CC BY 4.0", "“Tent” — alexxx_xarchenko, CC BY 4.0", "Overpass — Red Hat, SIL OFL 1.1", "Godot Engine — MIT", "Voices: ElevenLabs"]:
+	for l in ["Poly Haven — CC0", "Microsoft Rocketbox — MIT", "Freesound / FSD50K — CC0", "“'80s Generic USA Station wagon”, “Old Chevy van” — DanielZhabotinsky, CC BY 4.0", "“RUSTY TRUCK” — randombug, CC BY 4.0", "“Tent” — Tactical_Beard, CC BY 4.0", "“Tent” — alexxx_xarchenko, CC BY 4.0", "Overpass — Red Hat, SIL OFL 1.1", "Godot Engine — MIT", "Voices: ElevenLabs, VoxCPM2 (Apache 2.0), Chatterbox Uzbek (MIT)"]:
 		add.call(l, 24, font, Color(0.91, 0.89, 0.83, 0.8))
 	add.call(Loc.t("cr_thanks"), 34, bold, CREAM, 120)
 	await get_tree().process_frame

@@ -1,5 +1,6 @@
 """Озвучка: data/dialogue_*.txt -> audio/voice/<lang>/<id>.ogg + data/dialogue.json (тексты, длительности, огибающая для губ).
-usage: build_voice.py CACHE_DIR lang[,lang] [--pack]   (ключ ElevenLabs берётся из ELEVENLABS_API_KEY)"""
+usage: build_voice.py CACHE_DIR lang[,lang] [--pack]   (ключ ElevenLabs берётся из ELEVENLABS_API_KEY)
+Без облака: build_voice_local.py кладёт .wav в тот же CACHE_DIR, затем --pack."""
 import sys, os, json, re, glob, time, subprocess, urllib.request, urllib.error, threading, concurrent.futures as cf, numpy as np
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); CACHE, LANGS = sys.argv[1], sys.argv[2].split(",")
 VOICE = {"saman": "iP95p4xoKVk53GoZ742B", "jasur": "TX3LPaxmHKxFdv7VOQHJ", "sabina": "cgSgspJ2msm6clMCkdW9", "anora": "FGY2WhTYpPnrIDTdsKH5", "nav": "Xb7hH8MSUJpSbSDYk0k2"}
@@ -27,8 +28,9 @@ def gen(job):
         except Exception as e: time.sleep(3 + 3 * i)
     print("GAVE UP", lang, p[0], flush=True)
 def pack(job):
-    lang, p = job; src = f"{CACHE}/{lang}/{p[0]}.mp3"; dst = f"{ROOT}/audio/voice/{lang}/{p[0]}.ogg"
-    if not os.path.exists(src): return p[0], lang, None, None
+    lang, p = job; dst = f"{ROOT}/audio/voice/{lang}/{p[0]}.ogg"   # mp3 — ElevenLabs, wav — build_voice_local.py
+    src = next((f for f in (f"{CACHE}/{lang}/{p[0]}.mp3", f"{CACHE}/{lang}/{p[0]}.wav") if os.path.exists(f)), None)
+    if not src: return p[0], lang, None, None
     raw = subprocess.run(["ffmpeg", "-v", "error", "-i", src, "-ac", "1", "-ar", "44100", "-f", "f32le", "-"], capture_output=True).stdout; x = np.frombuffer(raw, np.float32).copy(); tag = p[2]
     n = 441; e = np.sqrt(np.convolve(x ** 2, np.ones(n) / n, "same")); th = max(.004, e.max() * .02); k = np.where(e > th)[0]
     if len(k): x = x[max(0, k[0] - 1300):min(len(x), k[-1] + 5000)]
@@ -39,7 +41,8 @@ def pack(job):
     af = "highpass=f=70"
     if p[1] == "nav": af = "highpass=f=380,lowpass=f=3400,acompressor=threshold=0.1:ratio=6,volume=1.1"
     if p[0] == "s9_07": af = "highpass=f=500,lowpass=f=2600,asetrate=44100*0.86,aresample=44100,vibrato=f=6:d=0.35,acrusher=bits=6:mix=0.5,volume=0.9"
-    os.makedirs(os.path.dirname(dst), exist_ok=True); subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "f32le", "-ar", "44100", "-ac", "1", "-i", "-", "-af", af, "-c:a", "libvorbis", "-q:a", "3", dst], input=x.astype(np.float32).tobytes())
+    os.makedirs(os.path.dirname(dst), exist_ok=True)
+    if not os.path.exists(dst) or os.path.getmtime(dst) < os.path.getmtime(src): subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "f32le", "-ar", "44100", "-ac", "1", "-i", "-", "-af", af, "-c:a", "libvorbis", "-q:a", "3", dst], input=x.astype(np.float32).tobytes())
     h = 44100 // 15; env = [int(min(9, 9 * (np.sqrt((x[i:i + h] ** 2).mean()) / (tgt * 1.5)) ** .8)) for i in range(0, len(x) - h, h)]
     return p[0], lang, round(len(x) / 44100 / (.86 if p[0] == "s9_07" else 1), 2), "".join(map(str, env))
 if __name__ == "__main__":
