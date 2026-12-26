@@ -11,6 +11,7 @@ var _n := 0
 var _scene := 0
 var _ms: PackedFloat32Array = []
 var _gpu := 0.0
+var _slow: Array = []   ## [мс, секунда сцены] — самые долгие кадры
 var _tris := 0
 var _draws := 0
 
@@ -70,6 +71,8 @@ func _collect(dt: float) -> void:
 	if _sm.scene == null or _sm.scene.clock < 1.0:
 		return
 	_ms.append(dt * 1000.0)
+	if dt > 0.03:
+		_slow.append([roundi(dt * 1000.0), snappedf(_sm.scene.clock, 0.1)])
 	_gpu += _gpu_ms()
 	_tris = maxi(_tris, int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)))
 	_draws = maxi(_draws, int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)))
@@ -85,7 +88,10 @@ func _report() -> void:
 		var s := _ms.duplicate()
 		s.sort()
 		print("[bench] сцена %d: %.1f к/с, 1%% худших %.1f к/с, GPU %.2f мс, до %d тыс. треугольников, до %d вызовов, масштаб 3D %.2f" % [_scene, 1000.0 * _ms.size() / sum, 1000.0 / s[int(s.size() * 0.99)], _gpu / _ms.size(), _tris / 1000, _draws, get_viewport().scaling_3d_scale])
+		_slow.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
+		print("[bench] сцена %d, кадров дольше 30 мс: %d; худшие (мс, секунда): %s" % [_scene, _slow.size(), _slow.slice(0, 12)])
 	_ms.clear()
+	_slow.clear()
 	_gpu = 0.0
 	_tris = 0
 	_draws = 0

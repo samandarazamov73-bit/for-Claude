@@ -52,11 +52,16 @@ func p(key: String) -> Variant:
 
 
 ## Свет с рисунком пятна. В OpenGL рисунок не проецируется, и луч вышел бы сплошным и слепящим:
-## там берём слабее и с мягким краем. Возвращает рабочую силу света.
+## там берём слабее и с мягким краем. На Mac атлас рисунков портится (цветные квадраты в луче),
+## поэтому яркую середину и слабый край даёт само затухание по углу. Возвращает рабочую силу света.
 func shaped(l: SpotLight3D, cookie: Texture2D, energy: float, compat_mul: float) -> float:
 	if is_compat():
 		energy *= compat_mul
 		l.spot_angle_attenuation = 1.7
+	elif Mats.plain:
+		energy *= 0.95
+		l.spot_angle *= 0.8
+		l.spot_angle_attenuation = 3.8
 	else:
 		l.light_projector = cookie
 	l.light_energy = energy
