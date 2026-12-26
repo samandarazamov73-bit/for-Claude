@@ -53,12 +53,12 @@ jobs:
         run: |
           B="app/TURN LEFT.app/Contents/MacOS/TURN LEFT"
           run() { n=$1; shift; s=$SECONDS; perl -e 'alarm shift; exec @ARGV' 100 "$B" "$@" > $n.log 2>&1; echo "== $n код $? за $((SECONDS-s)) с"; grep -aE "^\[bench\]|^\[warm\]|готово" $n.log; grep -aE "ERROR|WARNING" $n.log | sort | uniq -c | sort -rn | head -6; grep -aE "error:" $n.log | sort | uniq -c | sort -rn | head -8; }
-          for a in "1 25,150" "2 100,220" "3 60,150" "4 45,80" "5 20,45" "6 12,60" "7 45,140" "8 15,45" "9 45,120" "10 12,30"; do set -- $a; run shot$1 --fixed-fps 30 -- --autoplay --lang=ru --scene=$1 --until=$1 --shots=$PWD/shots --at=$2; done
+          for a in "1 25,150" "2 100,220" "3 60,150" "4 45,80" "5 20,45" "6 12,60" "7 45,140" "8 15,45" "9 45,120" "10 12,30"; do set -- $a; l=ru; [ $1 = 4 ] && l=uz; [ $1 = 7 ] && l=en; run shot$1 --fixed-fps 30 -- --autoplay --lang=$l --scene=$1 --until=$1 --shots=$PWD/shots --at=$2; done
           run shot10b --fixed-fps 30 -- --autoplay --lang=ru --scene=10 --stage=3 --until=10 --shots=$PWD/shots --at=8
           run lag8 --fixed-fps 30 -- --autoplay --lag=100 --lang=ru --scene=8 --until=8 --shots=$PWD/shots --at=60
           run lag3 --fixed-fps 30 -- --autoplay --lag=60 --lang=ru --scene=3 --until=3 --shots=$PWD/shots --at=65
           for s in 1 2 3 7 8 9 10; do run bench$s --disable-vsync -- --autoplay --bench=15 --scale3d=1.28 --lang=ru --scene=$s --until=$s; done
-          run vsync2 -- --autoplay --bench=15 --lang=ru --scene=2 --until=2
+          for s in 2 9; do run vsync$s -- --autoplay --bench=15 --lang=ru --scene=$s --until=$s; done
           for f in shots/*; do sips -Z 900 -s format jpeg -s formatOptions 60 "$f" --out s.jpg > /dev/null 2>&1; echo "IMG $(basename $f) $(base64 -i s.jpg | tr -d '\n')"; done
       - name: Холодный старт, два раза
         shell: bash {0}
