@@ -4,6 +4,7 @@ extends CanvasLayer
 
 var _sm: StoryManager
 var _bench := false
+var _limit := 0.0
 var _label := Label.new()
 var _t := 0.0
 var _n := 0
@@ -14,9 +15,10 @@ var _tris := 0
 var _draws := 0
 
 
-func _init(sm: StoryManager, bench: bool) -> void:
+func _init(sm: StoryManager, bench: float) -> void:
 	_sm = sm
-	_bench = bench
+	_bench = bench >= 0.0
+	_limit = bench
 	layer = 120
 	process_mode = Node.PROCESS_MODE_ALWAYS
 
@@ -71,6 +73,8 @@ func _collect(dt: float) -> void:
 	_gpu += _gpu_ms()
 	_tris = maxi(_tris, int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)))
 	_draws = maxi(_draws, int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)))
+	if _limit > 0.0 and _sm.scene.clock > _limit:
+		get_tree().quit()
 
 
 func _report() -> void:

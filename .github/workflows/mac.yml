@@ -44,16 +44,20 @@ jobs:
           spctl -a -vv "app/TURN LEFT.app" 2>&1 | paste -sd'|' - | say gatekeeper || true
       - name: Меню, как у игрока
         run: |
-          open "app/TURN LEFT.app"; sleep 25; screencapture -x menu.png || true
+          open "app/TURN LEFT.app"; sleep 20; screencapture -x menu.png || true
           pgrep -fl "TURN LEFT" | sed 's/^/::notice title=menu::/' || echo "::warning title=menu::процесс не найден"
-          pkill -f "TURN LEFT.app" || true; sleep 2
-          cat ~/Library/Application\ Support/Godot/app_userdata/*/logs/godot.log 2>/dev/null | head -20
-      - name: Замер и прохождение
+          pkill -f "TURN LEFT.app" || true
+      - name: Замер и кадры
+        shell: bash {0}
         run: |
-          B="app/TURN LEFT.app/Contents/MacOS/TURN LEFT"
-          run() { n=$1; shift; perl -e 'alarm shift; exec @ARGV' 330 "$B" "$@" > $n.log 2>&1; echo "::notice title=$n::код $?"; grep -aE "^\[bench\]|готово" $n.log | sed "s/^/::notice title=$n::/"; grep -aE "ERROR|WARNING" $n.log | sort | uniq -c | sort -rn | head -6 | sed "s/^/::warning title=$n::/"; head -3 $n.log; }
-          run metal --disable-vsync -- --autoplay=8 --bench --lang=ru --scene=1 --until=10
-          mkdir -p shots; for a in "2 8,60" "7 20,60" "9 12,40" "10 20"; do set -- $a; run shot$1 --fixed-fps 30 -- --autoplay --lang=ru --scene=$1 --until=$1 --shots=$PWD/shots --at=$2; done; ls shots
+          B="app/TURN LEFT.app/Contents/MacOS/TURN LEFT"; mkdir -p shots
+          run() { n=$1; shift; perl -e 'alarm shift; exec @ARGV' 80 "$B" "$@" > $n.log 2>&1; echo "== $n код $?"; grep -aE "^\[bench\]|готово" $n.log; grep -aE "ERROR|WARNING" $n.log | sort | uniq -c | sort -rn | head -5; }
+          for s in 1 2 7 9 10; do run retina$s --disable-vsync --windowed --resolution 2560x1600 -- --autoplay --bench=20 --lang=ru --scene=$s --until=$s; done
+          run full2 -- --autoplay --bench=20 --lang=ru --scene=2 --until=2
+          run vulkan2 --rendering-driver vulkan --disable-vsync --windowed --resolution 2560x1600 -- --autoplay --bench=20 --lang=ru --scene=2 --until=2
+          head -12 retina1.log
+          for a in "2 8" "7 20" "9 20" "10 12"; do set -- $a; run shot$1 --windowed --resolution 1440x900 --fixed-fps 30 -- --autoplay --lang=ru --scene=$1 --until=$1 --shots=$PWD/shots --at=$2; done
+          cp menu.png shots/ 2>/dev/null; for f in shots/*; do sips -Z 900 -s format jpeg -s formatOptions 60 "$f" --out s.jpg > /dev/null 2>&1; echo "IMG $(basename $f) $(base64 -i s.jpg | tr -d '\n')"; done
       - if: always()
         uses: actions/upload-artifact@v4
         with: { name: mac-report, path: "*.log\nshots\nmenu.png", retention-days: 14 }
