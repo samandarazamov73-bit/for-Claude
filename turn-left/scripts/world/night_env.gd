@@ -55,7 +55,7 @@ func _ready() -> void:
 
 
 func apply() -> void:
-	var vol: bool = Settings.p("vol_fog") and not Settings.is_compat()
+	var vol: bool = Settings.p("vol_fog") and Settings.is_forward()
 	env.volumetric_fog_enabled = vol
 	env.volumetric_fog_density = 0.011 * _fog_scale
 	env.volumetric_fog_albedo = Color(0.78, 0.84, 0.95)
@@ -67,7 +67,7 @@ func apply() -> void:
 	env.volumetric_fog_temporal_reprojection_enabled = true
 	env.volumetric_fog_sky_affect = 0.4
 	env.fog_density = (0.013 if vol else 0.021) * _fog_scale
-	env.ssao_enabled = Settings.p("ssao") and not Settings.is_compat()
+	env.ssao_enabled = Settings.p("ssao") and Settings.is_forward()
 	env.ssao_radius = 0.8
 	env.ssao_intensity = 1.6
 	env.glow_enabled = Settings.p("glow")

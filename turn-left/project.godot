@@ -62,6 +62,7 @@ common/physics_interpolation=false
 
 renderer/rendering_method="forward_plus"
 renderer/rendering_method.mobile="gl_compatibility"
+renderer/rendering_method.macos="mobile"
 rendering_device/fallback_to_opengl3=true
 textures/vram_compression/import_s3tc_bptc=true
 textures/vram_compression/import_etc2_astc=true
@@ -86,3 +87,8 @@ wind_strength={
 "type": "float",
 "value": 0.6
 }
+
+[threading]
+
+; мобильный рендер (Mac) встаёт, если при загрузке все потоки пула заняты ожиданием шейдеров
+worker_pool/max_threads.macos=24

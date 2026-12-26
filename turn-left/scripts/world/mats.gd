@@ -4,6 +4,10 @@ extends RefCounted
 
 static var _c: Dictionary = {}
 
+## На Mac обходимся без анизотропной фильтрации: видеокарты без argument buffers держат не больше 16 сэмплеров
+## на шейдер, с ней земля и стены не собираются. Ключ --plain включает то же самое для проверки на ПК.
+static var plain := OS.has_feature("macos") or "--plain" in OS.get_cmdline_user_args()
+
 const T := "res://assets/textures/%s/%s_%s.jpg"
 
 
@@ -39,7 +43,7 @@ static func pbr(n: String, uv := 1.0, tint := Color.WHITE, wet := 0.0, two_sided
 	m.metallic_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_BLUE
 	m.metallic = 1.0 if n.contains("rust") or n.contains("iron") else 0.0
 	m.uv1_scale = Vector3(uv, uv, uv)
-	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS if plain else BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	if two_sided:
 		m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	_c[k] = m
@@ -77,7 +81,12 @@ static func shader(file: String, params: Dictionary, key := "") -> ShaderMateria
 static func tex_shader(file: String) -> Shader:
 	var p := "res://shaders/%s.gdshader" % file
 	if not _c.has(p):
-		_c[p] = load(p)
+		var s: Shader = load(p)
+		if plain and s.code.contains("_anisotropic"):
+			var q := Shader.new()
+			q.code = s.code.replace("_anisotropic", "")
+			s = q
+		_c[p] = s
 	return _c[p]
 
 

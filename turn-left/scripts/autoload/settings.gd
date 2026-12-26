@@ -63,6 +63,11 @@ func shaped(l: SpotLight3D, cookie: Texture2D, energy: float, compat_mul: float)
 	return energy
 
 
+## Объёмный туман, SSAO и FSR есть только в Forward+.
+func is_forward() -> bool:
+	return RenderingServer.get_current_rendering_method() == "forward_plus"
+
+
 func is_compat() -> bool:
 	return RenderingServer.get_current_rendering_method() == "gl_compatibility"
 
@@ -172,13 +177,11 @@ func _fit_scale() -> void:
 	get_viewport().scaling_3d_scale = _ceiling
 
 
-## На Apple Silicon кадр увеличивает MetalFX, в остальных случаях FSR.
+## На Mac кадр увеличивает MetalFX, в Forward+ — FSR.
 func _upscaler() -> Viewport.Scaling3DMode:
-	if is_compat():
-		return Viewport.SCALING_3D_MODE_BILINEAR
 	if RenderingServer.get_current_rendering_driver_name() == "metal":
 		return Viewport.SCALING_3D_MODE_METALFX_SPATIAL
-	return Viewport.SCALING_3D_MODE_FSR
+	return Viewport.SCALING_3D_MODE_FSR if is_forward() else Viewport.SCALING_3D_MODE_BILINEAR
 
 
 func _is_test() -> bool:
