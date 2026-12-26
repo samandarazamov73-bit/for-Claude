@@ -34,6 +34,11 @@ else:
         out = f"{CACHE}/uz/{p[0]}.wav"
         if have(p[0]) and p[0] not in redo: continue
         if cond.get("w") != p[1]: tts.prepare_conditionals(f"{REF}/{p[1]}.wav"); cond["w"] = p[1]
-        torch.manual_seed(seed(p[0])); t = time.time(); x = tts.generate(clean(p[4]).replace("ʻ", "'").replace("‘", "'").replace("ʼ", "'"), exaggeration=ex(p[2]), cfg_weight=.45, temperature=.75).squeeze(0).numpy(); sf.write(out, x, tts.sr); print(p[0], round(len(x) / tts.sr, 1), "s in", round(time.time() - t, 1), flush=True)
+        txt = clean(p[4]).replace("ʻ", "'").replace("‘", "'").replace("ʼ", "'"); n = len(re.sub(r"\W", "", txt)); best = None; t = time.time()
+        for k in range(5):   # модель иногда не может остановиться или молчит: норма — 5–15 букв в секунду, иначе другой дубль
+            torch.manual_seed(seed(p[0]) + k * 101); x = tts.generate(txt, exaggeration=ex(p[2]), cfg_weight=.45, temperature=.75).squeeze(0).numpy(); d = len(x) / tts.sr; bad = abs(np.log(max(n, 1) / max(d - .3, .05) / 9))
+            if best is None or bad < best[0]: best = (bad, x)
+            if bad < .6: break
+        x = best[1]; sf.write(out, x, tts.sr); print(p[0], round(len(x) / tts.sr, 1), "s, дубль", k + 1, "in", round(time.time() - t, 1), flush=True)
         if os.environ.get("LIMIT") and int(os.environ["LIMIT"]) <= len(glob.glob(f"{CACHE}/uz/*.wav")): break
     print("DONE uz")
