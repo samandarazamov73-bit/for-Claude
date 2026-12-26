@@ -23,7 +23,7 @@ jobs:
           cp $P/project.godot base.godot
           T() { n=$1; sc=$2; at=$3; shift 3; s=$SECONDS; mkdir -p o; rm -f o/*; perl -e 'alarm shift; exec @ARGV' 90 "$G" --path $P --windowed --resolution 1024x700 --fixed-fps 30 "$@" -- --autoplay --lang=ru --scene=$sc --until=$sc --shots=$PWD/o --at=$at > $n.log 2>&1; echo "== $n сцена $sc код $? за $((SECONDS-s)) с"; grep -aE "ERROR|WARNING" $n.log | sort | uniq -c | sort -rn | head -3; for f in o/*; do cp $f shots/${n}_$(basename $f); done; }
           set1() { cp base.godot $P/project.godot; }
-          put() { grep -q "^$1=" $P/project.godot && sed -i '' "s|^$1=.*|$1=$2|" $P/project.godot || sed -i '' "s|^\[rendering\]|[rendering]\n\n$1=$2|" $P/project.godot; }
+          put() { python3 -c "import sys;p,k,v=sys.argv[1:];t=open(p).read().split(chr(10));t=[l for l in t if not l.startswith(k+'=')];i=t.index('[rendering]');t.insert(i+1,k+'='+v);open(p,'w').write(chr(10).join(t))" $P/project.godot "$1" "$2"; }
           set1; T base 7 20; T base 8 20
           set1; put rendering_device/staging_buffer/block_size_kb 4096; put rendering_device/staging_buffer/max_size_mb 1024; T staging 7 20
           set1; put rendering_device/staging_buffer/texture_upload_region_size_px 1024; put rendering_device/staging_buffer/block_size_kb 8192; put rendering_device/staging_buffer/max_size_mb 1024; T region 7 20
