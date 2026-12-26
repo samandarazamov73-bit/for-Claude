@@ -52,7 +52,16 @@ jobs:
         shell: bash {0}
         run: |
           B="app/TURN LEFT.app/Contents/MacOS/TURN LEFT"
-          run() { n=$1; shift; s=$SECONDS; perl -e 'alarm shift; exec @ARGV' 100 "$B" "$@" > $n.log 2>&1; echo "== $n код $? за $((SECONDS-s)) с"; grep -aE "^\[bench\]|^\[warm\]|готово" $n.log; grep -aE "ERROR|WARNING" $n.log | sort | uniq -c | sort -rn | head -6; grep -aE "error:" $n.log | sort | uniq -c | sort -rn | head -8; }
+          crash() { [ $((k=${k:-0}+1)) -gt 3 ] && return; tail -45 $1.log | cut -c1-260 | sed 's/^/FAIL /'; sleep 5; r=$(ls -t ~/Library/Logs/DiagnosticReports/*.ips 2>/dev/null | head -1); [ -n "$r" ] && python3 turnleft_ips.py "$r" | sed 's/^/FAIL /'; log show --last 1m --style compact --predicate 'process == "kernel" OR process == "MTLCompilerService"' 2>/dev/null | grep -iE "gpu|agx|metal|mtl" | tail -15 | cut -c1-260 | sed 's/^/FAIL /'; }
+          cat > turnleft_ips.py <<'P'
+          import json,sys
+          t=open(sys.argv[1]).read().split("\n",1)[1]; d=json.loads(t); print(d.get("exception"),d.get("termination"),d.get("asi"))
+          im=d["usedImages"]
+          for th in d["threads"]:
+              if th.get("triggered"):
+                  for f in th["frames"][:28]: print(im[f["imageIndex"]].get("name"),f.get("symbol"),f.get("imageOffset"))
+          P
+          run() { n=$1; shift; s=$SECONDS; perl -e 'alarm shift; exec @ARGV' 100 "$B" "$@" > $n.log 2>&1; c=$?; echo "== $n код $c за $((SECONDS-s)) с"; grep -aE "^\[bench\]|^\[warm\]|готово" $n.log; grep -aE "ERROR|WARNING" $n.log | sort | uniq -c | sort -rn | head -6; grep -aE "error:" $n.log | sort | uniq -c | sort -rn | head -8; [ $c = 0 ] || crash $n; }
           for a in "1 25,150" "2 100,220" "3 60,150" "4 45,80" "5 20,45" "6 12,60" "7 45,140" "8 15,45" "9 45,120" "10 12,30"; do set -- $a; l=ru; [ $1 = 4 ] && l=uz; [ $1 = 7 ] && l=en; run shot$1 --fixed-fps 30 -- --autoplay --lang=$l --scene=$1 --until=$1 --shots=$PWD/shots --at=$2; done
           run shot10b --fixed-fps 30 -- --autoplay --lang=ru --scene=10 --stage=3 --until=10 --shots=$PWD/shots --at=8
           run lag8 --fixed-fps 30 -- --autoplay --lag=100 --lang=ru --scene=8 --until=8 --shots=$PWD/shots --at=60

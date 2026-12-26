@@ -291,6 +291,7 @@ func hide_play() -> void:
 	objective("")
 	prompt("")
 	_hint_t = 0.0
+	_hint.modulate.a = 0.0
 	_calm.visible = false
 	_dot.visible = false
 	marker(null)
