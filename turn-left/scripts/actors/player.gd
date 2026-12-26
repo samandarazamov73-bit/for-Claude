@@ -56,6 +56,7 @@ var _far_t := 0.0
 var _turn: Tween                    ## взгляд ведёт режиссура
 var _roll := 0.0
 var _view: ViewHand
+var _tuck := 0.0                 ## рука отведена, чтобы оружие не вошло в стену
 var _back := false
 var _yaw_keep := 0.0
 
@@ -353,7 +354,11 @@ func _update_rig(dt: float) -> void:
 	cam.position = bob + Vector3(sin(t * 37.0), sin(t * 43.0 + 1.0), 0) * 0.02 * sh
 	cam.rotation = Vector3(sin(t * 31.0) * 0.012 * sh, sin(t * 29.0 + 2.0) * 0.012 * sh, sin(t * 23.0) * 0.02 * sh)
 	if _view:
-		_view.position = Vector3(cos(_bob * 4.36) * 0.012, absf(sin(_bob * 4.36)) * -0.014, 0) * _bob_w
+		var ray := PhysicsRayQueryParameters3D.create(pos, pos - rig.global_basis.z * 0.85, 1)
+		var hit := get_world_3d().direct_space_state.intersect_ray(ray)
+		var near := 1.0 - pos.distance_to(hit.position) / 0.85 if hit else 0.0
+		_tuck = lerpf(_tuck, near, 1.0 - exp(-dt * 10.0))
+		_view.position = Vector3(0.06, -0.3, 0.22) * _tuck + Vector3(cos(_bob * 4.36) * 0.012, absf(sin(_bob * 4.36)) * -0.014, 0) * _bob_w
 		_view.glow.visible = light_on
 
 
