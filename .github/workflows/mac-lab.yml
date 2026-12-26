@@ -1,0 +1,36 @@
+# Временная лаборатория: одна и та же сцена на Apple Silicon с разными настройками загрузки текстур.
+name: mac-lab
+on:
+  push:
+    branches: ["claude/charming-faraday-9fqhf1"]
+    paths: [".github/workflows/mac-lab.yml"]
+permissions:
+  contents: read
+env:
+  V: 4.7.2
+jobs:
+  run:
+    runs-on: macos-15
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - name: Варианты
+        shell: bash {0}
+        run: |
+          curl -sSfL -o g.zip https://github.com/godotengine/godot/releases/download/$V-stable/Godot_v$V-stable_macos.universal.zip; ditto -x -k g.zip g
+          G=$PWD/g/Godot.app/Contents/MacOS/Godot; P=$PWD/turn-left; mkdir -p shots; s=$SECONDS
+          "$G" --headless --path $P --import > import.log 2>&1; echo "== импорт код $? за $((SECONDS-s)) с"; ls $P/.godot/imported | sed -E 's/.*\.(s3tc|etc2)\.ctex/\1/' | grep -E "^(s3tc|etc2)$" | sort | uniq -c
+          cp $P/project.godot base.godot
+          T() { n=$1; sc=$2; at=$3; shift 3; s=$SECONDS; mkdir -p o; rm -f o/*; perl -e 'alarm shift; exec @ARGV' 90 "$G" --path $P --windowed --resolution 1024x700 --fixed-fps 30 "$@" -- --autoplay --lang=ru --scene=$sc --until=$sc --shots=$PWD/o --at=$at > $n.log 2>&1; echo "== $n сцена $sc код $? за $((SECONDS-s)) с"; grep -aE "ERROR|WARNING" $n.log | sort | uniq -c | sort -rn | head -3; for f in o/*; do cp $f shots/${n}_$(basename $f); done; }
+          set1() { cp base.godot $P/project.godot; }
+          put() { grep -q "^$1=" $P/project.godot && sed -i '' "s|^$1=.*|$1=$2|" $P/project.godot || sed -i '' "s|^\[rendering\]|[rendering]\n\n$1=$2|" $P/project.godot; }
+          set1; T base 7 20; T base 8 20
+          set1; put rendering_device/staging_buffer/block_size_kb 4096; put rendering_device/staging_buffer/max_size_mb 1024; T staging 7 20
+          set1; put rendering_device/staging_buffer/texture_upload_region_size_px 1024; put rendering_device/staging_buffer/block_size_kb 8192; put rendering_device/staging_buffer/max_size_mb 1024; T region 7 20
+          set1; T safe 7 20 --render-thread safe
+          set1; sed -i '' 's/max_threads.macos=24/max_threads.macos=64/' $P/project.godot; T thr64 7 20
+          set1; T gl 7 20 --rendering-method gl_compatibility
+          for k in 1 2; do for sc in 1 3; do perl -e 'alarm shift; exec @ARGV' 80 "$G" --path $P --windowed --resolution 1024x700 --disable-vsync -- --autoplay --bench=15 --scale3d=1.28 --lang=ru --scene=$sc --until=$sc > b.log 2>&1; echo "== повтор $k сцена $sc"; grep -a "^\[bench\] сцена" b.log; done; done
+          set1; put textures/vram_compression/import_s3tc_bptc true; put textures/vram_compression/import_etc2_astc false; rm -rf $P/.godot/imported $P/.godot/editor; "$G" --headless --path $P --import > import2.log 2>&1; ls $P/.godot/imported | sed -E 's/.*\.(s3tc|etc2)\.ctex/\1/' | grep -E "^(s3tc|etc2)$" | sort | uniq -c
+          T s3tc 7 20; T s3tc 8 20
+          for f in shots/*; do sips -Z 700 -s format jpeg -s formatOptions 60 "$f" --out s.jpg > /dev/null 2>&1; echo "IMG $(basename $f) $(base64 -i s.jpg | tr -d '\n')"; done
