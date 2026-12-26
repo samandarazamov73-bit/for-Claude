@@ -7,6 +7,7 @@ signal arrived
 const LIB := "res://assets/anim/people.res"
 const FEMALE := ["sabina", "anora"]
 static var _speeds: Dictionary = {}
+static var _lib: AnimationLibrary
 
 var who := "sabina"
 var world: Node                     ## нужен метод height(x, z) и trunks_near(p); без него земля плоская
@@ -45,20 +46,26 @@ var _stuck := 0.0
 var _trail: Array = []
 
 
+## Общие движения всех людей, загружаются один раз.
+static func library() -> AnimationLibrary:
+	if _lib == null:
+		_lib = load(LIB)
+		_speeds = _lib.get_meta("speeds")
+	return _lib
+
+
 func _ready() -> void:
 	_pre = "f_" if who in FEMALE else "m_"
-	_model = (load("res://assets/characters/%s/%s.gltf" % [who, who]) as PackedScene).instantiate()
+	_model = Mats.scene("res://assets/characters/%s/%s.gltf" % [who, who]).instantiate()
 	add_child(_model)
 	skel = _model.find_children("*", "Skeleton3D", true, false)[0]
 	_ap = AnimationPlayer.new()
 	_model.add_child(_ap)
 	_ap.root_node = NodePath("..")
-	var lib: AnimationLibrary = load(LIB)
+	var lib := library()
 	_ap.add_animation_library("", lib)
 	_ap.playback_default_blend_time = 0.35
-	if _speeds.is_empty():
-		_speeds = lib.get_meta("speeds")
-	_materials()
+	tune(_model, who)
 	rig = HeadRig.new()
 	rig.who = who
 	skel.add_child(rig)
@@ -73,8 +80,8 @@ func _ready() -> void:
 	_ap.seek(randf() * 3.0, true)
 
 
-func _materials() -> void:
-	for m: MeshInstance3D in _model.find_children("*", "MeshInstance3D", true, false):
+static func tune(model: Node3D, n_who: String) -> void:
+	for m: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
 		m.layers = 2 | 4
 		m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 		for i in m.mesh.get_surface_count():
@@ -91,7 +98,7 @@ func _materials() -> void:
 			else:
 				o.roughness = maxf(o.roughness, 0.85)
 				o.metallic = 0.0
-				if n.ends_with("_head") and not who.begins_with("mutant"):
+				if n.ends_with("_head") and not n_who.begins_with("mutant"):
 					o.rim_enabled = true
 					o.rim = 0.18
 					o.rim_tint = 0.6

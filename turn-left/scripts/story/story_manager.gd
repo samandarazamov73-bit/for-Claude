@@ -9,6 +9,11 @@ signal scene_started(i: int)
 const COUNT := 10
 const ROAD_SCENES := [1]
 const PEOPLE := ["sabina", "jasur", "anora", "saman"]
+const MUTANTS := ["mutant_a", "mutant_b", "mutant_c"]
+## Всё, что появляется по ходу сцен. Загружается заранее: на Mac текстура, начатая во время тяжёлых кадров,
+## может не успеть скопироваться в видеопамять и остаётся испорченной.
+const KEEP_MODELS := ["vehicles/wagon/wagon", "vehicles/van/van", "vehicles/truck/truck", "characters/sabina/sabina_head", "props/pastic_torch_6v/pastic_torch_6v"]
+const KEEP_IMAGES := ["beam_cookie", "flash_cookie", "nav_straight", "nav_left", "nav_left_near", "nav_arrived"]
 
 var index := 0
 var world: Node3D
@@ -39,25 +44,78 @@ func use_forest() -> void:
 		world = forest
 		return
 	await _drop_world()
-	Hud.loading(0.02)
+	await _preload()
 	forest = ForestWorld.new()
 	add_child(forest)
-	forest.progress.connect(Hud.loading)
+	forest.progress.connect(_progress)
 	await forest.build()
 	world = forest
 	_spawn_player()
+	await _warm_up(forest.ground(Vector3(0, 0, 7)))
 
 
 func use_road(asphalt: bool, keep_scene := false) -> void:
 	await _drop_world(keep_scene)
-	Hud.loading(0.02)
+	await _preload()
 	road = RoadWorld.new()
 	road.asphalt = asphalt
 	add_child(road)
-	road.progress.connect(Hud.loading)
+	road.progress.connect(_progress)
 	await road.build()
 	world = road
 	_spawn_player()
+	await _warm_up(road.main.pos(200.0))
+
+
+func _progress(v: float) -> void:
+	Hud.loading(0.3 + 0.65 * v)
+
+
+## Модели и картинки — в память. 3D на это время выключено: видеокарта занята только копированием.
+func _preload() -> void:
+	get_viewport().disable_3d = true
+	Hud.loading(0.02)
+	var list: Array = PEOPLE.map(func(n: String) -> String: return "characters/%s/%s" % [n, n])
+	list.append_array(MUTANTS.map(func(n: String) -> String: return "characters/%s/%s" % [n, n]))
+	list.append_array(KEEP_MODELS)
+	for i in list.size():
+		Mats.scene("res://assets/%s.gltf" % list[i])
+		Hud.loading(0.02 + 0.28 * (i + 1) / list.size())
+		await get_tree().process_frame
+	for n: String in KEEP_IMAGES:
+		Mats.tex("res://assets/decals/%s.png" % n)
+	Npc.library()
+	await get_tree().process_frame
+
+
+## Несколько кадров под чёрным экраном: видеокарта готовит шейдеры леса, людей и фонаря до начала сцены.
+## Ждём, пока кадры пойдут ровно, но не дольше трёх секунд.
+func _warm_up(at: Vector3) -> void:
+	var crowd := Node3D.new()
+	world.add_child(crowd)
+	crowd.global_position = at + Vector3(0, 0, -3.5)
+	var all := PEOPLE + MUTANTS
+	for i in all.size():
+		var m: Node3D = Mats.scene("res://assets/characters/%s/%s.gltf" % [all[i], all[i]]).instantiate()
+		Npc.tune(m, all[i])
+		m.position.x = (i - 3) * 0.7
+		crowd.add_child(m)
+	player.unmount(at)
+	player.set_mode(Player.Mode.LOCKED)
+	var cam := get_viewport().get_camera_3d()
+	player.cam.current = true
+	player.torch(true, true)
+	get_viewport().disable_3d = false
+	var t0 := Time.get_ticks_msec()
+	var even := 0
+	while even < 4 and Time.get_ticks_msec() - t0 < 3000:
+		var t := Time.get_ticks_msec()
+		await get_tree().process_frame
+		even = even + 1 if Time.get_ticks_msec() - t < 60 else 0
+	player.torch(false, true)
+	crowd.queue_free()
+	if is_instance_valid(cam):
+		cam.current = true
 
 
 func _drop_world(keep_scene := false) -> void:

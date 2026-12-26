@@ -358,7 +358,7 @@ func _furnish() -> void:
 	heads.position = Vector3(-5.0, FLOOR + 1.08, -4.35)
 	add_child(heads)
 	for h: Array in [["jasur", -0.3, 0.22], ["anora", 0.27, -0.3]]:
-		var n: Node3D = (load("res://assets/characters/%s/%s_head.gltf" % [h[0], h[0]]) as PackedScene).instantiate()
+		var n: Node3D = Mats.scene("res://assets/characters/%s/%s_head.gltf" % [h[0], h[0]]).instantiate()
 		n.position = Vector3(h[1], 0.0, 0.05)
 		n.rotation = Vector3(-0.12, h[2], 0.06 * signf(h[1]))
 		heads.add_child(n)

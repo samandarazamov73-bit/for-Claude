@@ -41,7 +41,7 @@ var _body: StaticBody3D
 
 
 func _ready() -> void:
-	_model = (load("res://assets/vehicles/%s/%s.gltf" % [kind, kind]) as PackedScene).instantiate()
+	_model = Mats.scene("res://assets/vehicles/%s/%s.gltf" % [kind, kind]).instantiate()
 	add_child(_model)
 	for m: MeshInstance3D in _model.find_children("*", "MeshInstance3D", true, false):
 		parts[String(m.name)] = m

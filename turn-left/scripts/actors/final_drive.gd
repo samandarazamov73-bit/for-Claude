@@ -50,7 +50,7 @@ func grab() -> void:
 func tear_head() -> void:
 	var at := sabina.head.global_position
 	sabina.rig.hide_head = true
-	head_prop = (load("res://assets/characters/sabina/sabina_head.gltf") as PackedScene).instantiate()
+	head_prop = Mats.scene("res://assets/characters/sabina/sabina_head.gltf").instantiate()
 	car.add_child(head_prop)
 	head_prop.global_position = at - Vector3(0, 0.14, 0)
 	head_prop.rotation.y = PI

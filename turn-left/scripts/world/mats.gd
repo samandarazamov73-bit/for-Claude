@@ -17,6 +17,13 @@ static func tex(path: String) -> Texture2D:
 	return _c[path]
 
 
+## Модель остаётся в памяти: второй раз с диска не читается и не догружается посреди сцены.
+static func scene(path: String) -> PackedScene:
+	if not _c.has(path):
+		_c[path] = load(path)
+	return _c[path]
+
+
 static func map(n: String, kind: String) -> Texture2D:
 	return tex(T % [n, n, kind])
 
@@ -112,7 +119,7 @@ static func mesh(path: String, node := "") -> Mesh:
 	var k := path + "#" + node
 	if _c.has(k):
 		return _c[k]
-	var s: Node = (load(path) as PackedScene).instantiate()
+	var s: Node = scene(path).instantiate()
 	var out: Mesh = null
 	for m: MeshInstance3D in s.find_children("*", "MeshInstance3D", true, false):
 		var kk := path + "#" + String(m.name)
