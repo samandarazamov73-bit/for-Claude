@@ -1,0 +1,141 @@
+s4_01|saman|[serious, calm]|Так. Ты сиди здесь, у палаток. Костёр не гаси, фонарь держи при себе. Я туда и обратно.|Xo'p. Sen shu yerda, palatkalar yonida o'tir. Olovni o'chirma, fonar yoningda tursin. Men borib kelaman.|Okay. You stay here, by the tents. Keep the fire going, keep your flashlight close. I'll be right back.
+s4_02|sabina|[worried]|Может, вместе?|Balki birga boraylik?|Maybe we should go together?
+s4_03|saman|[reassuring]|Если они вернутся, а тут никого — начнётся вторая серия. Я быстро.|Ular qaytsa-yu, hech kim bo'lmasa, ikkinchi seriyasi boshlanadi. Men tez.|If they come back and nobody's here, it'll be round two. I'll be quick.
+s4_04|sabina|[nervous]|Пять минут, Саман. Потом я начну кричать.|Besh minut, Saman. Keyin baqira boshlayman.|Five minutes, Saman. Then I start screaming.
+s4_05|saman|[shouting into distance]|Жасур! Анора! Хватит прятаться!|Jasur! Anora! Bo'ldi, yashirinmanglar!|Jasur! Anora! Quit hiding!
+s4_06|saman|[uneasy]|Ребят, не смешно уже...|Bolalar, endi kulgili emas...|Guys, it's not funny anymore...
+s4_07|anora|[screaming in terror]|Помогите! Саман! Кто-нибудь! Сюда!|Yordam beringlar! Saman! Kimdir bormi! Bu yoqqa!|Help! Saman! Somebody! Over here!
+s4_08|saman|[shouting, alarmed]|Анора! Иду! Где вы?!|Anora! Kelyapman! Qayerdasizlar?!|Anora! I'm coming! Where are you?!
+s4_09|anora|[shouting, desperate]|Здесь! Сюда, быстрее!|Shu yerda! Bu yoqqa, tezroq!|Here! Over here, hurry!
+s4_10|anora|[panicked, out of breath]|Слава богу! У него нога... он не может вытащить!|Xudoga shukr! Oyog'i... chiqarolmayapti!|Thank God! His leg... he can't get it out!
+s4_11|jasur|[groaning in pain]|Тихо, тихо, живой я. Просто... дерево не отпускает.|Jim, jim, tirikman. Shunchaki... daraxt qo'yib yubormayapti.|Easy, easy, I'm alive. It's just... the tree won't let go.
+s4_12|saman|[incredulous]|Ты как туда залез вообще? Оно же тут лет десять лежит, всё во мху.|Qanday tushib qolding u yerga? Bu daraxt o'n yildan beri yotibdi-ku, mox bosgan.|How did you even get in there? This thing's been lying here ten years, it's covered in moss.
+s4_13|jasur|[wincing]|Хотел красиво перепрыгнуть. Нога провалилась, ствол просел... и привет.|Chiroyli sakrab o'tmoqchi edim. Oyog'im tushib ketdi, daraxt cho'kdi... va salom.|I wanted to jump it, all cool. My foot went through, the trunk settled... and that was that.
+s4_14|anora|[upset]|Я говорила — обойди! Я ему говорила!|Aylanib o't dedim! Aytdim unga!|I said go around it! I told him!
+s4_15|saman|[focused]|Кость цела? Пальцами шевелишь?|Suyaging butunmi? Barmoqlaring qimirlayaptimi?|Is it broken? Can you move your toes?
+s4_16|jasur|[strained]|Шевелю. Больно, но шевелю. Тяни уже.|Qimirlayapti. Og'riyapti, lekin qimirlayapti. Torta qol.|I can. It hurts, but I can. Just pull already.
+s4_17|saman|[straining]|На счёт три приподнимаю. Анора, тащи его за плечи. Раз... два...|Uchgacha sanab ko'taraman. Anora, yelkasidan tort. Bir... ikki...|On three I lift. Anora, pull him by the shoulders. One... two...
+s4_18|jasur|[screams in pain, then gasping relief]|А-а-а! ...Всё. Всё, вышла.|A-a-a! ...Bo'ldi. Bo'ldi, chiqdi.|Aaah! ...Okay. Okay, it's out.
+s4_19|anora|[crying, relieved]|Напугал меня, идиот.|Qo'rqitvording, ahmoq.|You scared me to death, you idiot.
+s4_20|jasur|[weak laugh]|Зато звёзды видел. Сразу все.|Lekin yulduzlarni ko'rdim. Hammasini birdan.|I did see stars, though. All of them at once.
+s4_21|saman|[relieved laugh]|Пошли, космонавт. Сабина там одна.|Ketdik, kosmonavt. Sabina u yerda yolg'iz.|Come on, astronaut. Sabina's all alone back there.
+s5_01|saman|[calling out]|Сабина! Мы их нашли, всё нормально!|Sabina! Ularni topdik, hammasi joyida!|Sabina! We found them, everything's fine!
+s5_02|anora|[confused]|...А где она?|...U qani?|...Where is she?
+s5_03|saman|[uneasy]|Сабина?|Sabina?|Sabina?
+s5_04|jasur|[uncertain]|Может, в палатке?|Balki palatkadadir?|Maybe she's in the tent?
+s5_05|saman|[tense]|Пусто. И фонарь её лежит.|Bo'sh. Fonari ham yotibdi.|Empty. And her flashlight's lying here.
+s5_06|anora|[calling, scared]|Сабина! Сабина, отзовись!|Sabina! Sabina, ovoz ber!|Sabina! Sabina, answer us!
+s5_07|saman|[shouting, desperate]|Сабина!|Sabina!|Sabina!
+s5_08|sabina|[shouts loudly to scare, then laughs hard]|БУ-У-У! Ха-ха-ха!|BU-U-U! Xa-xa-xa!|BOO! Ha-ha-ha!
+s5_09|jasur|[startled yell]|А-а! Твою ж налево!|A-a! Voy, onajon!|Aah! Holy crap!
+s5_10|sabina|[laughing hard]|Видели бы вы свои лица! Жасур, ты подпрыгнул! С больной ногой!|Yuzlaringizni ko'rsangiz edi! Jasur, sen sakrab ketding! Og'riq oyoq bilan!|You should've seen your faces! Jasur, you jumped! On that leg!
+s5_11|anora|[angry, relieved]|Сабина, ты нормальная вообще? У меня сердце чуть не встало.|Sabina, esing joyidami? Yuragim to'xtab qolay dedi.|Sabina, are you out of your mind? My heart almost stopped.
+s5_12|saman|[angry, quiet]|Так нельзя шутить. Слышишь? Вообще нельзя. Я уже думал, что...|Bunaqa hazil qilib bo'lmaydi. Eshityapsanmi? Umuman mumkin emas. Men o'yladimki...|You can't joke like that. You hear me? Not ever. I honestly thought...
+s5_13|sabina|[guilty]|Ну ладно тебе... Вас так долго не было. Мне самой страшно было.|Bo'ldi-da... Juda uzoq qolib ketdinglar. O'zim ham qo'rqdim.|Oh, come on... You were gone so long. I was scared too.
+s5_14|saman|[serious]|Я серьёзно, Сабин. Не делай так больше.|Jiddiy aytyapman, Sabina. Boshqa bunaqa qilma.|I mean it, Sabina. Don't do that again.
+s5_15|sabina|[softly, apologetic]|Прости. Не буду.|Kechir. Boshqa qilmayman.|I'm sorry. I won't.
+s5_16|jasur|[tired, joking]|Так, я официально старый и больной. Я спать.|Bo'ldi, men rasman qari va kasalman. Uxlagani ketdim.|Right, I'm officially old and injured. I'm going to bed.
+s5_17|anora|[tired]|И я. Хватит приключений на сегодня.|Men ham. Bugunga sarguzasht yetar.|Me too. That's enough adventure for one day.
+s5_18|saman|[tired, calm]|Всем спать. Утром — сразу отсюда.|Hammaga uyqu. Ertalab darrov ketamiz.|Everybody get some sleep. First thing in the morning, we're out of here.
+s6_01|sabina|[whispers]|Саман... ты ещё злишься?|Saman... hali ham xafamisan?|Saman... are you still mad?
+s6_02|saman|[whispers, gentle]|Нет. Спи.|Yo'q. Uxla.|No. Go to sleep.
+s6_03|sabina|[whispers, sleepy]|Спокойной ночи, бегемот.|Xayrli tun, begemot.|Goodnight, hippo.
+s6_04|saman|[whispers, confused]|Что это?.. Жасур? Ты, что ли?|Nima bu?.. Jasur? Senmisan?|What's that?.. Jasur? Is that you?
+s6_05|jasur|[sleepy, mumbling]|Э... кто там? Саман, хорош...|E... kim u? Saman, bo'ldi-da...|Huh... who's there? Saman, quit it...
+s6_06|anora|[screaming in terror]|А-а-а! Кто это?! Отпусти! Отпусти!|A-a-a! Kim bu?! Qo'yvor! Qo'yvor!|Aaah! Who is that?! Let go! Let go of me!
+s6_07|jasur|[screaming in pain and panic]|Не трогай её! А-а! Нога! Саман!|Unga tegma! A-a! Oyog'im! Saman!|Don't touch her! Aah! My leg! Saman!
+s6_08|sabina|[gasps, panicked whisper]|Что... что это?! Саман, что проис...|Nima... nima bu?! Saman, nima bo'l...|What... what is that?! Saman, what's happen...
+s6_09|saman|[whispers urgently, soothing]|Тихо, тихо, тихо...|Jim, jim, jim...|Shh, quiet, quiet, quiet...
+s6_10|saman|[whispers, soothing]|Смотри на меня. Дыши. Тихо, тихо, тихо.|Menga qara. Nafas ol. Jim, jim, jim.|Look at me. Breathe. Quiet, quiet, quiet.
+s6_11|saman|[whispers, trembling]|Ни звука. Я здесь. Тихо, тихо...|Ovoz chiqarma. Men shu yerdaman. Jim, jim...|Not a sound. I'm here. Quiet, quiet...
+s6_12|sabina|[whispers, crying]|Они их бьют... Саман, они их...|Ularni urishyapti... Saman, ularni...|They're hurting them... Saman, they're...
+s6_13|anora|[screaming, sobbing, desperate]|Помогите! Кто-нибудь! Помогите!|Yordam beringlar! Kimdir! Yordam!|Help! Somebody! Help us!
+s6_14|sabina|[whispers, shaking]|Уехали? Они уехали?|Ketishdimi? Ular ketishdimi?|Are they gone? Did they leave?
+s6_15|saman|[whispers]|Уехали. Подожди. Ещё минуту не двигайся.|Ketishdi. Shoshma. Yana bir minut qimirlama.|They're gone. Wait. Don't move for another minute.
+s6_16|saman|[whispers, terrified]|Они услышали...|Eshitib qolishdi...|They heard us...
+s7_01|sabina|[crying]|Жасур... Анора... Господи, тут кровь. Саман, тут кровь!|Jasur... Anora... Xudoyim, bu yerda qon. Saman, qon!|Jasur... Anora... Oh God, there's blood. Saman, there's blood!
+s7_02|saman|[tense]|Не смотри. Сабин, не смотри туда.|Qarama. Sabina, u yoqqa qarama.|Don't look. Sabina, don't look at it.
+s7_03|saman|[urgent, quiet]|Слушай меня. Сейчас садимся в машину и уезжаем. Прямо сейчас.|Meni eshit. Hozir mashinaga o'tiramiz va ketamiz. Hoziroq.|Listen to me. We get in the car and we go. Right now.
+s7_04|sabina|[shocked]|Что? А они?|Nima? Ular-chi?|What? What about them?
+s7_05|saman|[urgent]|Доедем до связи, вызовем полицию. Мы вдвоём, у нас ничего нет. Надо спасать тех, кто остался.|Aloqa bor joyga yetib, militsiya chaqiramiz. Ikkovimiz xolos, qo'limizda hech narsa yo'q. Qolganlarni qutqarish kerak.|We drive till there's signal, we call the police. It's just us two, with nothing. We have to save whoever's left.
+s7_06|sabina|[crying, angry]|До связи час! Через час их уже не будет, ты понимаешь?|Aloqagacha bir soat! Bir soatdan keyin ular bo'lmaydi, tushunyapsanmi?|That's an hour away! In an hour they'll be gone, don't you get it?
+s7_07|saman|[desperate, hushed]|Их трое, Сабина! Ты видела эти тени? Что мы им сделаем?|Ular uchta, Sabina! U soyalarni ko'rdingmi? Biz ularga nima qila olamiz?|There's three of them, Sabina! Did you see those shadows? What are we going to do to them?
+s7_08|sabina|[tearful, determined]|Анора ко мне ночью через весь город приехала, когда мне плохо было. Ничего не спросила. Я её тут не брошу.|Menga yomon bo'lganida Anora kechasi butun shaharni kesib kelgan. Hech narsa so'ramagan. Men uni tashlab ketmayman.|Anora drove across the whole city at night when I was falling apart. Didn't ask a thing. I'm not leaving her here.
+s7_09|saman|[pained]|Я не про бросить...|Tashlab ketaylik deganim yo'q...|I'm not saying leave her...
+s7_10|sabina|[firm, tearful]|Тогда идём со мной. Или я пойду одна.|Unda men bilan yur. Yo yolg'iz o'zim boraman.|Then come with me. Or I go alone.
+s7_11|saman|[sighs heavily]|Следы от машины. Они уехали туда. Если живут рядом — по колее и выйдем.|Mashina izi. O'sha yoqqa ketishgan. Yaqinda yashashsa, izdan topamiz.|Tire tracks. They went that way. If they live close, the tracks will lead us there.
+s7_12|sabina|[quiet, grateful]|Спасибо.|Rahmat.|Thank you.
+s7_13|saman|[firm, whispers]|Только посмотреть. Находим место, запоминаем — и за помощью. Договорились?|Faqat qarab kelamiz. Joyini topamiz, eslab qolamiz va yordamga. Kelishdikmi?|Just to look. We find the place, we remember it, we go for help. Deal?
+s7_14|sabina|[whispers]|Договорились.|Kelishdik.|Deal.
+s7_15|saman|[whispers]|Свети вниз. И ступай, куда я.|Pastga yorit. Men bosgan joyni bos.|Keep the light low. Step where I step.
+s7_16|sabina|[whispers, scared]|Что это было?|Nima edi bu?|What was that?
+s7_17|saman|[whispers, unsure]|Птица. Наверное.|Qush. Shekilli.|A bird. Probably.
+s7_18|sabina|[whispers]|Птицы так не кричат.|Qushlar bunaqa qichqirmaydi.|Birds don't scream like that.
+s7_19|saman|[whispers urgently]|Стой. Замри. Не дыши.|To'xta. Qotib tur. Nafas olma.|Stop. Freeze. Don't breathe.
+s7_20|saman|[whispers]|...Всё. Ушло. Пошли.|...Bo'ldi. Ketdi. Yuraver.|...Okay. It's gone. Come on.
+s7_21|sabina|[whispers, crying softly]|Она мне утром косичку заплела... Сказала, в лесу так удобнее.|Ertalab sochimni o'rib qo'ygandi... O'rmonda qulay bo'ladi degandi.|She braided my hair this morning... Said it'd be easier in the woods.
+s7_22|saman|[whispers, gentle]|Мы их найдём. Слышишь? Держись за меня.|Ularni topamiz. Eshityapsanmi? Meni ushlab ol.|We'll find them. You hear me? Hold on to me.
+s7_23|sabina|[sobbing quietly]|Зачем я так пошутила... Последнее, что я ей сделала, — напугала.|Nega bunaqa hazil qildim... Oxirgi qilgan ishim — uni qo'rqitish bo'ldi.|Why did I pull that prank... The last thing I ever did was scare her.
+s7_24|saman|[whispers, firm]|Не последнее. Не говори так.|Oxirgisi emas. Unaqa dema.|Not the last. Don't say that.
+s7_25|sabina|[whispers, alarmed]|Свет. Саман, там свет.|Chiroq. Saman, u yerda chiroq bor.|A light. Saman, there's a light.
+s8_01|saman|[whispers]|Дом. И машины их.|Uy. Mashinalari ham shu yerda.|A house. And their cars.
+s8_02|sabina|[whispers, hopeful]|Они там? Жасур с Анорой там?|Ular o'sha yerdami? Jasur bilan Anora-chi?|Are they in there? Jasur and Anora?
+s8_03|saman|[whispers]|Тихо. Подойдём ближе — по краю, за деревьями.|Jim. Yaqinroq boramiz, chetidan, daraxtlar orqasidan.|Quiet. We get closer. Along the edge, behind the trees.
+s8_04|saman|[whispers urgently]|Прячься! Быстро, и не двигайся!|Yashirin! Tez, va qimirlama!|Hide! Quick, and don't move!
+s8_05|sabina|[barely audible whisper, terrified]|Не шевелись... не шевелись...|Qimirlama... qimirlama...|Don't move... don't move...
+s8_06|saman|[whispers]|Уезжают. Все трое.|Ketishyapti. Uchalasi ham.|They're leaving. All three.
+s8_07|sabina|[whispers, urgent]|Значит, внутри никого. Идём, пока их нет.|Demak, ichkarida hech kim yo'q. Yur, ular yo'g'ida.|Then the house is empty. Come on, before they're back.
+s8_08|saman|[whispers]|Быстро зашли, быстро вышли.|Tez kiramiz, tez chiqamiz.|Quick in, quick out.
+s8_09|saman|[whispers, terrified]|Он нас видит...|U bizni ko'ryapti...|He sees us...
+s9_01|sabina|[whispers, disgusted]|Фу... Чем тут пахнет?|Uf... Nima hidi bu?|Ugh... what is that smell?
+s9_02|saman|[whispers]|Рот прикрой. Не дыши глубоко.|Og'zingni yop. Chuqur nafas olma.|Cover your mouth. Don't breathe deep.
+s9_03|sabina|[whispers, trembling]|Жасур? Анора?..|Jasur? Anora?..|Jasur? Anora?..
+s9_04|saman|[whispers, horrified]|Это всё... это кровь. И старая, и свежая.|Bularning hammasi... qon. Eskisi ham, yangisi ham.|All of this... it's blood. Old and fresh.
+s9_05|sabina|[whispers, scared]|Чужие вещи. Чемоданы, обувь... Саман, сколько тут было людей?|Begona narsalar. Chamadonlar, poyabzallar... Saman, bu yerda qancha odam bo'lgan?|Other people's things. Suitcases, shoes... Saman, how many people were here?
+s9_06|saman|[whispers]|Навигаторы. Телефоны. Штук двадцать.|Navigatorlar. Telefonlar. Yigirmatacha.|GPS units. Phones. Must be twenty of them.
+s9_07|nav||Поверните налево.|Chapga buriling.|Turn left.
+s9_08|sabina|[gasps, panicked whisper]|Выключи! Выключи его!|O'chir! O'chir uni!|Turn it off! Turn it off!
+s9_09|saman|[whispers, realizing]|Вот почему маршрут сменился. Это они. Они всех сюда... заворачивают.|Marshrut shuning uchun o'zgargan ekan. Bu o'shalar. Hammani shu yoqqa... burishadi.|That's why our route changed. It was them. They turn everyone... this way.
+s9_10|sabina|[whispers, hollow]|Значит, мы сами к ним приехали. Как и все.|Demak, o'zimiz kelganmiz. Hamma qatori.|So we drove right to them. Like everyone else.
+s9_11|saman|[whispers, tense]|Не смотри на стол. Иди за мной.|Stolga qarama. Orqamdan yur.|Don't look at the table. Stay behind me.
+s9_12|sabina|[whispers, sad]|Семья на фото. Это они?.. Они же людьми были.|Suratda oila. Bu o'shalarmi?.. Odam bo'lishgan-ku.|A family photo. Is that them?.. They used to be people.
+s9_13|saman|[whispers]|Последняя комната. Стой за мной.|Oxirgi xona. Orqamda tur.|Last room. Stay behind me.
+s9_14|saman|[horrified, voice breaking]|Нет... нет, нет, нет...|Yo'q... yo'q, yo'q, yo'q...|No... no, no, no...
+s9_15|sabina|[screaming in horror, sobbing]|Что там? Саман, что... Нет! Анора!|Nima bor? Saman, nima... Yo'q! Anora!|What is it? Saman, what... No! Anora!
+s9_16|saman|[urgent, voice breaking]|Не смотри! Сабина, ко мне! На меня смотри!|Qarama! Sabina, menga kel! Menga qara!|Don't look! Sabina, come here! Look at me!
+s9_17|sabina|[hyperventilating, sobbing]|Это они... это их... Я не могу... я не могу дышать...|Bu ular... bu ularning... Qila olmayman... nafas ololmayapman...|It's them... that's their... I can't... I can't breathe...
+s9_18|saman|[soft, trembling]|Дыши. Со мной. Вдох... выдох.|Nafas ol. Men bilan. Nafas ol... chiqar.|Breathe. With me. In... and out.
+s9_19|saman|[soft, trembling]|Я здесь. Я с тобой. Тихо, родная.|Men shu yerdaman. Yoningdaman. Jim, jonim.|I'm here. I've got you. Shh, sweetheart.
+s9_20|saman|[soft, trembling]|Смотри на меня. Только на меня.|Menga qara. Faqat menga.|Look at me. Only at me.
+s9_21|sabina|[crying]|Мы опоздали. Мы опоздали, Саман...|Kech qoldik. Kech qoldik, Saman...|We were too late. We were too late, Saman...
+s9_22|saman|[voice breaking, quiet]|Жасур, брат... прости меня.|Jasur, ukam... kechir meni.|Jasur, brother... forgive me.
+s9_23|saman|[gentle, firm]|Послушай. Мы сейчас уйдём отсюда. Навсегда. Обещаю. Никогда сюда не вернёмся.|Eshit. Hozir bu yerdan ketamiz. Butunlay. Va'da beraman. Hech qachon qaytmaymiz.|Listen to me. We're leaving this place. For good. I promise. We are never coming back.
+s9_24|sabina|[tearful, small voice]|Обещаешь?|Va'da berasanmi?|You promise?
+s9_25|saman|[gentle]|Обещаю. До машины — и домой.|Va'da. Mashinagacha — keyin uyga.|I promise. To the car, and then home.
+s9_26|saman|[quiet, tense]|Надо что-нибудь взять. Вдруг они вернутся раньше.|Biror narsa olish kerak. Birdan erta qaytib qolishsa.|We should take something. In case they come back early.
+s9_27|saman|[quiet]|Нож. Лёгкий. Сойдёт.|Pichoq. Yengil. Bo'ladi.|The knife. It's light. It'll do.
+s9_28|saman|[quiet, grim]|Топор. Пусть только подойдут.|Bolta. Qani, yaqinlashib ko'rishsin.|The axe. Let them try to come close.
+s9_29|sabina|[whispers, urgent]|Через заднюю дверь. Быстрее.|Orqa eshikdan. Tezroq.|Out the back door. Hurry.
+s9_30|saman|[whispers, tense]|Заперто. Замок новый, блестит.|Qulflangan. Qulfi yangi, yaltirab turibdi.|It's locked. That padlock is brand new.
+s9_31|sabina|[whispers, scared]|Значит, ключ где-то здесь. Только быстрее, пожалуйста.|Demak, kaliti shu yerda. Faqat tezroq, iltimos.|Then the key's in here somewhere. Just hurry, please.
+s9_32|saman|[whispers]|Есть. Висел у кровати.|Topdim. Karavot yonida osilgan ekan.|Got it. It was hanging by the bed.
+s9_33|sabina|[whispers, terrified]|Ты слышал? На крыльце...|Eshitdingmi? Ayvonda...|Did you hear that? On the porch...
+s9_34|saman|[whispers, holding breath]|Стой. Не дыши... Ушёл. Или это ветер.|To'xta. Nafas olma... Ketdi. Yoki shamoldir.|Wait. Don't breathe... It's gone. Or it was just the wind.
+s10_01|saman|[urgent, breathing hard]|Бежим. Не оглядывайся.|Yugur. Orqangga qarama.|Run. Don't look back.
+s10_02|sabina|[panting, scared]|Я слышу мотор... Саман, они возвращаются!|Motor ovozi... Saman, ular qaytib kelishyapti!|I hear an engine... Saman, they're coming back!
+s10_03|saman|[whispers urgently, panting]|Фонарь выключи. Пригнись. Замри.|Fonarni o'chir. Engash. Qotib tur.|Lights off. Get down. Freeze.
+s10_04|saman|[whispers, panting]|Проехали. Ещё чуть-чуть, вон поляна.|O'tib ketishdi. Ozgina qoldi, ana maydoncha.|They passed. Almost there, that's the clearing.
+s10_05|sabina|[panting, relieved]|Машина! Наша машина!|Mashina! Bizning mashina!|The car! Our car!
+s10_06|saman|[urgent]|Садись, садись! Ремень!|O'tir, o'tir! Kamarni taq!|Get in, get in! Seatbelt!
+s10_07|sabina|[panicked]|Заводи! Саман, заводи!|Yurgiz! Saman, yurgiz!|Start it! Saman, start the car!
+s10_08|saman|[desperate, then relieved]|Давай, родная, давай... Есть!|Qani, jonim, qani... Bo'ldi!|Come on, baby, come on... Yes!
+s10_09|sabina|[crying and laughing]|Мы едем. Мы едем, Саман.|Ketyapmiz. Ketyapmiz, Saman.|We're moving. We're moving, Saman.
+s10_10|saman|[exhausted, relieved]|Всё. Всё, позади. Сейчас до трассы, потом связь, потом...|Bo'ldi. Tamom, orqada qoldi. Hozir trassagacha, keyin aloqa, keyin...|It's over. It's behind us. We hit the highway, then we get signal, then...
+s10_11|sabina|[exhausted, soft]|Давай просто домой.|Shunchaki uyga ketaylik.|Let's just go home.
+s10_12|saman|[soft, tender]|Домой. На балкон. К фикусу.|Uyga. Balkonga. Fikusning yoniga.|Home. To the balcony. To the ficus.
+s10_13|sabina|[weak tearful laugh]|К фикусу...|Fikusga...|To the ficus...
+s10_14|sabina|[whispers, uneasy]|Саман... Это ты так дышишь?|Saman... Bunaqa nafas olayotgan senmisan?|Saman... is that you breathing like that?
+s10_15|saman|[whispers, frozen]|Нет.|Yo'q.|No.
+s10_16|sabina|[screaming in pure terror]|А-а-а! Саман!|A-a-a! Saman!|Aaah! Saman!
+s10_17|saman|[screaming, panicked]|Сабина! Держись! Нет!|Sabina! Ushlan! Yo'q!|Sabina! Hold on! No!
+s10_18|saman|[screaming in anguish]|Сабина!|Sabina!|Sabina!

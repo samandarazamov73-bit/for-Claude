@@ -1,0 +1,612 @@
+{
+ "title": {
+  "ru": "ПОВЕРНИТЕ НАЛЕВО",
+  "uz": "CHAPGA BURILING",
+  "en": "TURN LEFT"
+ },
+ "tagline": {
+  "ru": "Маршрут перестроен",
+  "uz": "Yoʻnalish oʻzgartirildi",
+  "en": "Route recalculated"
+ },
+ "name_saman": {
+  "ru": "Саман",
+  "uz": "Saman",
+  "en": "Saman"
+ },
+ "name_sabina": {
+  "ru": "Сабина",
+  "uz": "Sabina",
+  "en": "Sabina"
+ },
+ "name_jasur": {
+  "ru": "Жасур",
+  "uz": "Jasur",
+  "en": "Jasur"
+ },
+ "name_anora": {
+  "ru": "Анора",
+  "uz": "Anora",
+  "en": "Anora"
+ },
+ "name_nav": {
+  "ru": "Навигатор",
+  "uz": "Navigator",
+  "en": "Navigator"
+ },
+ "new_game": {
+  "ru": "Новая игра",
+  "uz": "Yangi oʻyin",
+  "en": "New game"
+ },
+ "continue": {
+  "ru": "Продолжить",
+  "uz": "Davom etish",
+  "en": "Continue"
+ },
+ "chapters": {
+  "ru": "Сцены",
+  "uz": "Sahnalar",
+  "en": "Scenes"
+ },
+ "settings": {
+  "ru": "Настройки",
+  "uz": "Sozlamalar",
+  "en": "Settings"
+ },
+ "quit": {
+  "ru": "Выход",
+  "uz": "Chiqish",
+  "en": "Quit"
+ },
+ "back": {
+  "ru": "Назад",
+  "uz": "Orqaga",
+  "en": "Back"
+ },
+ "resume": {
+  "ru": "Вернуться в игру",
+  "uz": "Oʻyinga qaytish",
+  "en": "Resume"
+ },
+ "restart_scene": {
+  "ru": "Начать сцену заново",
+  "uz": "Sahnani qayta boshlash",
+  "en": "Restart scene"
+ },
+ "to_menu": {
+  "ru": "В главное меню",
+  "uz": "Bosh menyuga",
+  "en": "Main menu"
+ },
+ "paused": {
+  "ru": "Пауза",
+  "uz": "Pauza",
+  "en": "Paused"
+ },
+ "language": {
+  "ru": "Язык",
+  "uz": "Til",
+  "en": "Language"
+ },
+ "quality": {
+  "ru": "Графика",
+  "uz": "Grafika",
+  "en": "Graphics"
+ },
+ "q0": {
+  "ru": "Низкая",
+  "uz": "Past",
+  "en": "Low"
+ },
+ "q1": {
+  "ru": "Средняя",
+  "uz": "Oʻrta",
+  "en": "Medium"
+ },
+ "q2": {
+  "ru": "Высокая",
+  "uz": "Yuqori",
+  "en": "High"
+ },
+ "volume": {
+  "ru": "Общая громкость",
+  "uz": "Umumiy ovoz",
+  "en": "Master volume"
+ },
+ "voice_volume": {
+  "ru": "Голоса",
+  "uz": "Ovozlar",
+  "en": "Voices"
+ },
+ "music_volume": {
+  "ru": "Музыка",
+  "uz": "Musiqa",
+  "en": "Music"
+ },
+ "sensitivity": {
+  "ru": "Чувствительность мыши",
+  "uz": "Sichqoncha sezgirligi",
+  "en": "Mouse sensitivity"
+ },
+ "invert_y": {
+  "ru": "Инверсия по вертикали",
+  "uz": "Vertikal inversiya",
+  "en": "Invert Y axis"
+ },
+ "fullscreen": {
+  "ru": "Полный экран",
+  "uz": "Toʻliq ekran",
+  "en": "Fullscreen"
+ },
+ "subtitle_scale": {
+  "ru": "Размер субтитров",
+  "uz": "Subtitr oʻlchami",
+  "en": "Subtitle size"
+ },
+ "adaptive": {
+  "ru": "Держать 60 кадров",
+  "uz": "60 kadrni ushlab turish",
+  "en": "Hold 60 FPS"
+ },
+ "head_bob": {
+  "ru": "Покачивание камеры",
+  "uz": "Kamera tebranishi",
+  "en": "Head bob"
+ },
+ "system_voice": {
+  "ru": "Системный голос, если нет записи",
+  "uz": "Yozuv boʻlmasa, tizim ovozi",
+  "en": "System voice when no recording"
+ },
+ "on": {
+  "ru": "Вкл",
+  "uz": "Yoniq",
+  "en": "On"
+ },
+ "off": {
+  "ru": "Выкл",
+  "uz": "Oʻchiq",
+  "en": "Off"
+ },
+ "loading": {
+  "ru": "Строим маршрут…",
+  "uz": "Yoʻnalish tuzilmoqda…",
+  "en": "Calculating route…"
+ },
+ "warning": {
+  "ru": "В игре есть кровь, насилие и резкие звуки. Лучше играть в наушниках.",
+  "uz": "Oʻyinda qon, zoʻravonlik va keskin tovushlar bor. Quloqchin bilan oʻynagan maʼqul.",
+  "en": "Contains blood, violence and sudden loud sounds. Headphones recommended."
+ },
+ "sc1": {
+  "ru": "Маршрут перестроен",
+  "uz": "Yoʻnalish oʻzgardi",
+  "en": "Route recalculated"
+ },
+ "sc2": {
+  "ru": "Костёр",
+  "uz": "Gulxan",
+  "en": "Campfire"
+ },
+ "sc3": {
+  "ru": "Грустный бегемот",
+  "uz": "Gʻamgin begemot",
+  "en": "The sad hippo"
+ },
+ "sc4": {
+  "ru": "Старое дерево",
+  "uz": "Qari daraxt",
+  "en": "The old tree"
+ },
+ "sc5": {
+  "ru": "Шутка",
+  "uz": "Hazil",
+  "en": "The prank"
+ },
+ "sc6": {
+  "ru": "Тени на ткани",
+  "uz": "Matodagi soyalar",
+  "en": "Shadows on the fabric"
+ },
+ "sc7": {
+  "ru": "По колее",
+  "uz": "Gʻildirak izidan",
+  "en": "Along the tracks"
+ },
+ "sc8": {
+  "ru": "Дом",
+  "uz": "Uy",
+  "en": "The house"
+ },
+ "sc9": {
+  "ru": "Последняя комната",
+  "uz": "Oxirgi xona",
+  "en": "The last room"
+ },
+ "sc10": {
+  "ru": "Домой",
+  "uz": "Uyga",
+  "en": "Home"
+ },
+ "o_drive": {
+  "ru": "Веди машину по дороге",
+  "uz": "Mashinani yoʻldan boshqar",
+  "en": "Keep the car on the road"
+ },
+ "o_left": {
+  "ru": "Включи левый поворотник",
+  "uz": "Chap burilish chirogʻini yoq",
+  "en": "Switch on the left turn signal"
+ },
+ "o_wood": {
+  "ru": "Собери ветки для костра",
+  "uz": "Gulxanga shox-shabba yigʻ",
+  "en": "Gather branches for the fire"
+ },
+ "o_fire": {
+  "ru": "Отнеси ветки к костру",
+  "uz": "Shoxlarni gulxanga olib bor",
+  "en": "Take the branches to the fire"
+ },
+ "o_sit": {
+  "ru": "Посиди у костра с друзьями",
+  "uz": "Doʻstlaring bilan gulxan yonida oʻtir",
+  "en": "Sit by the fire with your friends"
+ },
+ "o_steps": {
+  "ru": "Проверь, кто ходит за деревьями",
+  "uz": "Daraxtlar ortida kim yurganini tekshir",
+  "en": "Check who is walking behind the trees"
+ },
+ "o_back": {
+  "ru": "Вернись к костру",
+  "uz": "Gulxanga qayt",
+  "en": "Go back to the fire"
+ },
+ "o_tent": {
+  "ru": "Поставь палатку вместе с Сабиной",
+  "uz": "Sabina bilan chodir tik",
+  "en": "Pitch the tent with Sabina"
+ },
+ "o_talk": {
+  "ru": "Посиди с Сабиной",
+  "uz": "Sabina bilan oʻtir",
+  "en": "Sit with Sabina"
+ },
+ "o_find": {
+  "ru": "Найди Жасура и Анору",
+  "uz": "Jasur va Anorani top",
+  "en": "Find Jasur and Anora"
+ },
+ "o_scream": {
+  "ru": "Беги на голос Аноры",
+  "uz": "Anoraning ovozi tomon yugur",
+  "en": "Run toward Anora's voice"
+ },
+ "o_free": {
+  "ru": "Освободи ногу Жасура",
+  "uz": "Jasurning oyogʻini chiqar",
+  "en": "Free Jasur's leg"
+ },
+ "o_camp": {
+  "ru": "Вернитесь в лагерь",
+  "uz": "Lagerga qaytinglar",
+  "en": "Return to camp"
+ },
+ "o_sabina": {
+  "ru": "Найди Сабину",
+  "uz": "Sabinani top",
+  "en": "Find Sabina"
+ },
+ "o_sleep": {
+  "ru": "Ложись спать",
+  "uz": "Uxlashga yot",
+  "en": "Go to sleep"
+ },
+ "o_calm": {
+  "ru": "Успокой Сабину",
+  "uz": "Sabinani tinchlantir",
+  "en": "Calm Sabina down"
+ },
+ "o_look": {
+  "ru": "Осмотри палатку друзей",
+  "uz": "Doʻstlaring chodirini koʻr",
+  "en": "Look at your friends' tent"
+ },
+ "o_track": {
+  "ru": "Иди по следам машины",
+  "uz": "Mashina izidan yur",
+  "en": "Follow the tire tracks"
+ },
+ "o_freeze": {
+  "ru": "Замри",
+  "uz": "Qimirlama",
+  "en": "Freeze"
+ },
+ "o_house": {
+  "ru": "Подойди к дому",
+  "uz": "Uyga yaqinlash",
+  "en": "Approach the house"
+ },
+ "o_hide": {
+  "ru": "Прячься за дерево или за угол дома",
+  "uz": "Daraxt yoki uy burchagi ortiga yashirin",
+  "en": "Hide behind a tree or the corner of the house"
+ },
+ "o_still": {
+  "ru": "Не двигайся",
+  "uz": "Qimirlama",
+  "en": "Don't move"
+ },
+ "o_enter": {
+  "ru": "Войди в дом",
+  "uz": "Uyga kir",
+  "en": "Enter the house"
+ },
+ "o_search": {
+  "ru": "Ищи друзей в доме",
+  "uz": "Uydan doʻstlaringni izla",
+  "en": "Search the house for your friends"
+ },
+ "o_weapon": {
+  "ru": "Возьми нож или топор",
+  "uz": "Pichoq yoki bolta ol",
+  "en": "Take the knife or the axe"
+ },
+ "o_backdoor": {
+  "ru": "Выходите через заднюю дверь",
+  "uz": "Orqa eshikdan chiqinglar",
+  "en": "Leave through the back door"
+ },
+ "o_run": {
+  "ru": "Бегите к машине",
+  "uz": "Mashinaga yuguringlar",
+  "en": "Run to the car"
+ },
+ "o_lights": {
+  "ru": "Выключи фонарь и пригнись",
+  "uz": "Fonarni oʻchir va egil",
+  "en": "Flashlight off, crouch down"
+ },
+ "o_car": {
+  "ru": "Садись за руль",
+  "uz": "Rulga oʻtir",
+  "en": "Get behind the wheel"
+ },
+ "o_start": {
+  "ru": "Заведи машину",
+  "uz": "Mashinani oʻt oldir",
+  "en": "Start the car"
+ },
+ "o_away": {
+  "ru": "Уезжайте",
+  "uz": "Ketinglar",
+  "en": "Drive away"
+ },
+ "o_brake": {
+  "ru": "Удержи машину и тормози",
+  "uz": "Mashinani ushla va tormoz bos",
+  "en": "Hold the car and brake"
+ },
+ "p_wood": {
+  "ru": "Подобрать ветку",
+  "uz": "Shoxni olish",
+  "en": "Pick up branch"
+ },
+ "p_drop": {
+  "ru": "Бросить ветки в костёр",
+  "uz": "Shoxlarni gulxanga tashlash",
+  "en": "Drop branches by the fire"
+ },
+ "p_sit": {
+  "ru": "Сесть",
+  "uz": "Oʻtirish",
+  "en": "Sit down"
+ },
+ "p_tent1": {
+  "ru": "Расстелить дно",
+  "uz": "Chodir tagini yozish",
+  "en": "Lay out the floor"
+ },
+ "p_tent2": {
+  "ru": "Вставить дуги",
+  "uz": "Yoylarni oʻrnatish",
+  "en": "Fit the poles"
+ },
+ "p_tent3": {
+  "ru": "Натянуть полог",
+  "uz": "Matosini tortish",
+  "en": "Stretch the fly"
+ },
+ "p_tent4": {
+  "ru": "Забить колышки",
+  "uz": "Qoziqlarni qoqish",
+  "en": "Hammer the pegs"
+ },
+ "p_lift": {
+  "ru": "Приподнять ствол",
+  "uz": "Daraxtni koʻtarish",
+  "en": "Lift the trunk"
+ },
+ "p_check": {
+  "ru": "Осмотреть",
+  "uz": "Koʻrib chiqish",
+  "en": "Examine"
+ },
+ "p_call": {
+  "ru": "Позвать",
+  "uz": "Chaqirish",
+  "en": "Call out"
+ },
+ "p_sleep": {
+  "ru": "Лечь спать",
+  "uz": "Uxlashga yotish",
+  "en": "Go to sleep"
+ },
+ "p_open": {
+  "ru": "Открыть",
+  "uz": "Ochish",
+  "en": "Open"
+ },
+ "p_knife": {
+  "ru": "Взять нож",
+  "uz": "Pichoqni olish",
+  "en": "Take the knife"
+ },
+ "p_axe": {
+  "ru": "Взять топор",
+  "uz": "Boltani olish",
+  "en": "Take the axe"
+ },
+ "p_car": {
+  "ru": "Сесть в машину",
+  "uz": "Mashinaga oʻtirish",
+  "en": "Get in the car"
+ },
+ "p_key": {
+  "ru": "Повернуть ключ",
+  "uz": "Kalitni burash",
+  "en": "Turn the key"
+ },
+ "p_phone": {
+  "ru": "Выключить навигатор",
+  "uz": "Navigatorni oʻchirish",
+  "en": "Turn the navigator off"
+ },
+ "h_move": {
+  "ru": "[W A S D] идти   [Мышь] смотреть",
+  "uz": "[W A S D] yurish   [Sichqoncha] qarash",
+  "en": "[W A S D] move   [Mouse] look"
+ },
+ "h_drive": {
+  "ru": "[A] [D] руль   [W] [S] газ и тормоз   [Мышь] смотреть",
+  "uz": "[A] [D] rul   [W] [S] gaz va tormoz   [Sichqoncha] qarash",
+  "en": "[A] [D] steer   [W] [S] gas and brake   [Mouse] look"
+ },
+ "h_light": {
+  "ru": "[F] фонарь",
+  "uz": "[F] fonar",
+  "en": "[F] flashlight"
+ },
+ "h_run": {
+  "ru": "[Shift] бежать",
+  "uz": "[Shift] yugurish",
+  "en": "[Shift] run"
+ },
+ "h_crouch": {
+  "ru": "[Ctrl] пригнуться",
+  "uz": "[Ctrl] egilish",
+  "en": "[Ctrl] crouch"
+ },
+ "h_calm": {
+  "ru": "Держи [Пробел] — «тихо, тихо, тихо»",
+  "uz": "[Probel]ni bosib tur — «jim, jim, jim»",
+  "en": "Hold [Space] — “quiet, quiet, quiet”"
+ },
+ "h_breathe": {
+  "ru": "Держи [Пробел] — дышите вместе",
+  "uz": "[Probel]ni bosib tur — birga nafas oling",
+  "en": "Hold [Space] — breathe together"
+ },
+ "h_brake": {
+  "ru": "Держи [S] и крути руль [A] [D]",
+  "uz": "[S]ni ushla, rulni bur [A] [D]",
+  "en": "Hold [S] and fight the wheel [A] [D]"
+ },
+ "h_blinker": {
+  "ru": "[Z] поворотник",
+  "uz": "[Z] burilish chirogʻi",
+  "en": "[Z] turn signal"
+ },
+ "h_still": {
+  "ru": "Не двигайся и не свети",
+  "uz": "Qimirlama va yoritma",
+  "en": "Stay still, keep the light off"
+ },
+ "h_key": {
+  "ru": "Держи [E]",
+  "uz": "[E]ni bosib tur",
+  "en": "Hold [E]"
+ },
+ "h_far": {
+  "ru": "Туда не надо",
+  "uz": "U yoqqa kerak emas",
+  "en": "Not that way"
+ },
+ "h_skip": {
+  "ru": "[Enter] пропустить реплику",
+  "uz": "[Enter] gapni oʻtkazib yuborish",
+  "en": "[Enter] skip a line"
+ },
+ "fail_heard": {
+  "ru": "Они услышали",
+  "uz": "Ular eshitib qoldi",
+  "en": "They heard you"
+ },
+ "fail_seen": {
+  "ru": "Они увидели",
+  "uz": "Ular koʻrib qoldi",
+  "en": "They saw you"
+ },
+ "retry": {
+  "ru": "Ещё раз",
+  "uz": "Yana bir bor",
+  "en": "Try again"
+ },
+ "later": {
+  "ru": "Полтора часа спустя",
+  "uz": "Bir yarim soatdan keyin",
+  "en": "An hour and a half later"
+ },
+ "night": {
+  "ru": "03:12",
+  "uz": "03:12",
+  "en": "03:12"
+ },
+ "sign_place": {
+  "ru": "",
+  "uz": "",
+  "en": ""
+ },
+ "cr_end": {
+  "ru": "Конец",
+  "uz": "Tamom",
+  "en": "The end"
+ },
+ "cr_cast": {
+  "ru": "В ролях",
+  "uz": "Rollarda",
+  "en": "Cast"
+ },
+ "cr_story": {
+  "ru": "История и постановка",
+  "uz": "Hikoya va sahnalashtirish",
+  "en": "Story and staging"
+ },
+ "cr_assets": {
+  "ru": "Модели, текстуры и звуки",
+  "uz": "Modellar, teksturalar va tovushlar",
+  "en": "Models, textures and sounds"
+ },
+ "cr_thanks": {
+  "ru": "Спасибо, что доехали",
+  "uz": "Yetib kelganingiz uchun rahmat",
+  "en": "Thank you for making it this far"
+ },
+ "o_key": {
+  "ru": "Найди ключ от замка",
+  "uz": "Qulf kalitini top",
+  "en": "Find the key to the padlock"
+ },
+ "o_lastdoor": {
+  "ru": "Открой запертую дверь",
+  "uz": "Qulflangan eshikni och",
+  "en": "Open the locked door"
+ },
+ "p_take_key": {
+  "ru": "Взять ключ",
+  "uz": "Kalitni olish",
+  "en": "Take the key"
+ }
+}

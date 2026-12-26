@@ -1,0 +1,144 @@
+# id | speaker | delivery (ElevenLabs v3 tags) | ru | uz | en
+s1_01|sabina|[curious]|Саман, ты уверен, что мы правильно едем? Мы уже минут двадцать ни одной машины не видели.|Saman, to'g'ri ketyapmizmi o'zi? Yigirma minutdan beri bitta ham mashina ko'rmadik.|Saman, are you sure this is the right way? We haven't seen a single car for, like, twenty minutes.
+s1_02|saman|[casual]|Уверен. Двенадцать километров — и на месте. Нормальный кемпинг, с охраной, с туалетом, всё как ты просила.|Ha, aniq. O'n ikki kilometr qoldi. Normalniy kemping, qo'riqchisi bor, hojatxonasi bor, hammasi sen aytgandek.|Positive. Twelve kilometers and we're there. A proper campsite, with security, with toilets, just like you wanted.
+s1_03|anora|[playful]|С туалетом — это я просила. Она про душ спрашивала.|Hojatxonani men so'ragandim. U dushni so'ragan.|The toilets were my request. She was asking about showers.
+s1_04|sabina|[defensive, amused]|Ну а что такого? Я же не люкс попросила.|Xo'sh, nima qipti? Lyuks so'raganim yo'q-ku.|So what? It's not like I asked for a suite.
+s1_05|jasur|[laughs]|Слушайте, мы в лес едем или в санаторий?|Menga qaranglar, o'rmonga ketyapmizmi yo sanatoriygami?|Hang on, are we going to the woods or to a spa?
+s1_06|anora|[teasing]|Жасур, ты в прошлый раз в своём «настоящем» походе через два часа спросил, где тут розетка.|Jasur, o'tgan safar «haqiqiy» poxodda ikki soatdan keyin rozetka qayerda deb so'ragan sen eding.|Jasur, on your last "real" camping trip you asked where the power outlet was. After two hours.
+s1_07|jasur|[defensive]|Так у меня телефон сел! Это вообще другое.|Telefonim o'chib qolgandi-da! Bu boshqa gap.|My phone was dead! That's totally different.
+s1_08|saman|[amused]|А комаров он освежителем из машины травил.|Chivinlarni esa mashinaning atiri bilan quvgan.|And he fought the mosquitoes with a car air freshener.
+s1_09|jasur|[proudly]|И сработало, между прочим! Ни одного комара. И ни одного человека рядом.|Ishladi-ku, aytgancha! Bitta ham chivin qolmadi. Odam ham qolmadi.|And it worked, by the way! Not one mosquito. Not one person near us, either.
+s1_10|sabina|[laughs]|Фу, я помню! У меня спальник потом месяц ёлочкой вонял.|Voy, esimda! Spalnigimdan bir oy archa hidi kelgan.|Ew, I remember! My sleeping bag stank of fake pine for a month.
+s1_11|anora|[laughs]|Саман, сделай погромче... хотя нет, это ужас какой-то. Кто это включил?|Saman, balandroq qil... yo'q, bu nima dahshat? Kim qo'ydi buni?|Saman, turn it up... actually no, that's awful. Who put this on?
+s1_12|saman|[casual]|Это радио. Тут одна станция ловит, и та уже шипит.|Bu radio. Bu yerda bitta stansiya tutadi, uyam shig'illab qoldi.|It's the radio. There's only one station out here, and it's already breaking up.
+s1_13|sabina|[slightly worried]|Сеть пропала. У кого-нибудь есть?|Aloqa yo'qoldi. Kimdadir bormi?|I've lost signal. Has anybody got any?
+s1_14|jasur|[casual]|У меня одна палочка. Нет... всё, умерла.|Menda bitta chiziqcha bor. Yo'q... bo'ldi, o'ldi.|I've got one bar. No... never mind, it's dead.
+s1_15|anora|[sighs]|Отлично. Я маме написать не успела.|Zo'r. Oyimga yozib ulgurmadim.|Great. I didn't even get to text my mom.
+s1_16|saman|[reassuring]|На базе есть вай-фай, напишешь. Расслабьтесь.|Bazada vay-fay bor, yozasan. Bo'shashinglar.|There's Wi-Fi at the camp, you'll text her then. Relax, guys.
+s1_17|sabina|[concerned]|На дорогу смотри, пожалуйста. Тут олени могут выскочить.|Yo'lga qara, iltimos. Kiyik chiqib qolishi mumkin.|Eyes on the road, please. A deer could jump out.
+s1_18|saman|[amused]|Смотрю я, смотрю.|Qarayapman, qarayapman.|I'm looking, I'm looking.
+s1_19|jasur|[excited]|Кстати, про оленей! Мой дядя однажды ночью...|Aytgancha, kiyik desang! Amakim bir kuni kechasi...|Speaking of deer! So one night my uncle...
+s1_20|anora|[groans]|О нет. Только не про дядю.|Voy, yo'q. Faqat amakingni aytma.|Oh no. Not the uncle.
+s1_21|jasur|[laughs]|Ладно, у костра расскажу. Ещё умолять будете.|Mayli, gulxan yonida aytib beraman. Hali yalinasizlar.|Fine, I'll save it for the campfire. You'll be begging for it.
+s1_22|sabina|[yawns]|Спина затекла. Сколько ещё?|Belim uvushib qoldi. Yana qancha?|My back's killing me. How much longer?
+s1_23|saman|[warmly]|Минут десять. Зато завтра проснёшься: озеро, туман, кофе... и я такой красивый.|O'n minutcha. Ertaga uyg'onasan: ko'l, tuman, kofe... va men, chiroyli yigit.|Ten minutes or so. But tomorrow you'll wake up to a lake, mist, coffee... and gorgeous me.
+s1_24|sabina|[playful]|Кофе — это хорошо.|Kofe yaxshi gap.|Coffee sounds good.
+s1_25|jasur|[laughs]|Всё, брат, тебя кофе победил.|Tamom, og'ayni, seni kofe yengdi.|That's it, bro. You just lost to coffee.
+s1_26|nav||Маршрут перестроен. Через пятьсот метров поверните налево.|Marshrut o'zgartirildi. Besh yuz metrdan keyin chapga buriling.|Route recalculated. In five hundred meters, turn left.
+s1_27|saman|[confused]|Чего? Куда налево?|Nima? Qanaqa chapga?|What? Left where?
+s1_28|sabina|[confused]|Там же была прямая дорога. До самого озера.|To'g'ri yo'l edi-ku. Ko'lgacha to'g'ri.|It was a straight road. All the way to the lake.
+s1_29|jasur|[casual]|Может, впереди перекрыто. Он же пробки видит.|Balki oldinda yopiqdir. U probkani ko'radi-ku.|Maybe it's blocked up ahead. It can see traffic, you know.
+s1_30|anora|[sarcastic]|Какие пробки, Жасур? Тут кроме нас никого.|Qanaqa probka, Jasur? Bizdan boshqa hech kim yo'q.|What traffic, Jasur? There's nobody here but us.
+s1_31|saman|[annoyed]|Подождите, верну старый маршрут... Не даёт. Экран завис.|To'xtanglar, eski marshrutni qaytaraman... Bo'lmayapti. Ekran qotib qoldi.|Hold on, let me switch it back... It won't let me. Screen's frozen.
+s1_32|nav||Через двести метров поверните налево.|Ikki yuz metrdan keyin chapga buriling.|In two hundred meters, turn left.
+s1_33|sabina|[uneasy]|Давай просто прямо поедем, а?|To'g'riga ketaveraylik, a?|Let's just keep going straight, okay?
+s1_34|saman|[surprised]|Смотрите, там блоки бетонные. Реально перекрыто.|Qaranglar, beton bloklar turibdi. Rostdan ham yopiq.|Look, there are concrete blocks. It really is closed.
+s1_35|jasur|[smug]|Ну вот. Я же говорил. Техника умнее нас.|Mana. Aytdim-ku. Texnika bizdan aqlli.|See? Told you. The machine's smarter than us.
+s1_36|nav||Поверните налево. Поверните налево.|Chapga buriling. Chapga buriling.|Turn left. Turn left.
+s1_37|anora|[uneasy]|Чего она повторяет? Жутко, вообще-то.|Nega qaytaryapti? Qo'rqinchli-ku.|Why is it repeating itself? That's creepy.
+s1_38|saman|[resigned]|Ладно. Сворачиваем, объедем и вернёмся на трассу. Пять минут.|Mayli. Burilamiz, aylanib o'tib yana trassaga chiqamiz. Besh minut.|All right. We turn, go around, and get back on the main road. Five minutes.
+s1_39|sabina|[nervous laugh]|Вот так все фильмы ужасов и начинаются.|Hamma qo'rqinchli kinolar shunaqa boshlanadi.|You know this is how every horror movie starts.
+s1_40|jasur|[laughs]|Главное — не разделяться!|Asosiysi — ajralib ketmaslik!|Just remember: never split up!
+s2_01|saman|[sighs]|Всё, приехали. Дальше дороги нет.|Bo'ldi, keldik. Bu yog'iga yo'l yo'q.|Well, that's it. No more road.
+s2_02|sabina|[sarcastic]|А навигатор пишет: «Вы прибыли». Очень смешно.|Navigator esa «Yetib keldingiz» deb yozyapti. Juda kulgili.|And the GPS says, "You have arrived." Hilarious.
+s2_03|jasur|[cheerful]|А мне нравится! Поляна, даже костровище есть. Кто-то тут стоял до нас.|Menga yoqdi! Maydoncha, gulxan joyi ham bor. Bizdan oldin kimdir turgan ekan.|I like it! A clearing, even a fire pit. Somebody camped here before us.
+s2_04|anora|[uneasy]|Это вроде должно успокаивать... а почему-то не успокаивает.|Bu tinchlantirishi kerak-ku... nimagadir tinchlantirmayapti.|That's supposed to be comforting... so why isn't it?
+s2_05|saman|[calm]|Назад по этой колее в темноте не полезу, подвеску тут оставим. Ночуем, утром выедем.|Qorong'ida bu yo'ldan orqaga yurmayman, podveska qolib ketadi. Tunaymiz, ertalab chiqamiz.|I'm not driving back down that track in the dark, we'd lose the suspension. We'll sleep here and leave in the morning.
+s2_06|sabina|[playful]|Ладно. Но кофе утром с тебя.|Mayli. Lekin ertalab kofe sendan.|Fine. But you owe me that coffee.
+s2_07|jasur|[cheerful]|Саман, притащи пару веток, а? А я огонь разведу. Профессионально.|Saman, bir-ikkita shox olib kel, a? Men olov yoqaman. Professionalcha.|Saman, grab a few branches, will you? I'll do the fire. Professionally.
+s2_08|anora|[teasing]|Профессионально — это целая бутылка розжига.|Professionalcha degani — bir butilka suyuqlik.|"Professionally" means an entire bottle of lighter fluid.
+s2_09|jasur|[mock offended]|Не раскрывай секреты мастера!|Ustaning sirini ochma!|Don't give away a master's secrets!
+s2_10|jasur|[pleased]|О, вот это дело. Кидай сюда. Садись, грейся.|O, mana bu boshqa gap. Bu yerga tashla. O'tir, isin.|Now we're talking. Toss it here. Sit down, get warm.
+s2_11|anora|[relaxed sigh]|Ну вот. Сразу жить захотелось.|Mana. Yashaging keladi.|There we go. Life is worth living again.
+s2_12|saman|[amused]|Ну давай, Жасур. Что там с дядей?|Qani, Jasur. Amakingga nima bo'lgan?|Okay, Jasur. What happened to your uncle?
+s2_13|anora|[groans]|Зачем ты его спросил...|Nega so'rading uni...|Why would you ask him...
+s2_14|jasur|[storytelling, mysterious]|Так. Дядя Бахтиёр едет ночью через перевал. Темень, дождь. И видит: на обочине бабушка стоит. Вся в белом.|Xullas. Baxtiyor amakim kechasi dovondan o'tyapti. Zim-ziyo, yomg'ir. Qarasa, yo'l chetida bir kampir turibdi. Oppoq kiyingan.|So. Uncle Bakhtiyor's driving over the pass at night. Pitch black, raining. And he sees an old lady by the road. All in white.
+s2_15|sabina|[nervous]|Ой, всё, мне уже не нравится.|Voy, bo'ldi, menga yoqmayapti.|Okay, nope, I already don't like it.
+s2_16|jasur|[quiet, tense]|Он останавливается. Она садится назад. Молчит. Он ей: «Бабушка, вам куда?» Молчит. Он смотрит в зеркало... а там никого.|To'xtaydi. Kampir orqaga o'tiradi. Indamaydi. «Buvi, qayerga?» — deydi. Jim. Oynaga qarasa... hech kim yo'q.|He stops. She gets in the back. Says nothing. "Where to, grandma?" Nothing. He looks in the mirror... and there's nobody there.
+s2_17|sabina|[startled]|Жасур!|Jasur!|Jasur!
+s2_18|jasur|[bursting out laughing]|Он по тормозам, оборачивается... а она с пола семечки собирает!|Tormoz bosib o'girilsa... kampir poldan pista terayotgan ekan!|He slams the brakes, turns around... and she's picking sunflower seeds up off the floor!
+s2_19|anora|[laughs]|Господи, я каждый раз на это ведусь.|Voy Xudo, har safar ishonaman-a.|Oh my God, I fall for it every single time.
+s2_20|saman|[laughs]|И что, довёз?|Xo'sh, olib borib qo'ydimi?|So did he drive her home?
+s2_21|jasur|[cheerful]|Довёз. Она ему ещё и семечек отсыпала. До сих пор дружат.|Olib borgan. Kampir unga pista ham bergan. Haligacha qadrdon.|He did. She even shared the seeds. They're friends to this day.
+s2_22|anora|[calm]|Ладно, теперь я. Только моя — настоящая.|Mayli, endi men. Lekin meniki rost.|All right, my turn. But mine's true.
+s2_23|jasur|[mock offended]|Моя тоже настоящая!|Meniki ham rost!|Mine's true too!
+s2_24|anora|[quiet, serious]|Мы в общаге жили, на третьем. И каждую ночь, ровно в три, кто-то скрёбся в дверь. Тихо так. Ногтем.|Yotoqxonada uchinchi qavatda turardik. Har kecha, roppa-rosa uchda, kimdir eshikni tirnardi. Sekingina. Tirnog'i bilan.|We lived in the dorms, third floor. And every night, at exactly three, something scratched at our door. Softly. With a fingernail.
+s2_25|sabina|[nervous]|Анора, ну не надо...|Anora, qo'ysang-chi...|Anora, please don't...
+s2_26|anora|[whispers]|Неделю терпели. Потом Дильноза открывает дверь — никого. Пустой коридор. Закрывает... и скребётся уже изнутри. Из шкафа.|Bir hafta chidadik. Keyin Dilnoza eshikni ochsa — hech kim. Bo'm-bo'sh koridor. Yopsa... endi ichkaridan tirnayapti. Shkafdan.|We put up with it for a week. Then Dilnoza opens the door, and there's no one. Empty hallway. She shuts it... and now it's scratching from inside. From the closet.
+s2_27|saman|[quiet]|...И?|...Xo'sh?|...And?
+s2_28|anora|[quiet]|И ничего. Мы съехали. Я до сих пор не знаю, что это было.|Hech narsa. Ko'chib ketdik. Nima bo'lganini haligacha bilmayman.|And nothing. We moved out. I still don't know what it was.
+s2_29|jasur|[dismissive]|Мышь это была.|Sichqon bo'lgan u.|It was a mouse.
+s2_30|anora|[dry]|Мышь, которая стучит три раза и ждёт ответа?|Uch marta taqillatib, javob kutadigan sichqonmi?|A mouse that knocks three times and waits for an answer?
+s2_31|sabina|[laughs nervously]|Так, всё! Теперь что-нибудь доброе. Саман, расскажи, как мы познакомились.|Bo'ldi! Endi yaxshi narsa aytinglar. Saman, qanday tanishganimizni aytib ber.|Okay, enough! Something nice now. Saman, tell them how we met.
+s2_32|saman|[embarrassed]|О-о, нет. Там я дурак.|O-o, yo'q. Men u yerda ahmoqman.|Oh no. I'm the idiot in that one.
+s2_33|sabina|[playful]|Вот поэтому и расскажи.|Shuning uchun ayt-da.|That's exactly why you should tell it.
+s2_34|saman|[smiling]|Короче. Две недели ходил в её кофейню, каждый день. Я кофе вообще не пью. Я его в цветок выливал.|Xullas. Ikki hafta uning kofexonasiga borganman, har kuni. Men kofe umuman ichmayman. Gulga quyib yuborardim.|So. Two weeks straight I went to her coffee shop, every day. I don't even drink coffee. I was pouring it into a plant.
+s2_35|sabina|[laughs]|А я думала, почему у нас фикус сдох!|Men esam fikusimiz nega qurib qoldi deb yurgandim!|So that's why our ficus died!
+s2_36|jasur|[laughs]|Убийца фикусов!|Fikus qotili!|Ficus killer!
+s2_37|saman|[warmly]|А потом она сама подошла и говорит: «Может, вам чаю?» И всё. Я пропал.|Keyin o'zi kelib: «Balki choy ichasizmi?» dedi. Bo'ldi. Tamom bo'ldim.|Then one day she walks up and goes, "Maybe you'd prefer tea?" And that was it. I was done for.
+s2_38|sabina|[softly]|Дурачок ты мой.|Jinnivoyim mening.|You're my idiot.
+s2_39|anora|[teasing]|Вот, учись, Жасур. А ты мне на первом свидании что подарил?|Mana, o'rgan, Jasur. Sen birinchi uchrashuvda menga nima sovg'a qilgansan?|See, Jasur? Take notes. And what did you give me on our first date?
+s2_40|jasur|[proudly]|Домкрат. Хороший, между прочим. Гидравлический.|Domkrat. Yaxshisi, aytgancha. Gidravlik.|A car jack. A good one, by the way. Hydraulic.
+s2_41|sabina|[laughs loudly]|Домкрат?!|Domkrat?!|A car jack?!
+s2_42|jasur|[defensive, laughing]|У неё колесо спустило! Это романтика, вы просто не понимаете.|Balloni tushib qolgandi! Bu romantika, sizlar tushunmaysizlar.|She had a flat tire! That's romance, you people just don't get it.
+s2_43|sabina|[whispers]|Тихо. Вы слышали?|Jim. Eshitdingizlarmi?|Shh. Did you hear that?
+s2_44|jasur|[casual]|Что? Это костёр трещит.|Nimani? Olov chirsillayapti.|What? That's just the fire crackling.
+s2_45|anora|[whispers]|Нет. Там. За деревьями.|Yo'q. Ana u yerda. Daraxtlar orqasida.|No. Over there. Behind the trees.
+s2_46|saman|[whispers]|Это шаги.|Bu qadam tovushi.|Those are footsteps.
+s2_47|jasur|[uncertain]|Зверь какой-нибудь. Кабан. Или лиса.|Biror hayvondir. To'ng'iz. Yo tulki.|It's some animal. A boar. Or a fox.
+s2_48|anora|[whispers]|На двух ногах?|Ikki oyoqda-ya?|On two legs?
+s2_49|saman|[firm, quiet]|Так. Берём фонари, идём и проверяем. Все вместе, никто не отстаёт.|Xo'p. Fonarlarni olamiz, borib tekshiramiz. Hammamiz birga, hech kim ortda qolmaydi.|Okay. Grab the flashlights, let's go check. All together, nobody falls behind.
+s2_50|sabina|[nervous]|А можно я просто в машине закроюсь?|Men mashinada o'tirib tursam maylimi?|Can I just lock myself in the car?
+s2_51|saman|[amused]|Одна?|Yolg'izmi?|Alone?
+s2_52|sabina|[sighs]|...Всё, иду с вами.|...Bo'ldi, sizlar bilan boraman.|...Okay, I'm coming with you.
+s2_53|jasur|[shouts playfully]|Эй! Есть кто? Мы мирные, у нас сосиски!|Hey! Kim bor? Biz tinch odamlarmiz, sosiskamiz bor!|Hey! Anybody there? We come in peace, we've got sausages!
+s2_54|anora|[whispers angrily]|Ты дурак? Не зови его сюда!|Jinnimisan? Chaqirma uni!|Are you stupid? Don't call it over here!
+s2_55|saman|[quiet]|Вот тут ветки сломаны. Свежие.|Mana bu yerda shoxlar singan. Yangi.|These branches are broken. It's fresh.
+s2_56|sabina|[whispers]|И никого.|Hech kim yo'q.|And nobody's here.
+s2_57|jasur|[relieved]|Ушёл. Я ж говорю — кабан. Услышал про сосиски и обиделся.|Ketibdi. Aytdim-ku, to'ng'iz. Sosiskani eshitib xafa bo'lgan.|It's gone. Told you, a boar. Heard about the sausages and got offended.
+s2_58|anora|[uneasy]|Пойдёмте обратно. Мне тут холодно... и вообще.|Qaytaylik. Sovuq qotdim... va umuman.|Let's go back. I'm cold... and just, let's go.
+s2_59|saman|[calm]|Пошли. Костёр без нас скучает.|Ketdik. Gulxan bizni sog'indi.|Come on. The fire's missing us.
+s3_01|jasur|[awkward, smiling]|Слушайте, мы это... отойдём ненадолго. Вдвоём.|Menga qaranglar, biz... biroz aylanib kelamiz. Ikkovimiz.|So, listen, we're gonna... step away for a bit. The two of us.
+s3_02|anora|[innocently]|Звёзды посмотреть.|Yulduzlarni ko'rgani.|To look at the stars.
+s3_03|sabina|[teasing]|Звёзды, ага. Тут ёлки, неба не видно.|Yulduzlarmish. Hammayoq archa, osmon ko'rinmaydi-ku.|The stars, sure. It's all trees, you can't even see the sky.
+s3_04|jasur|[laughs]|Вот и поищем, где видно.|Ko'rinadigan joyini topamiz-da.|So we'll go find a spot where you can.
+s3_05|saman|[chuckles, smiling]|Развлекайтесь, дети. Только далеко не уходите.|Maza qilinglar, bolalar. Faqat uzoqqa ketmanglar.|Have fun, kids. Just don't go too far.
+s3_06|anora|[cheerful]|Мы недалеко. Полчасика.|Uzoqqa emas. Yarim soat.|We won't. Half an hour.
+s3_07|jasur|[smug]|Наша палатка, кстати, уже стоит. Сама раскладывается. А вы мучайтесь.|Aytgancha, bizning palatka tayyor. O'zi ochiladi. Sizlar esa qiynalaveringlar.|Our tent's already up, by the way. Pops open by itself. You two enjoy the struggle.
+s3_08|sabina|[amused]|У него палатка сама раскладывается. А у нас?|Uning palatkasi o'zi ochilarkan. Bizniki-chi?|His tent sets itself up. What about ours?
+s3_09|saman|[playful]|А у нас — характер. Неси колышки.|Bizniki xarakterli. Qoziqlarni olib kel.|Ours has character. Bring the pegs.
+s3_10|sabina|[confused]|Тут в инструкции: «вставьте А в Б». А где тут А?|Bu yerda yozilibdi: «A ni B ga kiriting». A qani o'zi?|The instructions say, "insert A into B." Which one's A?
+s3_11|saman|[confident]|Инструкция для слабаков. Вот это... это дно. Наверное.|Instruksiya kuchsizlar uchun. Mana bu... tagi. Shekilli.|Instructions are for the weak. This here... is the floor. Probably.
+s3_12|sabina|[deadpan]|Это вход, Саман.|Bu eshigi, Saman.|That's the door, Saman.
+s3_13|saman|[unfazed]|Дно с входом. Удобно же.|Eshikli tag. Qulay-ku.|A floor with a door. Very practical.
+s3_14|sabina|[straining, laughing]|Держу, держу! Только быстрее, она меня сейчас унесёт.|Ushlab turibman! Tezroq bo'l, hozir meni uchirib ketadi.|I'm holding it, I'm holding it! Hurry up, it's about to carry me off.
+s3_15|saman|[amused]|Куда унесёт, тут ветра нет.|Qayerga uchiradi, shamol yo'q-ku.|Carry you where? There's no wind.
+s3_16|sabina|[laughs]|Меня и без ветра унесёт, я с утра только круассан съела.|Meni shamolsiz ham uchiradi, ertalabdan beri bitta kruassan yedim.|I don't need wind, all I've had today is a croissant.
+s3_17|saman|[focused]|Дай камень какой-нибудь, колышки забить.|Biror tosh ber, qoziqlarni qoqay.|Hand me a rock or something, for the pegs.
+s3_18|sabina|[careful]|Вот. Только по пальцу не...|Mana. Faqat barmog'ingni...|Here. Just don't hit your...
+s3_19|saman|[pained]|Ай! Чёрт.|Voy! Jin ursin.|Ow! Damn it.
+s3_20|sabina|[laughs]|Я же не договорила!|Gapimni tugatmagandim-ku!|I hadn't finished!
+s3_21|saman|[proud]|Ну? Красота. Почти не кривая.|Qalay? Zo'r. Deyarli qiyshiq emas.|Well? Beautiful. Barely even crooked.
+s3_22|sabina|[amused]|Она похожа на грустного бегемота.|Xafa begemotga o'xshaydi.|It looks like a sad hippo.
+s3_23|saman|[warmly]|Зато наш бегемот.|Lekin o'zimizning begemot.|But it's our hippo.
+s3_24|sabina|[softly]|Слушай... А ты правда хочешь съехаться? Или просто так тогда сказал?|Menga qara... Rostdan birga yashashni xohlaysanmi? Yo shunchaki aytganmiding?|Hey... did you mean it, about moving in together? Or were you just saying it?
+s3_25|saman|[sincere]|Правда. Я уже и квартиру посмотрел. Маленькая. Зато балкон.|Rost. Kvartira ham ko'rib qo'ydim. Kichkina. Lekin balkoni bor.|I meant it. I've even looked at a place. It's tiny. But it's got a balcony.
+s3_26|sabina|[smiling]|Балкон — это серьёзно. Туда фикус можно.|Balkon — bu jiddiy gap. Fikus qo'ysa bo'ladi.|A balcony, now that's serious. We could put a ficus there.
+s3_27|saman|[mock solemn]|Фикусу я лично принесу извинения.|Fikusdan shaxsan kechirim so'rayman.|I'll apologize to that ficus in person.
+s3_28|sabina|[laughs softly]|А мама твоя что сказала?|Oying nima dedilar?|And what did your mom say?
+s3_29|saman|[amused]|Сказала: «Наконец-то». И спросила, умеешь ли ты готовить плов.|«Nihoyat», dedilar. Keyin osh damlay oladimi deb so'radilar.|She said, "Finally." And asked if you can make plov.
+s3_30|sabina|[curious]|И что ты ответил?|Sen nima deding?|And what did you tell her?
+s3_31|saman|[deadpan]|Что я умею.|Men damlayman dedim.|That I can.
+s3_32|sabina|[laughs]|Врун! Ты в прошлый раз рис сжёг. Как вообще можно сжечь рис в воде?|Yolg'onchi! O'tgan safar guruchni kuydirgansan. Suvdagi guruchni qanday kuydirish mumkin?|Liar! You burned the rice last time. How do you even burn rice in water?
+s3_33|saman|[playful]|Талант. Не всем дано.|Iste'dod. Hammagayam berilmaydi.|It's a gift. Not everyone's got it.
+s3_34|sabina|[content, quiet]|Хорошо тут, на самом деле. Тихо. Может, этот дурацкий навигатор и прав.|Aslida bu yer yaxshi ekan. Tinch. Balki o'sha ahmoq navigator to'g'ri qilgandir.|It's actually nice here. Quiet. Maybe that stupid GPS had a point.
+s3_35|saman|[gently]|Иди сюда. Замёрзла?|Kel bu yoqqa. Sovqotdingmi?|Come here. You cold?
+s3_36|sabina|[softly]|Немножко.|Ozgina.|A little.
+s3_37|sabina|[quiet, uneasy]|Саман... А сколько времени прошло?|Saman... Qancha vaqt o'tdi?|Saman... how long has it been?
+s3_38|saman|[relaxed]|С чего?|Nimadan beri?|Since what?
+s3_39|sabina|[worried]|Как они ушли. Они говорили — полчаса.|Ular ketganidan beri. Yarim soat deyishgandi.|Since they left. They said half an hour.
+s3_40|saman|[realizing]|Час двадцать.|Bir soat yigirma minut.|An hour and twenty minutes.
+s3_41|sabina|[worried]|Это много.|Bu ko'p.|That's a long time.
+s3_42|saman|[unconvincing]|Ну... может, в звёздах заблудились.|Balki yulduzlarda adashib qolishgandir.|Well... maybe they got lost in the stars.
+s3_43|sabina|[serious]|Я серьёзно. Жасур бы уже три раза за едой вернулся.|Jiddiy gapiryapman. Jasur ovqatga uch marta qaytgan bo'lardi.|I'm serious. Jasur would've been back for food three times by now.
+s3_44|saman|[serious]|Да. Тут ты права.|Ha. Bunisi to'g'ri.|Yeah. You're right about that.

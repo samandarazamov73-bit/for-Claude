@@ -1,0 +1,318 @@
+class_name StoryManager
+extends Node3D
+## Главный автомат: ведёт игру через 10 сцен, готовит карты и актёров, перезапускает с контрольной точки,
+## сохраняет прогресс и пишет в журнал длительность каждой сцены.
+
+signal finished
+signal scene_started(i: int)
+
+const COUNT := 10
+const ROAD_SCENES := [1]
+const PEOPLE := ["sabina", "jasur", "anora", "saman"]
+
+var index := 0
+var world: Node3D
+var forest: ForestWorld
+var road: RoadWorld
+var player: Player
+var temp: Node3D                    ## реквизит текущей сцены, удаляется вместе с ней
+var scene: StoryScene
+var cast: Dictionary = {}
+var busy := false
+var auto := false                   ## автопрохождение
+var weapon := "knife"
+var last := COUNT                   ## на какой сцене остановиться (для проверки)
+var log_lines: Array[String] = []
+var _amb: Array[Node] = []
+var _token := 0
+
+
+func _ready() -> void:
+	Dialogue.line_started.connect(_on_line)
+	Dialogue.line_ended.connect(_on_line_end)
+
+
+# --- карты ---
+
+func use_forest() -> void:
+	if is_instance_valid(forest):
+		world = forest
+		return
+	await _drop_world()
+	Hud.loading(0.02)
+	forest = ForestWorld.new()
+	add_child(forest)
+	forest.progress.connect(Hud.loading)
+	await forest.build()
+	world = forest
+	_spawn_player()
+
+
+func use_road(asphalt: bool, keep_scene := false) -> void:
+	await _drop_world(keep_scene)
+	Hud.loading(0.02)
+	road = RoadWorld.new()
+	road.asphalt = asphalt
+	add_child(road)
+	road.progress.connect(Hud.loading)
+	await road.build()
+	world = road
+	_spawn_player()
+
+
+func _drop_world(keep_scene := false) -> void:
+	if keep_scene:
+		ambience([])
+	else:
+		_clear_scene()
+	cast.clear()
+	for w: Node in [forest, road]:
+		if is_instance_valid(w):
+			w.queue_free()
+	forest = null
+	road = null
+	world = null
+	player = null
+	await get_tree().process_frame
+	await get_tree().process_frame
+
+
+func _spawn_player() -> void:
+	player = Player.new()
+	player.world = world
+	world.add_child(player)
+	world.focus = player.rig
+	if auto:
+		player.bot = PlayerBot.new()
+
+
+func npc(n: String) -> Npc:
+	if cast.has(n) and is_instance_valid(cast[n]):
+		return cast[n]
+	var x: Npc = Mutant.new() if n.begins_with("mutant") else Npc.new()
+	x.who = n
+	x.world = world
+	world.add_child(x)
+	Dialogue.bind_head(n, x.head)
+	cast[n] = x
+	return x
+
+
+func _clear_scene() -> void:
+	if is_instance_valid(scene):
+		scene.queue_free()
+		remove_child(scene)
+	scene = null
+	if is_instance_valid(temp):
+		temp.queue_free()
+	temp = null
+	Dialogue.stop()
+	Hud.hide_play()
+	Hud.bars(false, 0.1)
+	ambience([])
+
+
+## Фоновые петли: [[имя, дБ], ...]
+func ambience(list: Array, fade := 2.5) -> void:
+	for a in _amb:
+		Sfx.stop(a, fade)
+	_amb.clear()
+	for e: Array in list:
+		_amb.append(Sfx.loop(e[0], Sfx, e[1], fade))
+
+
+# --- ход сюжета ---
+
+func start(i: int, stage := 0) -> void:
+	_token += 1
+	var mine := _token
+	index = i
+	busy = true
+	var tw := Hud.fade(1.0, 0.8 if scene else 0.3)
+	await tw.finished
+	if mine != _token:
+		return
+	Sfx.music("", 1.0)
+	_clear_scene()
+	if i in ROAD_SCENES:
+		await use_road(true)
+	else:
+		await use_forest()
+	if mine != _token:
+		return
+	Hud.loading(1.0)
+	_reset()
+	scene = (load("res://scripts/story/scene_%02d.gd" % i) as GDScript).new()
+	scene.sm = self
+	scene.P = player
+	scene.W = forest
+	scene.stage = stage
+	scene.checkpoint = stage
+	scene.done.connect(_on_done.bind(i))
+	scene.failed.connect(_on_failed.bind(i))
+	add_child(scene)
+	busy = false
+	if stage == 0:
+		scene.checkpoint = 0
+		Settings.progress = maxi(Settings.progress, i)
+		if not auto:
+			Settings.save()
+		Hud.chapter(i)
+	scene_started.emit(i)
+	scene.run()
+
+
+## Исходное состояние перед сценой: ничего не держим, никого не видно.
+func _reset() -> void:
+	temp = Node3D.new()
+	temp.name = "Temp"
+	world.add_child(temp)
+	Sfx.muffle(20000.0, 0.1)
+	_reset_player()
+	for n: String in cast:
+		_reset_npc(cast[n])
+	if forest:
+		_reset_forest()
+
+
+func _reset_player() -> void:
+	var p := player
+	p.cine = false
+	p.shake = 0.0
+	p.trauma = 0.0
+	p.npcs.clear()
+	p.can_run = false
+	p.can_light = true
+	p.speed_mul = 1.0
+	p.crouched = false
+	p.light.light_energy = 16.0
+	p.torch(false, true)
+	p.take_weapon("")
+	p.cam.fov = 72.0
+	p.cam.current = true
+	p.unmount(Vector3(0, 3, 5), 0.0)
+	p.set_mode(Player.Mode.LOCKED)
+	if p.bot:
+		p.bot.goto([])
+		p.bot.hold.clear()
+		p.bot.look = null
+		p.bot.run = false
+
+
+func _reset_npc(x: Npc) -> void:
+	if not is_instance_valid(x):
+		return
+	if x.get_parent() != world:
+		x.get_parent().remove_child(x)
+		world.add_child(x)
+	x.halt()
+	x.process_mode = Node.PROCESS_MODE_INHERIT
+	x.scared = false
+	x.can_run = true
+	x.crumbs = false
+	if x.has_meta("no_look"):
+		x.remove_meta("no_look")
+	if not x is Mutant:
+		x.idle_clip = "idle1"
+		x.walk_clip = "walk"
+		x.steps_sound = "step_dirt"
+	x.rig.shiver = 0.0
+	x.rig.car_legs = 0.0
+	x.rig.hide_head = false
+	x.rig.hands_w = 0.0
+	x.rig.grip = 0.0
+	x.visible = false
+	if x.torch:
+		x.torch.visible = false
+
+
+func _reset_forest() -> void:
+	forest.env.indoor(false, 0.01)
+	forest.env.fog(1.0, 0.01)
+	forest.car.lights(false)
+	forest.car.visible = true
+	forest.tent_ours.visible = true
+	forest.tent_ours.solid(true)
+	forest.tent_ours.collapsed = false
+	forest.tent_friends.collapsed = false
+	forest.tent_ours.stage = 4
+	forest.tent_friends.stage = 4
+	forest.house.front.swing(0.0, 0.01, "")
+	forest.house.back.swing(0.0, 0.01, "")
+	forest.house.last_door.swing(0.0, 0.01, "")
+	forest.house.live_nav(false)
+	forest.house.knife.visible = true
+	forest.house.axe.visible = true
+	forest.fallen_tree.rotation.z = 0.0
+
+
+func _on_done(i: int) -> void:
+	_note(i, scene.clock)
+	if i >= last:
+		finished.emit()
+		return
+	start(i + 1)
+
+
+func _on_failed(reason: String, i: int) -> void:
+	var mine := _token
+	var back := scene.checkpoint
+	_note(i, scene.clock, "неудача: " + reason)
+	player.set_mode(Player.Mode.LOCKED)
+	Sfx.play("sting_2", -2.0)
+	Sfx.play("roar", -4.0)
+	Hud.pulse(0.7)
+	await Hud.fade(1.0, 0.35).finished
+	Hud.hide_play()
+	Hud.center_text(reason, 1.6)
+	await get_tree().create_timer(2.6, false).timeout
+	if mine == _token:
+		start(i, back)
+
+
+func restart() -> void:
+	start(index, scene.checkpoint if scene else 0)
+
+
+func leave() -> void:
+	_token += 1
+	_clear_scene()
+	Sfx.music("", 1.0)
+
+
+func _note(i: int, sec: float, extra := "") -> void:
+	var s := "[story] сцена %d: %d:%04.1f %s" % [i, int(sec) / 60, fmod(sec, 60.0), extra]
+	log_lines.append(s)
+	print(s)
+
+
+# --- жесты и взгляды во время реплик ---
+
+func _on_line(id: String, who: String) -> void:
+	var tag: String = Dialogue.data[id].get("tag", "")
+	if player.bot and cast.has(who) and who != "saman" and is_instance_valid(cast[who]):
+		player.bot.face = cast[who].head
+	for n: String in cast:
+		var x: Npc = cast[n]
+		if not is_instance_valid(x) or not x.visible or x is Mutant or x.has_meta("no_look"):
+			continue
+		if n == who:
+			x.speak(true, tag)
+			x.look(player.cam if randf() < 0.6 else _other(n))
+		elif who == "saman":
+			x.look(player.cam)
+		elif cast.has(who) and is_instance_valid(cast[who]) and cast[who].visible:
+			x.look(cast[who].head)
+
+
+func _on_line_end(who: String) -> void:
+	if cast.has(who) and is_instance_valid(cast[who]):
+		(cast[who] as Npc).speak(false)
+
+
+func _other(n: String) -> Node3D:
+	var all: Array = []
+	for k: String in cast:
+		if k != n and k != "saman" and is_instance_valid(cast[k]) and cast[k].visible and not cast[k] is Mutant:
+			all.append(cast[k].head)
+	return all.pick_random() if not all.is_empty() else player.cam
