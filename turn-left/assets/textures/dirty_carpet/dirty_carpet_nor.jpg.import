@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://cumb4otuwxcjf"
 path.s3tc="res://.godot/imported/dirty_carpet_nor.jpg-73f8718afc2d476b04d84a0a4aa7e0e8.s3tc.ctex"
+path.etc2="res://.godot/imported/dirty_carpet_nor.jpg-73f8718afc2d476b04d84a0a4aa7e0e8.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/dirty_carpet/dirty_carpet_nor.jpg"
-dest_files=["res://.godot/imported/dirty_carpet_nor.jpg-73f8718afc2d476b04d84a0a4aa7e0e8.s3tc.ctex"]
+dest_files=["res://.godot/imported/dirty_carpet_nor.jpg-73f8718afc2d476b04d84a0a4aa7e0e8.s3tc.ctex", "res://.godot/imported/dirty_carpet_nor.jpg-73f8718afc2d476b04d84a0a4aa7e0e8.etc2.ctex"]
 
 [params]
 

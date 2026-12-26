@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://dx10le8tuqfwt"
 path.s3tc="res://.godot/imported/flash_cookie.png-943f62d3bc4af5090835ee26f5fa4189.s3tc.ctex"
+path.etc2="res://.godot/imported/flash_cookie.png-943f62d3bc4af5090835ee26f5fa4189.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/decals/flash_cookie.png"
-dest_files=["res://.godot/imported/flash_cookie.png-943f62d3bc4af5090835ee26f5fa4189.s3tc.ctex"]
+dest_files=["res://.godot/imported/flash_cookie.png-943f62d3bc4af5090835ee26f5fa4189.s3tc.ctex", "res://.godot/imported/flash_cookie.png-943f62d3bc4af5090835ee26f5fa4189.etc2.ctex"]
 
 [params]
 

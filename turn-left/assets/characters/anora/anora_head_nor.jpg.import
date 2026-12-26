@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://bh62tuxd2ktiv"
 path.s3tc="res://.godot/imported/anora_head_nor.jpg-ee4ed3838ae9cea9d1012c4fc32660b6.s3tc.ctex"
+path.etc2="res://.godot/imported/anora_head_nor.jpg-ee4ed3838ae9cea9d1012c4fc32660b6.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/characters/anora/anora_head_nor.jpg"
-dest_files=["res://.godot/imported/anora_head_nor.jpg-ee4ed3838ae9cea9d1012c4fc32660b6.s3tc.ctex"]
+dest_files=["res://.godot/imported/anora_head_nor.jpg-ee4ed3838ae9cea9d1012c4fc32660b6.s3tc.ctex", "res://.godot/imported/anora_head_nor.jpg-ee4ed3838ae9cea9d1012c4fc32660b6.etc2.ctex"]
 
 [params]
 

@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://b6i8nv5m7t2v"
 path.s3tc="res://.godot/imported/jasur_body_diff.jpg-9370ab24bc067aae59ad9dc6fd358d49.s3tc.ctex"
+path.etc2="res://.godot/imported/jasur_body_diff.jpg-9370ab24bc067aae59ad9dc6fd358d49.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/characters/jasur/jasur_body_diff.jpg"
-dest_files=["res://.godot/imported/jasur_body_diff.jpg-9370ab24bc067aae59ad9dc6fd358d49.s3tc.ctex"]
+dest_files=["res://.godot/imported/jasur_body_diff.jpg-9370ab24bc067aae59ad9dc6fd358d49.s3tc.ctex", "res://.godot/imported/jasur_body_diff.jpg-9370ab24bc067aae59ad9dc6fd358d49.etc2.ctex"]
 
 [params]
 

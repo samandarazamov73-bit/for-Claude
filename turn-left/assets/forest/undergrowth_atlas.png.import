@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://ct7l5djg2njcq"
 path.s3tc="res://.godot/imported/undergrowth_atlas.png-b033091ee4ab9517c0ee2b2933853118.s3tc.ctex"
+path.etc2="res://.godot/imported/undergrowth_atlas.png-b033091ee4ab9517c0ee2b2933853118.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/forest/undergrowth_atlas.png"
-dest_files=["res://.godot/imported/undergrowth_atlas.png-b033091ee4ab9517c0ee2b2933853118.s3tc.ctex"]
+dest_files=["res://.godot/imported/undergrowth_atlas.png-b033091ee4ab9517c0ee2b2933853118.s3tc.ctex", "res://.godot/imported/undergrowth_atlas.png-b033091ee4ab9517c0ee2b2933853118.etc2.ctex"]
 
 [params]
 

@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://chk7j5i26ki65"
 path.s3tc="res://.godot/imported/worn_asphalt_diff.jpg-114af34ca644cbe7b37576a289f14568.s3tc.ctex"
+path.etc2="res://.godot/imported/worn_asphalt_diff.jpg-114af34ca644cbe7b37576a289f14568.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/worn_asphalt/worn_asphalt_diff.jpg"
-dest_files=["res://.godot/imported/worn_asphalt_diff.jpg-114af34ca644cbe7b37576a289f14568.s3tc.ctex"]
+dest_files=["res://.godot/imported/worn_asphalt_diff.jpg-114af34ca644cbe7b37576a289f14568.s3tc.ctex", "res://.godot/imported/worn_asphalt_diff.jpg-114af34ca644cbe7b37576a289f14568.etc2.ctex"]
 
 [params]
 

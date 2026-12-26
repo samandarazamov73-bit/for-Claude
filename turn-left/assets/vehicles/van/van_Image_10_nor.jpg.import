@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://bgshpxjs3aa4a"
 path.s3tc="res://.godot/imported/van_Image_10_nor.jpg-48cb45da7e5f4eadc8a31170d633679f.s3tc.ctex"
+path.etc2="res://.godot/imported/van_Image_10_nor.jpg-48cb45da7e5f4eadc8a31170d633679f.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/vehicles/van/van_Image_10_nor.jpg"
-dest_files=["res://.godot/imported/van_Image_10_nor.jpg-48cb45da7e5f4eadc8a31170d633679f.s3tc.ctex"]
+dest_files=["res://.godot/imported/van_Image_10_nor.jpg-48cb45da7e5f4eadc8a31170d633679f.s3tc.ctex", "res://.godot/imported/van_Image_10_nor.jpg-48cb45da7e5f4eadc8a31170d633679f.etc2.ctex"]
 
 [params]
 

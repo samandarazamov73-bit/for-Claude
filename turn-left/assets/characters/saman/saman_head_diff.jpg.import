@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://c5li3s4uelygo"
 path.s3tc="res://.godot/imported/saman_head_diff.jpg-dfe39a2512b62004f165499221f32bfc.s3tc.ctex"
+path.etc2="res://.godot/imported/saman_head_diff.jpg-dfe39a2512b62004f165499221f32bfc.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/characters/saman/saman_head_diff.jpg"
-dest_files=["res://.godot/imported/saman_head_diff.jpg-dfe39a2512b62004f165499221f32bfc.s3tc.ctex"]
+dest_files=["res://.godot/imported/saman_head_diff.jpg-dfe39a2512b62004f165499221f32bfc.s3tc.ctex", "res://.godot/imported/saman_head_diff.jpg-dfe39a2512b62004f165499221f32bfc.etc2.ctex"]
 
 [params]
 

@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://bvfxoghgheci1"
 path.s3tc="res://.godot/imported/sabina_hair.png-01ba552cc6b1bb7f03bbc0ef65b242b6.s3tc.ctex"
+path.etc2="res://.godot/imported/sabina_hair.png-01ba552cc6b1bb7f03bbc0ef65b242b6.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/characters/sabina/sabina_hair.png"
-dest_files=["res://.godot/imported/sabina_hair.png-01ba552cc6b1bb7f03bbc0ef65b242b6.s3tc.ctex"]
+dest_files=["res://.godot/imported/sabina_hair.png-01ba552cc6b1bb7f03bbc0ef65b242b6.s3tc.ctex", "res://.godot/imported/sabina_hair.png-01ba552cc6b1bb7f03bbc0ef65b242b6.etc2.ctex"]
 
 [params]
 

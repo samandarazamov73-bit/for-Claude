@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://duseo7qurdl23"
 path.s3tc="res://.godot/imported/old_planks_02_diff.jpg-acda131a58804181c21da7749127bc56.s3tc.ctex"
+path.etc2="res://.godot/imported/old_planks_02_diff.jpg-acda131a58804181c21da7749127bc56.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/old_planks_02/old_planks_02_diff.jpg"
-dest_files=["res://.godot/imported/old_planks_02_diff.jpg-acda131a58804181c21da7749127bc56.s3tc.ctex"]
+dest_files=["res://.godot/imported/old_planks_02_diff.jpg-acda131a58804181c21da7749127bc56.s3tc.ctex", "res://.godot/imported/old_planks_02_diff.jpg-acda131a58804181c21da7749127bc56.etc2.ctex"]
 
 [params]
 

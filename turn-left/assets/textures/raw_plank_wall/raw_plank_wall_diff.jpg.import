@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://dumm0gek01gs"
 path.s3tc="res://.godot/imported/raw_plank_wall_diff.jpg-fac02d81b5249be5984fc2c78b6bd40d.s3tc.ctex"
+path.etc2="res://.godot/imported/raw_plank_wall_diff.jpg-fac02d81b5249be5984fc2c78b6bd40d.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/raw_plank_wall/raw_plank_wall_diff.jpg"
-dest_files=["res://.godot/imported/raw_plank_wall_diff.jpg-fac02d81b5249be5984fc2c78b6bd40d.s3tc.ctex"]
+dest_files=["res://.godot/imported/raw_plank_wall_diff.jpg-fac02d81b5249be5984fc2c78b6bd40d.s3tc.ctex", "res://.godot/imported/raw_plank_wall_diff.jpg-fac02d81b5249be5984fc2c78b6bd40d.etc2.ctex"]
 
 [params]
 

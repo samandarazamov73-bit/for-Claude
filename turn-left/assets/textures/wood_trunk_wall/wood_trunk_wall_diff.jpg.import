@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://dusowt426ofne"
 path.s3tc="res://.godot/imported/wood_trunk_wall_diff.jpg-3db45bac36ace6680a46064518eeb43d.s3tc.ctex"
+path.etc2="res://.godot/imported/wood_trunk_wall_diff.jpg-3db45bac36ace6680a46064518eeb43d.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/wood_trunk_wall/wood_trunk_wall_diff.jpg"
-dest_files=["res://.godot/imported/wood_trunk_wall_diff.jpg-3db45bac36ace6680a46064518eeb43d.s3tc.ctex"]
+dest_files=["res://.godot/imported/wood_trunk_wall_diff.jpg-3db45bac36ace6680a46064518eeb43d.s3tc.ctex", "res://.godot/imported/wood_trunk_wall_diff.jpg-3db45bac36ace6680a46064518eeb43d.etc2.ctex"]
 
 [params]
 

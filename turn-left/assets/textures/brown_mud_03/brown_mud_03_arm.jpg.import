@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://dxh2sl0g55wkb"
 path.s3tc="res://.godot/imported/brown_mud_03_arm.jpg-d1924a7e86031f82e86f9a9580bf2e5d.s3tc.ctex"
+path.etc2="res://.godot/imported/brown_mud_03_arm.jpg-d1924a7e86031f82e86f9a9580bf2e5d.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/brown_mud_03/brown_mud_03_arm.jpg"
-dest_files=["res://.godot/imported/brown_mud_03_arm.jpg-d1924a7e86031f82e86f9a9580bf2e5d.s3tc.ctex"]
+dest_files=["res://.godot/imported/brown_mud_03_arm.jpg-d1924a7e86031f82e86f9a9580bf2e5d.s3tc.ctex", "res://.godot/imported/brown_mud_03_arm.jpg-d1924a7e86031f82e86f9a9580bf2e5d.etc2.ctex"]
 
 [params]
 
@@ -37,5 +38,5 @@ process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
-process/size_limit=0
+process/size_limit=512
 detect_3d/compress_to=0

@@ -1,0 +1,59 @@
+# Собирает TURN LEFT для Mac и запускает на Apple Silicon. Стартует только при правке этого файла или вручную.
+name: mac
+on:
+  workflow_dispatch:
+  push:
+    branches: ["claude/charming-faraday-9fqhf1"]
+    paths: [".github/workflows/mac.yml"]
+permissions:
+  contents: read
+env:
+  V: 4.7.2
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 1 }
+      - name: Godot и шаблоны
+        run: |
+          U=https://github.com/godotengine/godot/releases/download/$V-stable
+          curl -sSfL -o g.zip $U/Godot_v$V-stable_linux.x86_64.zip && unzip -q g.zip -d g
+          curl -sSfL -o t.tpz $U/Godot_v$V-stable_export_templates.tpz
+          T=~/.local/share/godot/export_templates/$V.stable; mkdir -p $T
+          unzip -q -j t.tpz templates/version.txt templates/macos.zip -d $T; rm t.tpz
+          python3 turn-left/tools/thin_macos_template.py $T/macos.zip
+      - name: Сборка
+        run: turn-left/tools/build_mac.sh $PWD/g/Godot_v$V-stable_linux.x86_64 out/PoverniteNalevo-mac.zip > build.log 2>&1 || (tail -40 build.log; exit 1)
+      - uses: actions/upload-artifact@v4
+        with: { name: PoverniteNalevo-mac, path: out/PoverniteNalevo-mac.zip, compression-level: 0, retention-days: 14 }
+  run:
+    needs: build
+    runs-on: macos-15
+    timeout-minutes: 25
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: PoverniteNalevo-mac }
+      - name: Подпись
+        run: |
+          say() { while IFS= read -r l; do echo "::notice title=$1::$l"; done; }
+          { sw_vers -productVersion; sysctl -n machdep.cpu.brand_string; system_profiler SPDisplaysDataType | grep -E "Chipset|Metal|Resolution" | tr -s ' '; } | paste -sd'|' - | say mac
+          ditto -x -k PoverniteNalevo-mac.zip app; ls app; lipo -archs "app/TURN LEFT.app/Contents/MacOS/TURN LEFT" | say arch
+          codesign --verify --deep --strict -v "app/TURN LEFT.app" 2>&1 | paste -sd'|' - | say codesign
+          spctl -a -vv "app/TURN LEFT.app" 2>&1 | paste -sd'|' - | say gatekeeper || true
+      - name: Меню, как у игрока
+        run: |
+          open "app/TURN LEFT.app"; sleep 25; screencapture -x menu.png || true
+          pgrep -fl "TURN LEFT" | sed 's/^/::notice title=menu::/' || echo "::warning title=menu::процесс не найден"
+          pkill -f "TURN LEFT.app" || true; sleep 2
+          cat ~/Library/Application\ Support/Godot/app_userdata/*/logs/godot.log 2>/dev/null | head -20
+      - name: Замер и прохождение
+        run: |
+          B="app/TURN LEFT.app/Contents/MacOS/TURN LEFT"
+          run() { n=$1; shift; perl -e 'alarm shift; exec @ARGV' 330 "$B" "$@" > $n.log 2>&1; echo "::notice title=$n::код $?"; grep -aE "^\[bench\]|готово" $n.log | sed "s/^/::notice title=$n::/"; grep -aE "ERROR|WARNING" $n.log | sort | uniq -c | sort -rn | head -6 | sed "s/^/::warning title=$n::/"; head -3 $n.log; }
+          run metal --disable-vsync -- --autoplay=8 --bench --lang=ru --scene=1 --until=10
+          mkdir -p shots; for a in "2 8,60" "7 20,60" "9 12,40" "10 20"; do set -- $a; run shot$1 --fixed-fps 30 -- --autoplay --lang=ru --scene=$1 --until=$1 --shots=$PWD/shots --at=$2; done; ls shots
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: mac-report, path: "*.log\nshots\nmenu.png", retention-days: 14 }

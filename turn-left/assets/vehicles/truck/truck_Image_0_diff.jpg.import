@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://brij0mjt1ewp5"
 path.s3tc="res://.godot/imported/truck_Image_0_diff.jpg-b21b012f1d48fc548318c0e0c08aed8c.s3tc.ctex"
+path.etc2="res://.godot/imported/truck_Image_0_diff.jpg-b21b012f1d48fc548318c0e0c08aed8c.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/vehicles/truck/truck_Image_0_diff.jpg"
-dest_files=["res://.godot/imported/truck_Image_0_diff.jpg-b21b012f1d48fc548318c0e0c08aed8c.s3tc.ctex"]
+dest_files=["res://.godot/imported/truck_Image_0_diff.jpg-b21b012f1d48fc548318c0e0c08aed8c.s3tc.ctex", "res://.godot/imported/truck_Image_0_diff.jpg-b21b012f1d48fc548318c0e0c08aed8c.etc2.ctex"]
 
 [params]
 

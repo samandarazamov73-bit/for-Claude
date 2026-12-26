@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://b70y82fuv5e41"
 path.s3tc="res://.godot/imported/blood_drag.png-de9c20a1f74fd7183f98b84514b941ea.s3tc.ctex"
+path.etc2="res://.godot/imported/blood_drag.png-de9c20a1f74fd7183f98b84514b941ea.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/decals/blood_drag.png"
-dest_files=["res://.godot/imported/blood_drag.png-de9c20a1f74fd7183f98b84514b941ea.s3tc.ctex"]
+dest_files=["res://.godot/imported/blood_drag.png-de9c20a1f74fd7183f98b84514b941ea.s3tc.ctex", "res://.godot/imported/blood_drag.png-de9c20a1f74fd7183f98b84514b941ea.etc2.ctex"]
 
 [params]
 

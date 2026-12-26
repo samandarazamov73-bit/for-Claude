@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://r54dlj3vqkd1"
 path.s3tc="res://.godot/imported/mutant_a_hair.png-66c1aadb9a48e05cbf03901f70bbae2a.s3tc.ctex"
+path.etc2="res://.godot/imported/mutant_a_hair.png-66c1aadb9a48e05cbf03901f70bbae2a.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/characters/mutant_a/mutant_a_hair.png"
-dest_files=["res://.godot/imported/mutant_a_hair.png-66c1aadb9a48e05cbf03901f70bbae2a.s3tc.ctex"]
+dest_files=["res://.godot/imported/mutant_a_hair.png-66c1aadb9a48e05cbf03901f70bbae2a.s3tc.ctex", "res://.godot/imported/mutant_a_hair.png-66c1aadb9a48e05cbf03901f70bbae2a.etc2.ctex"]
 
 [params]
 

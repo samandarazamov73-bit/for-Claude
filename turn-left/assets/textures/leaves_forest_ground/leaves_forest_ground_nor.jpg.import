@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://ffmmlcxgt5gt"
 path.s3tc="res://.godot/imported/leaves_forest_ground_nor.jpg-0c5840615c80bf0b9400347c3c5db24b.s3tc.ctex"
+path.etc2="res://.godot/imported/leaves_forest_ground_nor.jpg-0c5840615c80bf0b9400347c3c5db24b.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/leaves_forest_ground/leaves_forest_ground_nor.jpg"
-dest_files=["res://.godot/imported/leaves_forest_ground_nor.jpg-0c5840615c80bf0b9400347c3c5db24b.s3tc.ctex"]
+dest_files=["res://.godot/imported/leaves_forest_ground_nor.jpg-0c5840615c80bf0b9400347c3c5db24b.s3tc.ctex", "res://.godot/imported/leaves_forest_ground_nor.jpg-0c5840615c80bf0b9400347c3c5db24b.etc2.ctex"]
 
 [params]
 

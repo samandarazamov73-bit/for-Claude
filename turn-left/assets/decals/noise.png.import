@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://moh76far760q"
 path.s3tc="res://.godot/imported/noise.png-1a24287b98de6ab2c557d282065eb6cd.s3tc.ctex"
+path.etc2="res://.godot/imported/noise.png-1a24287b98de6ab2c557d282065eb6cd.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/decals/noise.png"
-dest_files=["res://.godot/imported/noise.png-1a24287b98de6ab2c557d282065eb6cd.s3tc.ctex"]
+dest_files=["res://.godot/imported/noise.png-1a24287b98de6ab2c557d282065eb6cd.s3tc.ctex", "res://.godot/imported/noise.png-1a24287b98de6ab2c557d282065eb6cd.etc2.ctex"]
 
 [params]
 

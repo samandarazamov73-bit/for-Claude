@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://dl27qu700ety7"
 path.s3tc="res://.godot/imported/tent_green_2_nor.jpg-663d918651ae4db24bad712213015d5a.s3tc.ctex"
+path.etc2="res://.godot/imported/tent_green_2_nor.jpg-663d918651ae4db24bad712213015d5a.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/props/tent_green/tent_green_2_nor.jpg"
-dest_files=["res://.godot/imported/tent_green_2_nor.jpg-663d918651ae4db24bad712213015d5a.s3tc.ctex"]
+dest_files=["res://.godot/imported/tent_green_2_nor.jpg-663d918651ae4db24bad712213015d5a.s3tc.ctex", "res://.godot/imported/tent_green_2_nor.jpg-663d918651ae4db24bad712213015d5a.etc2.ctex"]
 
 [params]
 

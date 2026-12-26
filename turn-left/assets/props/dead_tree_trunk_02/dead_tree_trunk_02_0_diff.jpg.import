@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://by2xsmolqe66l"
 path.s3tc="res://.godot/imported/dead_tree_trunk_02_0_diff.jpg-ad982bb5f2683186fcb30437bd394032.s3tc.ctex"
+path.etc2="res://.godot/imported/dead_tree_trunk_02_0_diff.jpg-ad982bb5f2683186fcb30437bd394032.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/props/dead_tree_trunk_02/dead_tree_trunk_02_0_diff.jpg"
-dest_files=["res://.godot/imported/dead_tree_trunk_02_0_diff.jpg-ad982bb5f2683186fcb30437bd394032.s3tc.ctex"]
+dest_files=["res://.godot/imported/dead_tree_trunk_02_0_diff.jpg-ad982bb5f2683186fcb30437bd394032.s3tc.ctex", "res://.godot/imported/dead_tree_trunk_02_0_diff.jpg-ad982bb5f2683186fcb30437bd394032.etc2.ctex"]
 
 [params]
 

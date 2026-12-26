@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://dd73gbhfvue2x"
 path.s3tc="res://.godot/imported/rusty_metal_02_diff.jpg-75d9fd35c1255810e6e61a87d688ff4f.s3tc.ctex"
+path.etc2="res://.godot/imported/rusty_metal_02_diff.jpg-75d9fd35c1255810e6e61a87d688ff4f.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/rusty_metal_02/rusty_metal_02_diff.jpg"
-dest_files=["res://.godot/imported/rusty_metal_02_diff.jpg-75d9fd35c1255810e6e61a87d688ff4f.s3tc.ctex"]
+dest_files=["res://.godot/imported/rusty_metal_02_diff.jpg-75d9fd35c1255810e6e61a87d688ff4f.s3tc.ctex", "res://.godot/imported/rusty_metal_02_diff.jpg-75d9fd35c1255810e6e61a87d688ff4f.etc2.ctex"]
 
 [params]
 

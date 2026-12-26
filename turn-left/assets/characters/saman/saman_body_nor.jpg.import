@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://bpcbxkxsq8mn7"
 path.s3tc="res://.godot/imported/saman_body_nor.jpg-f4a3b5ba170d9b6b4e34262cb134b78f.s3tc.ctex"
+path.etc2="res://.godot/imported/saman_body_nor.jpg-f4a3b5ba170d9b6b4e34262cb134b78f.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/characters/saman/saman_body_nor.jpg"
-dest_files=["res://.godot/imported/saman_body_nor.jpg-f4a3b5ba170d9b6b4e34262cb134b78f.s3tc.ctex"]
+dest_files=["res://.godot/imported/saman_body_nor.jpg-f4a3b5ba170d9b6b4e34262cb134b78f.s3tc.ctex", "res://.godot/imported/saman_body_nor.jpg-f4a3b5ba170d9b6b4e34262cb134b78f.etc2.ctex"]
 
 [params]
 

@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://bhpqon88lx2jv"
 path.s3tc="res://.godot/imported/wagon_Image_9_diff.jpg-4b1efaaed9eb36ba4b524d9499964e74.s3tc.ctex"
+path.etc2="res://.godot/imported/wagon_Image_9_diff.jpg-4b1efaaed9eb36ba4b524d9499964e74.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/vehicles/wagon/wagon_Image_9_diff.jpg"
-dest_files=["res://.godot/imported/wagon_Image_9_diff.jpg-4b1efaaed9eb36ba4b524d9499964e74.s3tc.ctex"]
+dest_files=["res://.godot/imported/wagon_Image_9_diff.jpg-4b1efaaed9eb36ba4b524d9499964e74.s3tc.ctex", "res://.godot/imported/wagon_Image_9_diff.jpg-4b1efaaed9eb36ba4b524d9499964e74.etc2.ctex"]
 
 [params]
 

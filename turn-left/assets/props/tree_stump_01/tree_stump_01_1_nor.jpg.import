@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://17xoh56kucu2"
 path.s3tc="res://.godot/imported/tree_stump_01_1_nor.jpg-a815b96de984a7ed52ae21e00befa16a.s3tc.ctex"
+path.etc2="res://.godot/imported/tree_stump_01_1_nor.jpg-a815b96de984a7ed52ae21e00befa16a.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/props/tree_stump_01/tree_stump_01_1_nor.jpg"
-dest_files=["res://.godot/imported/tree_stump_01_1_nor.jpg-a815b96de984a7ed52ae21e00befa16a.s3tc.ctex"]
+dest_files=["res://.godot/imported/tree_stump_01_1_nor.jpg-a815b96de984a7ed52ae21e00befa16a.s3tc.ctex", "res://.godot/imported/tree_stump_01_1_nor.jpg-a815b96de984a7ed52ae21e00befa16a.etc2.ctex"]
 
 [params]
 
@@ -37,5 +38,5 @@ process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
-process/size_limit=0
+process/size_limit=512
 detect_3d/compress_to=0

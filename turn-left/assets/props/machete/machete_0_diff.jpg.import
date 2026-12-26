@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://q6nbie5bn8ah"
 path.s3tc="res://.godot/imported/machete_0_diff.jpg-c473fea2c9a760b08afe1c96ed17fc5f.s3tc.ctex"
+path.etc2="res://.godot/imported/machete_0_diff.jpg-c473fea2c9a760b08afe1c96ed17fc5f.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/props/machete/machete_0_diff.jpg"
-dest_files=["res://.godot/imported/machete_0_diff.jpg-c473fea2c9a760b08afe1c96ed17fc5f.s3tc.ctex"]
+dest_files=["res://.godot/imported/machete_0_diff.jpg-c473fea2c9a760b08afe1c96ed17fc5f.s3tc.ctex", "res://.godot/imported/machete_0_diff.jpg-c473fea2c9a760b08afe1c96ed17fc5f.etc2.ctex"]
 
 [params]
 

@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://danhpd5hlbr2i"
 path.s3tc="res://.godot/imported/tent_green_0_diff.jpg-428654e7d2ba85293534d81e65880e4c.s3tc.ctex"
+path.etc2="res://.godot/imported/tent_green_0_diff.jpg-428654e7d2ba85293534d81e65880e4c.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/props/tent_green/tent_green_0_diff.jpg"
-dest_files=["res://.godot/imported/tent_green_0_diff.jpg-428654e7d2ba85293534d81e65880e4c.s3tc.ctex"]
+dest_files=["res://.godot/imported/tent_green_0_diff.jpg-428654e7d2ba85293534d81e65880e4c.s3tc.ctex", "res://.godot/imported/tent_green_0_diff.jpg-428654e7d2ba85293534d81e65880e4c.etc2.ctex"]
 
 [params]
 

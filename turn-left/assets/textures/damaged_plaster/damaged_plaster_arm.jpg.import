@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://cw16fkrjbno1r"
 path.s3tc="res://.godot/imported/damaged_plaster_arm.jpg-8955d737dd69bd22593ba2af4e7747fe.s3tc.ctex"
+path.etc2="res://.godot/imported/damaged_plaster_arm.jpg-8955d737dd69bd22593ba2af4e7747fe.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/damaged_plaster/damaged_plaster_arm.jpg"
-dest_files=["res://.godot/imported/damaged_plaster_arm.jpg-8955d737dd69bd22593ba2af4e7747fe.s3tc.ctex"]
+dest_files=["res://.godot/imported/damaged_plaster_arm.jpg-8955d737dd69bd22593ba2af4e7747fe.s3tc.ctex", "res://.godot/imported/damaged_plaster_arm.jpg-8955d737dd69bd22593ba2af4e7747fe.etc2.ctex"]
 
 [params]
 
@@ -37,5 +38,5 @@ process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
-process/size_limit=0
+process/size_limit=512
 detect_3d/compress_to=0

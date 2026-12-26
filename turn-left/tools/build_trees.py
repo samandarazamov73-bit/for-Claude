@@ -30,30 +30,30 @@ def bough(m, base, az, el0, el1, L, W, cell, seg, cross, rng, tr, Hh, cells=4, r
                 U.append((u0 if sg < 0 else u1, rows[0] + (rows[1] - rows[0]) * t)); C.append((min(1, .25 * base[2] / Hh + .75 * t), .35 + .65 * t, tr, 1))
             m.quad(P, N, U, C, mat)
 def fir(seed, H, r0, first, lmax, whorl, lod):
-    rng = np.random.default_rng(seed); m = M(); ax, R = trunk(m, H, r0, (9, 5)[lod], (8, 4)[lod], .25, rng); z = first; k = 0
+    rng = np.random.default_rng(seed); m = M(); ax, R = trunk(m, H, r0, (7, 4)[lod], (4, 2)[lod], .25, rng); z = first; k = 0
     while z < H * .985:
         t = (z - first) / (H - first); L = lmax * (1 - t) ** .78 * (.55 + .45 * min(1, t * 5 + .3)) + .22; n = whorl if t < .75 else 4
         for i in range(n):
             if lod and (i + k) % 2: continue
             a = 2 * math.pi * (i / n) + k * 1.9 + rng.normal(0, .22); l = L * rng.uniform(.78, 1.12); e = -24 + 62 * t + rng.normal(0, 6)
-            bough(m, ax(z / H) * [1, 1, 0] + [0, 0, z + rng.uniform(-.12, .12)], a, e + 10, e - 14 + 20 * t, l, l * (.58, .85)[lod] + .12, rng.integers(2), (2, 1)[lod], 1, rng, rng.random(), H)
-        z += (.34 + .16 * (1 - t)) * (1, 1.25)[lod] * H / 13; k += 1
+            bough(m, ax(z / H) * [1, 1, 0] + [0, 0, z + rng.uniform(-.12, .12)], a, e + 10, e - 14 + 20 * t, l, l * (.72, .95)[lod] + .12, rng.integers(2), 2 if not lod and t < .55 else 1, 1, rng, rng.random(), H)
+        z += (.34 + .16 * (1 - t)) * (1.3, 1.7)[lod] * H / 13; k += 1
     if first > 1 and not lod:
-        for i in range(16):
+        for i in range(8):
             z = rng.uniform(.7, first + .8); bough(m, ax(z / H) * [1, 1, 0] + [0, 0, z], rng.uniform(0, 6.28), rng.uniform(-28, 12), -20, rng.uniform(.6, 1.5), .75, rng.integers(2), 1, 0, rng, 0, H, mat=2)
     return m
 def pine(seed, H, r0, first, lmax, lod):
-    rng = np.random.default_rng(seed); m = M(); ax, R = trunk(m, H, r0, (10, 5)[lod], (9, 4)[lod], .5, rng, tile=2.0); n = (54, 26)[lod]
+    rng = np.random.default_rng(seed); m = M(); ax, R = trunk(m, H, r0, (7, 4)[lod], (5, 2)[lod], .5, rng, tile=2.0); n = (38, 20)[lod]
     for i in range(n):
-        t = i / n; z = first + (H - first) * t ** .9; L = lmax * (1 - t) ** .5 * rng.uniform(.7, 1.15) + .5; bough(m, ax(z / H) * [1, 1, 0] + [0, 0, z], i * 2.4 + rng.normal(0, .3), rng.uniform(5, 28) + 25 * t, rng.uniform(5, 30) + 20 * t, L, L * (.62, .85)[lod], 2 + rng.integers(2), (2, 1)[lod], 1, rng, rng.random(), H)
+        t = i / n; z = first + (H - first) * t ** .9; L = lmax * (1 - t) ** .5 * rng.uniform(.7, 1.15) + .5; bough(m, ax(z / H) * [1, 1, 0] + [0, 0, z], i * 2.4 + rng.normal(0, .3), rng.uniform(5, 28) + 25 * t, rng.uniform(5, 30) + 20 * t, L, L * (.76, .98)[lod], 2 + rng.integers(2), 2 if not lod and i % 2 else 1, 1, rng, rng.random(), H)
     if not lod:
-        for i in range(20):
+        for i in range(10):
             z = rng.uniform(1.6, first + 1); bough(m, ax(z / H) * [1, 1, 0] + [0, 0, z], rng.uniform(0, 6.28), rng.uniform(-20, 25), -5, rng.uniform(.5, 1.7), .8, rng.integers(2), 1, 0, rng, 0, H, mat=2)
     return m
 def bare(seed, H, r0, lod):   # лиственное без листвы — смешанный лес поздней осенью
-    rng = np.random.default_rng(seed); m = M(); ax, R = trunk(m, H, r0, (9, 5)[lod], (9, 5)[lod], .9, rng, tile=1.4, top=.10); n = (46, 20)[lod]
+    rng = np.random.default_rng(seed); m = M(); ax, R = trunk(m, H, r0, (7, 4)[lod], (6, 3)[lod], .9, rng, tile=1.4, top=.10); n = (32, 16)[lod]
     for i in range(n):
-        t = i / n; z = H * (.26 + .72 * t); L = 3.4 * (1 - t) ** .55 * rng.uniform(.7, 1.1) + .6; bough(m, ax(z / H) * [1, 1, 0] + [0, 0, z], i * 2.4 + rng.normal(0, .4), rng.uniform(25, 50), rng.uniform(40, 65), L, L * .6, rng.integers(2), (2, 1)[lod], 1, rng, 0, H, mat=2)
+        t = i / n; z = H * (.26 + .72 * t); L = 3.4 * (1 - t) ** .55 * rng.uniform(.7, 1.1) + .6; bough(m, ax(z / H) * [1, 1, 0] + [0, 0, z], i * 2.4 + rng.normal(0, .4), rng.uniform(25, 50), rng.uniform(40, 65), L, L * .72, rng.integers(2), 2 if not lod and i % 2 else 1, 1, rng, 0, H, mat=2)
     return m
 def emit(name, m):
     me = bpy.data.meshes.new(name); me.from_pydata([tuple(p) for p in m.v], [], m.f); uv = me.uv_layers.new(name="UVMap"); col = me.color_attributes.new("Color", "FLOAT_COLOR", "POINT")

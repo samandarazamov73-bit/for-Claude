@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://dqpvcowy36mrt"
 path.s3tc="res://.godot/imported/anora_head_dead_diff.jpg-87857e9497e945caf5af4696b4366554.s3tc.ctex"
+path.etc2="res://.godot/imported/anora_head_dead_diff.jpg-87857e9497e945caf5af4696b4366554.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/characters/anora/anora_head_dead_diff.jpg"
-dest_files=["res://.godot/imported/anora_head_dead_diff.jpg-87857e9497e945caf5af4696b4366554.s3tc.ctex"]
+dest_files=["res://.godot/imported/anora_head_dead_diff.jpg-87857e9497e945caf5af4696b4366554.s3tc.ctex", "res://.godot/imported/anora_head_dead_diff.jpg-87857e9497e945caf5af4696b4366554.etc2.ctex"]
 
 [params]
 

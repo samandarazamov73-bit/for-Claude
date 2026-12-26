@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://4c2nrr5tyndh"
 path.s3tc="res://.godot/imported/hatchet_2_nor.jpg-2a74c8f7e79fed072fa1788a4379002d.s3tc.ctex"
+path.etc2="res://.godot/imported/hatchet_2_nor.jpg-2a74c8f7e79fed072fa1788a4379002d.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/props/hatchet/hatchet_2_nor.jpg"
-dest_files=["res://.godot/imported/hatchet_2_nor.jpg-2a74c8f7e79fed072fa1788a4379002d.s3tc.ctex"]
+dest_files=["res://.godot/imported/hatchet_2_nor.jpg-2a74c8f7e79fed072fa1788a4379002d.s3tc.ctex", "res://.godot/imported/hatchet_2_nor.jpg-2a74c8f7e79fed072fa1788a4379002d.etc2.ctex"]
 
 [params]
 

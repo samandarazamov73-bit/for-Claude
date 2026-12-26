@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://1yuh212sgban"
 path.s3tc="res://.godot/imported/mutant_b_body_nor.jpg-777b328b4d5fd72a7a5e405086085442.s3tc.ctex"
+path.etc2="res://.godot/imported/mutant_b_body_nor.jpg-777b328b4d5fd72a7a5e405086085442.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/characters/mutant_b/mutant_b_body_nor.jpg"
-dest_files=["res://.godot/imported/mutant_b_body_nor.jpg-777b328b4d5fd72a7a5e405086085442.s3tc.ctex"]
+dest_files=["res://.godot/imported/mutant_b_body_nor.jpg-777b328b4d5fd72a7a5e405086085442.s3tc.ctex", "res://.godot/imported/mutant_b_body_nor.jpg-777b328b4d5fd72a7a5e405086085442.etc2.ctex"]
 
 [params]
 

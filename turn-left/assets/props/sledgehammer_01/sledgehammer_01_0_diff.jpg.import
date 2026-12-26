@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://qm20migcql5h"
 path.s3tc="res://.godot/imported/sledgehammer_01_0_diff.jpg-36235e56b8dc00eadf8288e44dc03708.s3tc.ctex"
+path.etc2="res://.godot/imported/sledgehammer_01_0_diff.jpg-36235e56b8dc00eadf8288e44dc03708.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/props/sledgehammer_01/sledgehammer_01_0_diff.jpg"
-dest_files=["res://.godot/imported/sledgehammer_01_0_diff.jpg-36235e56b8dc00eadf8288e44dc03708.s3tc.ctex"]
+dest_files=["res://.godot/imported/sledgehammer_01_0_diff.jpg-36235e56b8dc00eadf8288e44dc03708.s3tc.ctex", "res://.godot/imported/sledgehammer_01_0_diff.jpg-36235e56b8dc00eadf8288e44dc03708.etc2.ctex"]
 
 [params]
 

@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://s8lgjvnj2iyf"
 path.s3tc="res://.godot/imported/rock_moss_set_01_1_nor.jpg-d0e4cca80f8e1f5ead69dcb8cd450479.s3tc.ctex"
+path.etc2="res://.godot/imported/rock_moss_set_01_1_nor.jpg-d0e4cca80f8e1f5ead69dcb8cd450479.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/props/rock_moss_set_01/rock_moss_set_01_1_nor.jpg"
-dest_files=["res://.godot/imported/rock_moss_set_01_1_nor.jpg-d0e4cca80f8e1f5ead69dcb8cd450479.s3tc.ctex"]
+dest_files=["res://.godot/imported/rock_moss_set_01_1_nor.jpg-d0e4cca80f8e1f5ead69dcb8cd450479.s3tc.ctex", "res://.godot/imported/rock_moss_set_01_1_nor.jpg-d0e4cca80f8e1f5ead69dcb8cd450479.etc2.ctex"]
 
 [params]
 

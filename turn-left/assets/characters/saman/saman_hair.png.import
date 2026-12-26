@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://dphcnt7ae041f"
 path.s3tc="res://.godot/imported/saman_hair.png-72849d02e0f4e7ae21714b36790f12d5.s3tc.ctex"
+path.etc2="res://.godot/imported/saman_hair.png-72849d02e0f4e7ae21714b36790f12d5.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/characters/saman/saman_hair.png"
-dest_files=["res://.godot/imported/saman_hair.png-72849d02e0f4e7ae21714b36790f12d5.s3tc.ctex"]
+dest_files=["res://.godot/imported/saman_hair.png-72849d02e0f4e7ae21714b36790f12d5.s3tc.ctex", "res://.godot/imported/saman_hair.png-72849d02e0f4e7ae21714b36790f12d5.etc2.ctex"]
 
 [params]
 

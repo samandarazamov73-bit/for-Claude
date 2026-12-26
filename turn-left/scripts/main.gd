@@ -2,6 +2,8 @@ extends Node
 ## Вход в игру: меню на фоне ночного лагеря, запуск сюжета, пауза. Ключи для проверки:
 ##   -- --autoplay[=скорость] --scene=N --until=N     автопрохождение
 ##   -- --shots=папка                                 снимок экрана каждые 15 секунд игры
+##   -- --autoplay --bench                            замер кадров по сценам в реальном времени, итог строками [bench]
+## F3 в игре — счётчик кадров.
 
 var sm := StoryManager.new()
 var in_game := false
@@ -15,6 +17,7 @@ var _mark := 0
 var _frames := 0
 var _at: Array = []
 var _shot_only := false
+var _bench := false
 
 
 func _ready() -> void:
@@ -49,8 +52,11 @@ func _ready() -> void:
 		elif a.begins_with("--at="):
 			_at = Array(a.get_slice("=", 1).split(",")).map(func(q: String) -> float: return float(q))
 			_shot_only = true
+		elif a == "--bench":
+			_bench = true
 		elif a.begins_with("--every="):
 			_shot_step = float(a.get_slice("=", 1))
+	add_child(preload("res://scripts/fps_meter.gd").new(sm, _bench))
 	if auto:
 		sm.auto = true
 		Engine.time_scale = speed

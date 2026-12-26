@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://byppf3thjlkc1"
 path.s3tc="res://.godot/imported/old_wood_floor_diff.jpg-566fb567461bcd6d4cdac77f083f4092.s3tc.ctex"
+path.etc2="res://.godot/imported/old_wood_floor_diff.jpg-566fb567461bcd6d4cdac77f083f4092.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/old_wood_floor/old_wood_floor_diff.jpg"
-dest_files=["res://.godot/imported/old_wood_floor_diff.jpg-566fb567461bcd6d4cdac77f083f4092.s3tc.ctex"]
+dest_files=["res://.godot/imported/old_wood_floor_diff.jpg-566fb567461bcd6d4cdac77f083f4092.s3tc.ctex", "res://.godot/imported/old_wood_floor_diff.jpg-566fb567461bcd6d4cdac77f083f4092.etc2.ctex"]
 
 [params]
 

@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://bdd4g2jvcqx3u"
 path.s3tc="res://.godot/imported/nav_straight.png-e22bbbb29e68292fab89b32ecfb15ae9.s3tc.ctex"
+path.etc2="res://.godot/imported/nav_straight.png-e22bbbb29e68292fab89b32ecfb15ae9.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/decals/nav_straight.png"
-dest_files=["res://.godot/imported/nav_straight.png-e22bbbb29e68292fab89b32ecfb15ae9.s3tc.ctex"]
+dest_files=["res://.godot/imported/nav_straight.png-e22bbbb29e68292fab89b32ecfb15ae9.s3tc.ctex", "res://.godot/imported/nav_straight.png-e22bbbb29e68292fab89b32ecfb15ae9.etc2.ctex"]
 
 [params]
 

@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://btpnwxvon706m"
 path.s3tc="res://.godot/imported/nav_left_near.png-3678ec9c76074643036518a9956efd62.s3tc.ctex"
+path.etc2="res://.godot/imported/nav_left_near.png-3678ec9c76074643036518a9956efd62.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/decals/nav_left_near.png"
-dest_files=["res://.godot/imported/nav_left_near.png-3678ec9c76074643036518a9956efd62.s3tc.ctex"]
+dest_files=["res://.godot/imported/nav_left_near.png-3678ec9c76074643036518a9956efd62.s3tc.ctex", "res://.godot/imported/nav_left_near.png-3678ec9c76074643036518a9956efd62.etc2.ctex"]
 
 [params]
 

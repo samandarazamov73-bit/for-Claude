@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://bbmxifms31dpr"
 path.s3tc="res://.godot/imported/blood_splat_1.png-de9d51d5724aad552f796d7ad7ee0524.s3tc.ctex"
+path.etc2="res://.godot/imported/blood_splat_1.png-de9d51d5724aad552f796d7ad7ee0524.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/decals/blood_splat_1.png"
-dest_files=["res://.godot/imported/blood_splat_1.png-de9d51d5724aad552f796d7ad7ee0524.s3tc.ctex"]
+dest_files=["res://.godot/imported/blood_splat_1.png-de9d51d5724aad552f796d7ad7ee0524.s3tc.ctex", "res://.godot/imported/blood_splat_1.png-de9d51d5724aad552f796d7ad7ee0524.etc2.ctex"]
 
 [params]
 

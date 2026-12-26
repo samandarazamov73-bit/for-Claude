@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://8w7e2vp08rvj"
 path.s3tc="res://.godot/imported/old_military_crate_1_orm.jpg-6ec345fdd0e6fd8ebdaa2d45a9ed5bb9.s3tc.ctex"
+path.etc2="res://.godot/imported/old_military_crate_1_orm.jpg-6ec345fdd0e6fd8ebdaa2d45a9ed5bb9.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/props/old_military_crate/old_military_crate_1_orm.jpg"
-dest_files=["res://.godot/imported/old_military_crate_1_orm.jpg-6ec345fdd0e6fd8ebdaa2d45a9ed5bb9.s3tc.ctex"]
+dest_files=["res://.godot/imported/old_military_crate_1_orm.jpg-6ec345fdd0e6fd8ebdaa2d45a9ed5bb9.s3tc.ctex", "res://.godot/imported/old_military_crate_1_orm.jpg-6ec345fdd0e6fd8ebdaa2d45a9ed5bb9.etc2.ctex"]
 
 [params]
 
@@ -37,5 +38,5 @@ process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
-process/size_limit=0
+process/size_limit=512
 detect_3d/compress_to=0

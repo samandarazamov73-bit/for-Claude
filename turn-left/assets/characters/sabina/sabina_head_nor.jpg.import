@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://cmha6b348yya0"
 path.s3tc="res://.godot/imported/sabina_head_nor.jpg-592127fb27266da5f8ea8fd77e8d5c14.s3tc.ctex"
+path.etc2="res://.godot/imported/sabina_head_nor.jpg-592127fb27266da5f8ea8fd77e8d5c14.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/characters/sabina/sabina_head_nor.jpg"
-dest_files=["res://.godot/imported/sabina_head_nor.jpg-592127fb27266da5f8ea8fd77e8d5c14.s3tc.ctex"]
+dest_files=["res://.godot/imported/sabina_head_nor.jpg-592127fb27266da5f8ea8fd77e8d5c14.s3tc.ctex", "res://.godot/imported/sabina_head_nor.jpg-592127fb27266da5f8ea8fd77e8d5c14.etc2.ctex"]
 
 [params]
 

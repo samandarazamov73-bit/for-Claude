@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://bbjuib78a5q61"
 path.s3tc="res://.godot/imported/worn_metal_rack_0_diff.jpg-714cd156dc5ec12664958c3dff12374c.s3tc.ctex"
+path.etc2="res://.godot/imported/worn_metal_rack_0_diff.jpg-714cd156dc5ec12664958c3dff12374c.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/props/worn_metal_rack/worn_metal_rack_0_diff.jpg"
-dest_files=["res://.godot/imported/worn_metal_rack_0_diff.jpg-714cd156dc5ec12664958c3dff12374c.s3tc.ctex"]
+dest_files=["res://.godot/imported/worn_metal_rack_0_diff.jpg-714cd156dc5ec12664958c3dff12374c.s3tc.ctex", "res://.godot/imported/worn_metal_rack_0_diff.jpg-714cd156dc5ec12664958c3dff12374c.etc2.ctex"]
 
 [params]
 
@@ -37,5 +38,5 @@ process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
-process/size_limit=0
+process/size_limit=512
 detect_3d/compress_to=0
