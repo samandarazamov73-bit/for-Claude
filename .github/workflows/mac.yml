@@ -43,21 +43,22 @@ jobs:
           codesign --verify --deep --strict -v "app/TURN LEFT.app" 2>&1 | paste -sd'|' - | say codesign
           spctl -a -vv "app/TURN LEFT.app" 2>&1 | paste -sd'|' - | say gatekeeper || true
       - name: Меню, как у игрока
+        shell: bash {0}
         run: |
-          open "app/TURN LEFT.app"; sleep 20; screencapture -x menu.png || true
+          mkdir -p shots; open "app/TURN LEFT.app"; for t in 8 16 30 45; do sleep $((t-${p:-0})); p=$t; screencapture -x shots/menu$t.png; done
           pgrep -fl "TURN LEFT" | sed 's/^/::notice title=menu::/' || echo "::warning title=menu::процесс не найден"
-          pkill -f "TURN LEFT.app" || true
+          pkill -f "TURN LEFT.app"; true
       - name: Замер и кадры
         shell: bash {0}
         run: |
-          B="app/TURN LEFT.app/Contents/MacOS/TURN LEFT"; mkdir -p shots
-          run() { n=$1; shift; perl -e 'alarm shift; exec @ARGV' 80 "$B" "$@" > $n.log 2>&1; echo "== $n код $?"; grep -aE "^\[bench\]|готово" $n.log; grep -aE "ERROR|WARNING" $n.log | sort | uniq -c | sort -rn | head -5; }
-          for s in 1 2 7 9 10; do run retina$s --disable-vsync --windowed --resolution 2560x1600 -- --autoplay --bench=20 --lang=ru --scene=$s --until=$s; done
-          run full2 -- --autoplay --bench=20 --lang=ru --scene=2 --until=2
-          run vulkan2 --rendering-driver vulkan --disable-vsync --windowed --resolution 2560x1600 -- --autoplay --bench=20 --lang=ru --scene=2 --until=2
-          head -12 retina1.log
-          for a in "2 8" "7 20" "9 20" "10 12"; do set -- $a; run shot$1 --windowed --resolution 1440x900 --fixed-fps 30 -- --autoplay --lang=ru --scene=$1 --until=$1 --shots=$PWD/shots --at=$2; done
-          cp menu.png shots/ 2>/dev/null; for f in shots/*; do sips -Z 900 -s format jpeg -s formatOptions 60 "$f" --out s.jpg > /dev/null 2>&1; echo "IMG $(basename $f) $(base64 -i s.jpg | tr -d '\n')"; done
+          B="app/TURN LEFT.app/Contents/MacOS/TURN LEFT"
+          run() { n=$1; shift; s=$SECONDS; perl -e 'alarm shift; exec @ARGV' 75 "$B" "$@" > $n.log 2>&1; echo "== $n код $? за $((SECONDS-s)) с"; grep -aE "^\[bench\]|готово" $n.log; grep -aE "ERROR|WARNING" $n.log | sort | uniq -c | sort -rn | head -6; grep -aE "error:" $n.log | sort | uniq -c | sort -rn | head -8; }
+          for m in mobile gl_compatibility forward_plus; do
+            for a in "2 8" "9 20" "10 12"; do set -- $a; mkdir -p s_$m; run ${m}_shot$1 --rendering-method $m --fixed-fps 30 -- --autoplay --lang=ru --scene=$1 --until=$1 --shots=$PWD/s_$m --at=$2; done
+            for s in 2 9; do run ${m}_bench$s --rendering-method $m --disable-vsync -- --autoplay --bench=15 --scale3d=1.28 --lang=ru --scene=$s --until=$s; done
+            for f in s_$m/*; do cp $f shots/${m}_$(basename $f); done
+          done
+          for f in shots/*; do sips -Z 900 -s format jpeg -s formatOptions 60 "$f" --out s.jpg > /dev/null 2>&1; echo "IMG $(basename $f) $(base64 -i s.jpg | tr -d '\n')"; done
       - if: always()
         uses: actions/upload-artifact@v4
         with: { name: mac-report, path: "*.log\nshots\nmenu.png", retention-days: 14 }

@@ -3,6 +3,7 @@ extends Node
 ##   -- --autoplay[=скорость] --scene=N --until=N     автопрохождение
 ##   -- --shots=папка                                 снимок экрана каждые 15 секунд игры
 ##   -- --autoplay --bench[=секунд]                   замер кадров по сценам, итог строками [bench]; с числом — только начало сцены
+##   -- --scale3d=1.3                                 закрепить масштаб 3D (проверка нагрузки большого экрана)
 ## F3 в игре — счётчик кадров.
 
 var sm := StoryManager.new()
@@ -54,6 +55,9 @@ func _ready() -> void:
 			_shot_only = true
 		elif a.begins_with("--bench"):
 			_bench = float(a.get_slice("=", 1)) if a.contains("=") else 0.0
+		elif a.begins_with("--scale3d="):
+			Settings.adaptive = false
+			get_viewport().set_deferred("scaling_3d_scale", float(a.get_slice("=", 1)))
 		elif a.begins_with("--every="):
 			_shot_step = float(a.get_slice("=", 1))
 	add_child(preload("res://scripts/fps_meter.gd").new(sm, _bench))
