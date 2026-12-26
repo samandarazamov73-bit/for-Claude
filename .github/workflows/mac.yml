@@ -58,7 +58,7 @@ jobs:
           run lag8 --fixed-fps 30 -- --autoplay --lag=100 --lang=ru --scene=8 --until=8 --shots=$PWD/shots --at=60
           run lag3 --fixed-fps 30 -- --autoplay --lag=60 --lang=ru --scene=3 --until=3 --shots=$PWD/shots --at=65
           for s in 1 2 3 7 8 9 10; do run bench$s --disable-vsync -- --autoplay --bench=15 --scale3d=1.28 --lang=ru --scene=$s --until=$s; done
-          for s in 2 9; do run vsync$s -- --autoplay --bench=15 --lang=ru --scene=$s --until=$s; done
+          for s in 1 2 9; do run vsync$s -- --autoplay --bench=15 --lang=ru --scene=$s --until=$s; done
           for f in shots/*; do sips -Z 900 -s format jpeg -s formatOptions 60 "$f" --out s.jpg > /dev/null 2>&1; echo "IMG $(basename $f) $(base64 -i s.jpg | tr -d '\n')"; done
       - name: Холодный старт, два раза
         shell: bash {0}

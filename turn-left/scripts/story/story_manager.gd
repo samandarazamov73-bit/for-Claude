@@ -51,7 +51,10 @@ func use_forest() -> void:
 	world = forest
 	_spawn_player()
 	var h := forest.house.global_position + Vector3(0, House.FLOOR, 0)
-	await _warm_up(forest.ground(Vector3(0, 0, 7)), [h + Vector3(-4.0, 0, 4.4), h + Vector3(3.0, 0, 1.6), h + Vector3(-4.0, 0, -2.5)])
+	var hall := h + Vector3(-4.0, 0, 4.4)
+	var kitchen := h + Vector3(3.0, 0, 1.6)
+	await _warm_up(forest.ground(Vector3(0, 0, 7)), [[hall, PI * 1.25, true], [hall, PI * 0.25, false], [kitchen, PI * 1.25, true], [kitchen, PI * 0.25, false],
+			[forest.ground(Vector3(3.4, 0, -182.0)), -1.14, false], [forest.ground(Vector3(5.2, 0, -200.0)), -2.97, true]])
 
 
 func use_road(asphalt: bool, keep_scene := false) -> void:
@@ -64,7 +67,16 @@ func use_road(asphalt: bool, keep_scene := false) -> void:
 	await road.build()
 	world = road
 	_spawn_player()
-	await _warm_up(road.main.pos(200.0))
+	var ahead := []
+	for z: float in [-130.0, -240.0, -320.0]:
+		var at := road.main_s(z)
+		var v := road.main.dir(at)
+		ahead.append([road.main.pos(at), atan2(-v.x, -v.z), false])
+	var car := Car.new()
+	road.add_child(car)
+	car.lights(true)
+	await _warm_up(road.main.pos(200.0), ahead, car)
+	car.queue_free()
 
 
 func _progress(v: float) -> void:
@@ -89,10 +101,10 @@ func _preload() -> void:
 	await get_tree().process_frame
 
 
-## Несколько кадров под чёрным экраном: видеокарта готовит шейдеры леса, людей и фонаря до начала сцены.
-## Камера обходит круг, чтобы в кадр попали костёр, палатки и машина, потом заглядывает в комнаты дома.
-## Ждём ровных кадров, но не дольше шести секунд.
-func _warm_up(at: Vector3, rooms := []) -> void:
+## Несколько кадров под чёрным экраном: видеокарта готовит шейдеры леса, людей, фонаря и надписей до начала сцены.
+## Камера обходит круг, чтобы в кадр попали костёр, палатки и машина, потом смотрит из мест, где света другие (views:
+## [точка, поворот, с фонарём ли]); люди и машина переходят вместе с ней. Ждём ровных кадров, но не дольше шести секунд.
+func _warm_up(at: Vector3, views: Array, car: Car = null) -> void:
 	var crowd := Node3D.new()
 	world.add_child(crowd)
 	crowd.global_position = at + Vector3(0, 0, -3.5)
@@ -111,18 +123,27 @@ func _warm_up(at: Vector3, rooms := []) -> void:
 	var t0 := Time.get_ticks_msec()
 	var even := 0
 	var n := 0
-	var least := 5 + rooms.size() * 2
+	var least := 4 + views.size()
+	var took := []
+	Hud.rehearse()
 	while n < least or (even < 8 and Time.get_ticks_msec() - t0 < 6000):
 		var t := Time.get_ticks_msec()
-		if n >= 5 and n < least:
-			player.teleport(rooms[(n - 5) / 2], PI / 4.0 + n * PI)
-		else:
-			player.teleport(at, n * PI / 2.0)
+		var v: Array = views[n - 4] if n >= 4 and n < least else [at, n * PI / 2.0, true]
+		player.teleport(v[0], v[1])
+		player.torch(v[2], true)
+		if n >= 4 and n < least:
+			crowd.global_transform = Transform3D(Basis(Vector3.UP, player.yaw), player.global_position + player.heading() * (4.5 if car else 1.8))
+			if car:
+				car.global_transform = crowd.global_transform
+				car.beams.visible = n % 2 == 0     # на ровной дороге фары салон не задевают, на уклоне задевают
 		await get_tree().process_frame
 		n += 1
-		even = even + 1 if Time.get_ticks_msec() - t < 60 else 0
-	print("[warm] кадров %d за %d мс" % [n, Time.get_ticks_msec() - t0])
+		Hud.loading(0.95 + 0.04 * minf(1.0, float(n) / least))
+		took.append(Time.get_ticks_msec() - t)
+		even = even + 1 if took[-1] < 60 else 0
+	print("[warm] кадров %d за %d мс %s" % [n, Time.get_ticks_msec() - t0, took.slice(0, 16)])
 	player.torch(false, true)
+	Hud.hide_play()
 	Settings.hold = false
 	crowd.queue_free()
 	if is_instance_valid(cam):

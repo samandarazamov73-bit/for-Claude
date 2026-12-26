@@ -305,6 +305,18 @@ func hide_play() -> void:
 		_credits.queue_free()
 
 
+## Все надписи разом под чёрным экраном: видеокарта учится их рисовать, и первая реплика не дёргает кадр.
+func rehearse() -> void:
+	subtitle("0", "0")
+	objective("o_drive", "0", true)
+	_obj.modulate.a = 1.0
+	prompt("0", 0.5)
+	calm(0.5)
+	_dot.visible = true
+	_hint.text = "0"
+	_hint.modulate.a = 1.0
+
+
 func crosshair(on: bool) -> void:
 	_dot.visible = on
 
