@@ -6,7 +6,7 @@ from xml.sax.saxutils import quoteattr
 
 from geometry_engine import Arc, CubicBezier, EllipticArc, Line, QuadBezier, Segment
 
-from .common import DrawItem, Drawing, ExportOptions, build_drawing, fmt
+from .common import DrawItem, Drawing, ExportOptions, build_drawing, fmt, without_closing_edge
 
 HEADERS = {
     "svg_1_0": (
@@ -27,9 +27,9 @@ def _hex(c) -> str:
     return "#%02x%02x%02x" % (int(c[0]), int(c[1]), int(c[2]))
 
 
-def _num(v: float) -> str:
-    """Compact number: two decimals (0.01 px), no trailing or leading zeros."""
-    t = f"{v:.2f}".rstrip("0").rstrip(".")
+def _num(v: float, n: int = 2) -> str:
+    """Compact number: ``n`` decimals, no trailing or leading zeros."""
+    t = f"{v:.{n}f}".rstrip("0").rstrip(".")
     if t in ("-0", "", "-"):
         return "0"
     if t.startswith("0."):
@@ -44,15 +44,18 @@ class _PathWriter:
     omitted, a minus sign doubling as separator. Deltas are taken between
     *rounded* absolute points, so rounding never accumulates along a path."""
 
-    def __init__(self) -> None:
+    def __init__(self, decimals: int = 2) -> None:
+        self.n = decimals
         self.parts: list[str] = []
         self.cur = (0.0, 0.0)
         self.start = (0.0, 0.0)
         self.last = ""
 
-    @staticmethod
-    def _round(p) -> tuple[float, float]:
-        return (round(float(p[0]), 2), round(float(p[1]), 2))
+    def _round(self, p) -> tuple[float, float]:
+        return (round(float(p[0]), self.n), round(float(p[1]), self.n))
+
+    def _num(self, v: float) -> str:
+        return _num(v, self.n)
 
     def _emit(self, cmd: str, nums: list[str]) -> None:
         body = ""
@@ -66,11 +69,11 @@ class _PathWriter:
 
     def _rel(self, p) -> list[str]:
         q = self._round(p)
-        return [_num(q[0] - self.cur[0]), _num(q[1] - self.cur[1])]
+        return [self._num(q[0] - self.cur[0]), self._num(q[1] - self.cur[1])]
 
     def move(self, p) -> None:
         q = self._round(p)
-        self._emit("M", [_num(q[0]), _num(q[1])])
+        self._emit("M", [self._num(q[0]), self._num(q[1])])
         self.cur = self.start = q
 
     def close(self) -> None:
@@ -108,19 +111,19 @@ class _PathWriter:
             large = "1" if abs(seg.sweep) > math.pi else "0"
             sweep = "1" if seg.sweep > 0 else "0"
             end = seg.end()
-            self._emit("a", [_num(rx), _num(ry), _num(rot), large, sweep] + self._rel(end))
+            self._emit("a", [_num(rx, self.n + 1), _num(ry, self.n + 1), _num(rot, 3), large, sweep] + self._rel(end))
             self.cur = self._round(end)
         else:
             raise TypeError(type(seg))
 
 
-def path_data(loops: list[list[Segment]], allow_arcs: bool = True, close: bool = True) -> str:
-    w = _PathWriter()
+def path_data(loops: list[list[Segment]], allow_arcs: bool = True, close: bool = True, decimals: int = 2) -> str:
+    w = _PathWriter(decimals)
     for lp in loops:
         if not lp:
             continue
         w.move(lp[0].start())
-        for s in lp:
+        for s in without_closing_edge(lp) if close else lp:
             w.seg(s, allow_arcs)
         if close:
             w.close()
@@ -158,10 +161,15 @@ def _primitive_element(item: DrawItem, paint: str) -> str | None:
         w, h = p["width"], p["height"]
         x, y = p["cx"] - w / 2, p["cy"] - h / 2
         tr = f' transform="rotate({fmt(rot)} {fmt(p["cx"])} {fmt(p["cy"])})"' if abs(rot) > 1e-6 else ""
-        rr = f' rx="{fmt(p["radius"])}" ry="{fmt(p["radius"])}"' if t == "rounded_rectangle" else ""
+        r = p.get("radius", 0.0)
+        r = min(w, h) / 2 if r > min(w, h) / 2 - 0.05 else r  # no sides of no length
+        rr = f' rx="{fmt(r)}" ry="{fmt(r)}"' if t == "rounded_rectangle" else ""
         return f'<rect x="{fmt(x)}" y="{fmt(y)}" width="{fmt(w)}" height="{fmt(h)}"{rr}{tr} {paint}/>'
     if t in ("triangle", "quadrilateral") and isinstance(p.get("points"), list):
-        pts = " ".join(f"{fmt(x)},{fmt(y)}" for x, y in p["points"])
+        q = p["points"]
+        if sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(q, q[1:] + q[:1])) < 0:
+            q = q[::-1]  # every outer contour runs the same way
+        pts = " ".join(f"{fmt(x)},{fmt(y)}" for x, y in q)
         return f'<polygon points="{pts}" {paint}/>'
     if t == "star":
         k = int(p["points"])
@@ -174,14 +182,14 @@ def _primitive_element(item: DrawItem, paint: str) -> str | None:
     return None
 
 
-def _element(item: DrawItem, opts: ExportOptions, allow_arcs: bool) -> str:
+def _element(item: DrawItem, opts: ExportOptions, allow_arcs: bool, decimals: int = 2) -> str:
     paint = _paint(item, opts.draw_style, opts.stroke_width)
     if opts.use_primitives and not item.has_holes:
         el = _primitive_element(item, paint)
         if el:
             return el
     rule = ' fill-rule="evenodd"' if item.has_holes and opts.draw_style == "fill_shapes" else ""
-    return f'<path d="{path_data(item.loops, allow_arcs)}"{rule} {paint}/>'
+    return f'<path d="{path_data(item.loops, allow_arcs, decimals=decimals)}"{rule} {paint}/>'
 
 
 def _gradient_def(item: DrawItem, tiny: bool) -> str:
@@ -211,16 +219,19 @@ def write_svg(graph, opts: ExportOptions) -> bytes:
 def render_svg(d: Drawing, opts: ExportOptions) -> str:
     head, ver = HEADERS[opts.svg_version]
     allow_arcs = opts.svg_version != "svg_tiny_1_2" and not opts.svg_illustrator
+    decimals = d.decimals
     geo = d.geometry
+    x0, y0, x1, y1 = d.bounds(opts, "canvas")
+    vw, vh = x1 - x0, y1 - y0
     unit = "" if geo is None or geo.unit == "px" else geo.unit
-    pw = geo.physical_width if geo else d.width
-    ph = geo.physical_height if geo else d.height
+    pw = vw * (geo.unit_per_px if geo else 1.0)
+    ph = vh * (geo.unit_per_px if geo else 1.0)
     if opts.svg_illustrator and unit == "":
         unit = "px"
     out = [head]
     out.append(
         f'<svg xmlns="http://www.w3.org/2000/svg" {ver} width="{fmt(pw)}{unit}" height="{fmt(ph)}{unit}" '
-        f'viewBox="0 0 {fmt(d.width)} {fmt(d.height)}">\n'
+        f'viewBox="{fmt(x0)} {fmt(y0)} {fmt(vw)} {fmt(vh)}">\n'
     )
     out.append("<title>Vectorize AI result</title>\n" if opts.svg_version != "svg_1_0" else "")
     style = opts.draw_style
@@ -234,7 +245,7 @@ def render_svg(d: Drawing, opts: ExportOptions) -> str:
         for e in d.edges:
             op = e.color[3] / 255.0
             extra = f' stroke-opacity="{fmt(op)}"' if op < 1 else ""
-            out.append(f'<path d="{path_data([e.segments], allow_arcs, close=False)}" stroke="{_hex(e.color)}"{extra}/>\n')
+            out.append(f'<path d="{path_data([e.segments], allow_arcs, False, decimals)}" stroke="{_hex(e.color)}"{extra}/>\n')
         out.append("</g>\n")
     else:
         if style == "fill_shapes" and opts.gap_filler and opts.shape_stacking == "cutouts" and d.items:
@@ -242,20 +253,20 @@ def render_svg(d: Drawing, opts: ExportOptions) -> str:
             for it in d.items:
                 if it.color[3] < 255:
                     continue
-                out.append(f'<path d="{path_data(it.loops, allow_arcs)}" stroke="{_hex(it.color)}"/>\n')
+                out.append(f'<path d="{path_data(it.loops, allow_arcs, decimals=decimals)}" stroke="{_hex(it.color)}"/>\n')
             out.append("</g>\n")
-        out.extend(_grouped(d.items, opts, allow_arcs))
+        out.extend(_grouped(d.items, opts, allow_arcs, decimals))
     for it in d.overlay:
-        out.append(_element(it, opts, allow_arcs) + "\n")
+        out.append(_element(it, opts, allow_arcs, decimals) + "\n")
     out.append("</svg>\n")
     return "".join(out)
 
 
-def _grouped(items: list[DrawItem], opts: ExportOptions, allow_arcs: bool) -> list[str]:
+def _grouped(items: list[DrawItem], opts: ExportOptions, allow_arcs: bool, decimals: int = 2) -> list[str]:
     out: list[str] = []
     gb = opts.group_by
     if gb == "none":
-        return [_element(it, opts, allow_arcs) + "\n" for it in items]
+        return [_element(it, opts, allow_arcs, decimals) + "\n" for it in items]
     if gb == "color":
         if opts.shape_stacking == "cutouts":
             groups: dict[int, list[DrawItem]] = {}
@@ -263,7 +274,7 @@ def _grouped(items: list[DrawItem], opts: ExportOptions, allow_arcs: bool) -> li
                 groups.setdefault(it.color_index, []).append(it)
             for ci, its in groups.items():
                 out.append(f"<g id={quoteattr(f'color-{ci}')}>\n")
-                out.extend(_element(it, opts, allow_arcs) + "\n" for it in its)
+                out.extend(_element(it, opts, allow_arcs, decimals) + "\n" for it in its)
                 out.append("</g>\n")
             return out
         # stacked: keep paint order, group consecutive runs of one colour
@@ -272,7 +283,7 @@ def _grouped(items: list[DrawItem], opts: ExportOptions, allow_arcs: bool) -> li
             if it is None or (run and it.color_index != run[0].color_index):
                 if run:
                     out.append(f"<g id={quoteattr(f'color-{run[0].color_index}-{run[0].shape_id}')}>\n")
-                    out.extend(_element(x, opts, allow_arcs) + "\n" for x in run)
+                    out.extend(_element(x, opts, allow_arcs, decimals) + "\n" for x in run)
                     out.append("</g>\n")
                 run = []
             if it is not None:
@@ -284,7 +295,7 @@ def _grouped(items: list[DrawItem], opts: ExportOptions, allow_arcs: bool) -> li
             layers.setdefault(it.depth, []).append(it)
         for depth in sorted(layers):
             out.append(f'<g id="layer-{depth}">\n')
-            out.extend(_element(it, opts, allow_arcs) + "\n" for it in layers[depth])
+            out.extend(_element(it, opts, allow_arcs, decimals) + "\n" for it in layers[depth])
             out.append("</g>\n")
         return out
     # parent: nested groups following the containment tree
@@ -296,10 +307,10 @@ def _grouped(items: list[DrawItem], opts: ExportOptions, allow_arcs: bool) -> li
     def emit(it: DrawItem):
         kids = children.get(it.shape_id, [])
         if not kids:
-            out.append(_element(it, opts, allow_arcs) + "\n")
+            out.append(_element(it, opts, allow_arcs, decimals) + "\n")
             return
         out.append(f'<g id="shape-{it.shape_id}">\n')
-        out.append(_element(it, opts, allow_arcs) + "\n")
+        out.append(_element(it, opts, allow_arcs, decimals) + "\n")
         for k in kids:
             emit(k)
         out.append("</g>\n")

@@ -174,7 +174,7 @@ def rasterize_composited(d: Drawing, scale: float, antialias: bool = True, backg
 
 def render_graph(graph, opts: ExportOptions | None = None, scale: float | None = None) -> np.ndarray:
     """Rasterise a graph. ``scale`` is relative to the output size."""
-    opts = dataclasses.replace(opts or ExportOptions(), shape_stacking="stacked", draw_style="fill_shapes")
+    opts = dataclasses.replace(opts or ExportOptions(background="keep"), overlap=0.0, shape_stacking="stacked", draw_style="fill_shapes")
     d = build_drawing(graph, opts)
     s = scale if scale is not None else (opts.png_scale if opts.png_scale > 0 else 1.0)
     return rasterize_drawing(d, s, opts.png_antialias)

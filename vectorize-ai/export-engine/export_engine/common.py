@@ -4,8 +4,12 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass, field, fields
 
-from geometry_engine import Affine, Line, Segment
+import numpy as np
+
+from geometry_engine import Affine, Line, Segment, path_flatten
 from geometry_engine.paint import GradientPaint
+
+from .model import clean_items
 
 FORMATS = ("svg", "pdf", "eps", "cmx", "dxf", "png")
 MIME = {
@@ -25,17 +29,21 @@ class ExportOptions:
     svg_version: str = "svg_1_1"  # svg_1_0 | svg_1_1 | svg_tiny_1_2
     svg_illustrator: bool = False  # Adobe Illustrator compatibility tweaks
     use_primitives: bool = True  # native <circle>/<rect>/... where possible
-    shape_stacking: str = "cutouts"  # cutouts | stacked
-    group_by: str = "none"  # none | color | parent | layer
+    background: str = "transparent"  # transparent | keep
+    shape_stacking: str = "stacked"  # cutouts | stacked
+    overlap: float = 0.6  # how far a colour reaches under its neighbour (source px)
+    group_by: str = "color"  # none | color | parent | layer
     draw_style: str = "fill_shapes"  # fill_shapes | stroke_shapes | stroke_edges
     stroke_width: float = 1.0
-    gap_filler: bool = True
+    gap_filler: bool = False
     gap_filler_width: float = 1.5
     size_scale: float = 1.0
     size_width: float = 0.0
     size_height: float = 0.0
     size_unit: str = "px"
     size_dpi: float = 72.0
+    bounds: str = "auto"  # auto | drawing | canvas
+    color_space: str = "rgb"  # rgb | cmyk (EPS, PDF)
     png_antialias: bool = True
     png_scale: float = 0.0  # 0 = derive from size options
     dxf_compatibility: str = "lines_arcs_splines"  # lines | lines_arcs | lines_arcs_splines
@@ -61,17 +69,21 @@ EXPORT_SPECS = (
     ("output.svg.version", "svg_version", "enum", ("svg_1_0", "svg_1_1", "svg_tiny_1_2"), "SVG version."),
     ("output.svg.adobe_compatibility_mode", "svg_illustrator", "boolean", None, "Adobe Illustrator compatibility (no arcs, explicit units)."),
     ("output.shape_primitives", "use_primitives", "boolean", None, "Emit native circle/ellipse/rect/polygon elements for recognised shapes."),
+    ("output.background", "background", "enum", ("transparent", "keep"), "transparent: the background colour (found from the image border) is left out, also inside shapes; keep: it is drawn."),
     ("output.shape_stacking", "shape_stacking", "enum", ("cutouts", "stacked"), "cutouts: shapes are cut out of each other; stacked: shapes are layered on top of each other."),
+    ("output.overlap", "overlap", "number", (0, 5), "Stacked shapes: how far a colour continues under a touching colour painted later (source pixels)."),
     ("output.group_by", "group_by", "enum", ("none", "color", "parent", "layer"), "Grouping of shapes in SVG/DXF output."),
     ("output.draw_style", "draw_style", "enum", ("fill_shapes", "stroke_shapes", "stroke_edges"), "Fill shapes, outline shapes, or stroke each shared edge once."),
     ("output.strokes.width", "stroke_width", "number", (0.01, 100), "Stroke width for stroke draw styles (output units)."),
-    ("output.gap_filler.enabled", "gap_filler", "boolean", None, "Hide anti-aliasing seams between adjacent cut-out shapes."),
+    ("output.gap_filler.enabled", "gap_filler", "boolean", None, "Cut-out shapes: hide anti-aliasing seams with an outline under every shape (off by default: it doubles every object)."),
     ("output.gap_filler.stroke_width", "gap_filler_width", "number", (0.1, 5), "Gap filler stroke width."),
     ("output.size.scale", "size_scale", "number", (0.001, 1000), "Uniform scale applied to the result."),
     ("output.size.width", "size_width", "number", (0, 1e6), "Target width (0 = automatic, aspect ratio is preserved)."),
     ("output.size.height", "size_height", "number", (0, 1e6), "Target height (0 = automatic)."),
     ("output.size.unit", "size_unit", "enum", UNITS, "Unit of the output size."),
     ("output.size.dpi", "size_dpi", "number", (1, 10000), "Resolution used to convert pixels to physical units."),
+    ("output.bounds", "bounds", "enum", ("auto", "drawing", "canvas"), "BoundingBox / page: the drawing or the whole canvas (auto: drawing for EPS and PDF, canvas otherwise)."),
+    ("output.color_space", "color_space", "enum", ("rgb", "cmyk"), "Colour space of EPS and PDF output (CMYK values are computed without an ICC profile)."),
     ("output.bitmap.anti_aliasing", "png_antialias", "boolean", None, "Anti-aliased PNG rendering."),
     ("output.dxf.compatibility_level", "dxf_compatibility", "enum", ("lines", "lines_arcs", "lines_arcs_splines"), "DXF primitives: lines only, lines and arcs, or lines, arcs and splines."),
 )
@@ -188,6 +200,26 @@ class Drawing:
     overlay: list[DrawItem] = field(default_factory=list)  # watermark
     transform: Affine = field(default_factory=Affine)
     geometry: OutputGeometry | None = None
+    decimals: int = 2  # written by every format, so their geometry agrees
+
+    def bounds(self, opts: ExportOptions, auto: str) -> tuple[float, float, float, float]:
+        """(x0, y0, x1, y1) of the page: the drawing or the whole canvas."""
+        mode = auto if opts.bounds == "auto" else opts.bounds
+        canvas = (0.0, 0.0, self.width, self.height)
+        if mode == "canvas":
+            return canvas
+        pts = [path_flatten(lp, 0.02) for it in self.items + self.overlay for lp in it.loops]
+        pts += [path_flatten(e.segments, 0.02) for e in self.edges]
+        if not pts:
+            return canvas
+        allp = np.concatenate(pts)
+        pad = {"stroke_shapes": opts.stroke_width, "stroke_edges": opts.stroke_width}.get(opts.draw_style, opts.gap_filler_width if opts.gap_filler and opts.shape_stacking == "cutouts" else 0.0) / 2
+        q = 10.0**-self.decimals
+        x0, y0 = allp.min(0) - pad
+        x1, y1 = allp.max(0) + pad
+        # a picture cut by its frame: nothing outside the canvas belongs to it
+        x0, y0, x1, y1 = max(x0, -pad), max(y0, -pad), min(x1, self.width + pad), min(y1, self.height + pad)
+        return (math.floor(x0 / q) * q, math.floor(y0 / q) * q, math.ceil(x1 / q) * q, math.ceil(y1 / q) * q)
 
 
 def _tx(segs: list[Segment], m: Affine) -> list[Segment]:
@@ -212,20 +244,16 @@ def _tx_primitive(prim: dict | None, m: Affine) -> dict | None:
 def build_drawing(graph, opts: ExportOptions) -> Drawing:
     geo = output_geometry(graph, opts)
     m, w, h = geo.transform, geo.width, geo.height
-    stacked = opts.shape_stacking == "stacked"
     d = Drawing(width=w, height=h, transform=m, geometry=geo)
-    for s in graph.drawable_shapes():
-        loops_he = graph.shape_loops(s, stacked)
-        loops = [_tx(graph.loop_segments(lp), m) for lp in loops_he]
-        loops = [lp for lp in loops if lp]
-        if not loops:
-            continue
+    # 0.01 source pixel is far below what a picture can tell
+    d.decimals = min(6, max(2, math.ceil(2.0 - math.log10(max(m.a * graph.scale, 1e-6)) - 1e-9)))
+    for s, loops, changed in clean_items(graph, opts, m):
         col = graph.color_of(s)
         paint = GradientPaint.from_json(s.fill).transformed(m) if s.fill else None
         if paint is not None:
             col = paint.mean_color()  # fallback colour (DXF, gap filler)
-        item = DrawItem(s.id, col, s.color, loops, s.parent, s.depth, _tx_primitive(s.primitive, m), has_holes=len(loops) > 1, paint=paint)
-        d.items.append(item)
+        prim = None if changed else _tx_primitive(s.primitive, m)
+        d.items.append(DrawItem(s.id, col, s.color, loops, s.parent, s.depth, prim, has_holes=len(loops) > 1, paint=paint))
     if opts.draw_style == "stroke_edges":
         for f in graph.interfaces.values():
             l_draw = f.left >= 0 and not graph.shapes[f.left].transparent
@@ -285,6 +313,49 @@ def paint_ops(d: Drawing, opts: ExportOptions) -> list[PaintOp]:
     for it in d.overlay:
         ops.append(PaintOp("fill", it.loops, it.color))
     return ops
+
+
+def without_closing_edge(loop: list[Segment]) -> list[Segment]:
+    """The straight edge back to the start is drawn by the close operator;
+    writing it as well would repeat the first point."""
+    if len(loop) > 1 and isinstance(loop[-1], Line) and math.dist(loop[-1].end(), loop[0].start()) < 1e-6:
+        return loop[:-1]
+    return loop
+
+
+def path_operators(loops: list[list[Segment]], n: int, close: bool, ops=("m", "l", "c", "h")) -> list[str]:
+    """Path construction operators of PDF and EPS."""
+    def xy(p):
+        return f"{number(p[0], n)} {number(p[1], n)}"
+
+    out = []
+    for lp in loops:
+        if not lp:
+            continue
+        out.append(f"{xy(lp[0].start())} {ops[0]}")
+        for cmd in cubic_path(without_closing_edge(lp) if close else lp):
+            out.append(f"{xy(cmd[1])} {ops[1]}" if cmd[0] == "L" else f"{xy(cmd[1])} {xy(cmd[2])} {xy(cmd[3])} {ops[2]}")
+        if close:
+            out.append(ops[3])
+    return out
+
+
+def number(v: float, n: int = 4) -> str:
+    s = f"{v:.{n}f}".rstrip("0").rstrip(".")
+    return "0" if s in ("-0", "") else s
+
+
+def rgb_to_cmyk(r: float, g: float, b: float) -> tuple[float, float, float, float]:
+    """Device conversion (0..1) with full black generation, without an ICC
+    profile: greys print in black ink alone."""
+    k = 1.0 - max(r, g, b)
+    if k >= 1.0 - 1e-9:
+        return (0.0, 0.0, 0.0, 1.0)
+    return tuple((1.0 - v - k) / (1.0 - k) for v in (r, g, b)) + (k,)  # type: ignore[return-value]
+
+
+def color_numbers(rgb01, space: str) -> str:
+    return " ".join(number(v) for v in (rgb_to_cmyk(*rgb01) if space == "cmyk" else rgb01))
 
 
 def cubic_path(loop: list[Segment]) -> list:

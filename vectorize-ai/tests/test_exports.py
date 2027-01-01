@@ -53,7 +53,7 @@ def test_svg_physical_size(logo_result):
 def test_pdf_is_valid_and_renders(logo_result, tmp_path):
     from pypdf import PdfReader
 
-    data = export(logo_result.graph, opts(file_format="pdf"))
+    data = export(logo_result.graph, opts(file_format="pdf", bounds="canvas", background="keep"))
     assert data.startswith(b"%PDF-1.4") and data.rstrip().endswith(b"%%EOF")
     r = PdfReader(io.BytesIO(data))
     box = r.pages[0].mediabox
@@ -68,7 +68,7 @@ def test_pdf_is_valid_and_renders(logo_result, tmp_path):
 
 
 def test_eps_structure(logo_result):
-    text = export(logo_result.graph, opts(file_format="eps")).decode("ascii")
+    text = export(logo_result.graph, opts(file_format="eps", bounds="canvas")).decode("ascii")
     assert text.startswith("%!PS-Adobe-3.0 EPSF-3.0")
     assert "%%BoundingBox: 0 0 320 240" in text
     assert "%%LanguageLevel: 3" in text and text.rstrip().endswith("%%EOF")
@@ -132,9 +132,12 @@ def test_png_has_no_conflation_seams():
     s.polygon([(20, 20), (180, 20), (20, 180)], (200, 230, 190, 255))
     s.polygon([(180, 20), (180, 180), (20, 180)], (150, 200, 240, 255))
     g = vectorize(png_bytes(s.image()), ProcessingOptions(shapes_enabled=False, gradients=False)).graph
-    d = build_drawing(g, dataclasses.replace(ExportOptions(), shape_stacking="stacked"))
+    d = build_drawing(g, dataclasses.replace(ExportOptions(), shape_stacking="stacked", overlap=0.0))
     seam = [(100 + t, 99 - t) for t in range(-60, 61, 3)]  # pixels the shared diagonal cuts in half
     darkest = lambda img: min(int(img[y, x, :3].astype(int).sum()) for x, y in seam)  # noqa: E731
     light = min(200 + 230 + 190, 150 + 200 + 240)
     assert darkest(rasterize_seamless(d, 1.0)) >= light - 12
     assert darkest(rasterize_composited(d, 1.0)) < darkest(rasterize_seamless(d, 1.0))
+    # with the lower colour reaching under the upper one no viewer shows a seam
+    lapped = build_drawing(g, ExportOptions())
+    assert darkest(rasterize_composited(lapped, 1.0)) >= light - 12

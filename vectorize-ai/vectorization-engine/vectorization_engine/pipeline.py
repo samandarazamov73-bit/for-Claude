@@ -58,7 +58,8 @@ STAGES: list[tuple[str, float]] = [
     ("subpixel", 0.05),
     ("curves", 0.34),
     ("shapes", 0.07),
-    ("symmetry", 0.07),
+    ("symmetry", 0.02),
+    ("refine", 0.05),
     ("finalize", 0.04),
 ]
 STAGE_PHASE = {
@@ -70,6 +71,7 @@ STAGE_PHASE = {
     "curves": "processing",
     "shapes": "optimizing",
     "symmetry": "optimizing",
+    "refine": "optimizing",
     "finalize": "optimizing",
 }
 
@@ -328,6 +330,17 @@ def _is_flat_artwork(seg: Segmentation, limit: int = 16) -> bool:
     return float(d.min()) >= max(20.0, 2.5 * thr)
 
 
+def opts_psf(a) -> float:
+    """Blur beyond plain anti-aliasing (Gaussian sigma, px)."""
+    s = blur_sigma(a.edge_width)
+    return float(s) if s >= SHARP_SIGMA else 0.0
+
+
+def outline_noise(a) -> float:
+    """Expected error of a pixel, as a fraction of full contrast."""
+    return max(0.02, 2.0 * float(a.noise_sigma) / 255.0) + (0.03 if a.compressed else 0.0)
+
+
 def vectorize(
     data: bytes,
     opts: ProcessingOptions | None = None,
@@ -522,6 +535,22 @@ def vectorize(
     n_rep = apply_repeats(graph, sopts, params.curve, params.corner)
     timings["symmetry"] = time.perf_counter() - t
 
+    # ---- stage 7b: outlines against the source picture -------------------
+    refined = None
+    if flat_art and opts.refine and opts.curves_cubic and source_prepared.rgba.shape[:2] == (round(graph.height * source_prepared.scale / graph.scale), round(graph.width * source_prepared.scale / graph.scale)):
+        from .refine import refine_graph
+
+        t = time.perf_counter()
+        sa = source_prepared.analysis
+        # (graph units -> pixels of the decoded picture)
+        keep_scale = graph.scale
+        graph.scale = graph.width / source_prepared.rgba.shape[1]
+        try:
+            refined = refine_graph(graph, source_prepared.rgba, small=8.0 if opts.corners_mode == "auto" else 0.0, psf=opts_psf(sa), noise=outline_noise(sa), tol=opts.straighten_tolerance, symmetry=0.5 * opts.symmetry_tolerance if opts.symmetry_mirror else 0.0, adapt=sa.compressed, progress=rep.sub("refine"))
+        finally:
+            graph.scale = keep_scale
+        timings["refine"] = time.perf_counter() - t
+
     # ---- stage 9 --------------------------------------------------------
     t = time.perf_counter()
     rep("finalize", 0.2, "final optimisation")
@@ -561,6 +590,7 @@ def vectorize(
         "working_scale": round(prepared.scale, 6),
         # "deblur" / "upscale": the image was enhanced before tracing
         "enhancement": _enhancement(seg),
+        "refined": refined,
         "segmentation": seg.stats,
         "validation_problems": problems[:20],
         "timings": {k: round(v, 3) for k, v in timings.items()},

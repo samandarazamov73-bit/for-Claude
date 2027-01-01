@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Download, Lock } from 'lucide-react'
 import { Modal, ErrorNote, Spinner } from '../components/Chrome'
@@ -18,17 +18,17 @@ const FORMATS: { value: Fmt; label: string; note: string }[] = [
   { value: 'png', label: 'PNG', note: 'Raster rendering of the vectors' },
 ]
 
-export function DownloadDialog({ open, onClose, token, filename, isExample, size, flat = false }: { open: boolean; onClose: () => void; token: string; filename: string; isExample: boolean; size: [number, number]; flat?: boolean }) {
+export function DownloadDialog({ open, onClose, token, filename, isExample, size }: { open: boolean; onClose: () => void; token: string; filename: string; isExample: boolean; size: [number, number] }) {
   const { user, account } = useAuth()
   const [fmt, setFmt] = useState<Fmt>('svg')
   const [svgVersion, setSvgVersion] = useState('svg_1_1')
-  const [stacking, setStacking] = useState('cutouts')
-  const [groupBy, setGroupBy] = useState('none')
-  // Logos and lettering: one plain object per shape, lying on top of its
-  // background, needs no seam-hiding outlines under every shape.
-  useEffect(() => setStacking(flat ? 'stacked' : 'cutouts'), [flat])
+  const [stacking, setStacking] = useState('stacked')
+  const [groupBy, setGroupBy] = useState('color')
+  const [background, setBackground] = useState('transparent')
+  const [bounds, setBounds] = useState('auto')
+  const [color, setColor] = useState('rgb')
   const [style, setStyle] = useState('fill_shapes')
-  const [gap, setGap] = useState(true)
+  const [gap, setGap] = useState(false)
   const [prims, setPrims] = useState(true)
   const [unit, setUnit] = useState('px')
   const [scale, setScale] = useState(1)
@@ -51,15 +51,18 @@ export function DownloadDialog({ open, onClose, token, filename, isExample, size
       q.set('output.shape_stacking', stacking)
       q.set('output.group_by', groupBy)
       q.set('output.draw_style', style)
-      q.set('output.gap_filler.enabled', String(gap))
+      q.set('output.gap_filler.enabled', String(gap && stacking === 'cutouts'))
+      q.set('output.background', background)
+      q.set('output.bounds', bounds)
     }
+    if (fmt === 'eps' || fmt === 'pdf') q.set('output.color_space', color)
     if (fmt === 'png') {
       q.set('output.bitmap.anti_aliasing', String(aa))
       q.set('output.size.scale', String(pngScale))
     }
     if (fmt === 'dxf') q.set('output.dxf.compatibility_level', dxf)
     return q
-  }, [fmt, scale, unit, dpi, svgVersion, prims, stacking, groupBy, style, gap, aa, pngScale, dxf])
+  }, [fmt, scale, unit, dpi, svgVersion, prims, stacking, groupBy, style, gap, background, bounds, color, aa, pngScale, dxf])
 
   const pngPixels = Math.round(size[0] * pngScale) * Math.round(size[1] * pngScale)
 
@@ -96,6 +99,16 @@ export function DownloadDialog({ open, onClose, token, filename, isExample, size
         {fmt !== 'png' && (
           <Section title="Structure">
             <div className="space-y-2">
+              <div className="label">Background</div>
+              <Segmented value={background} onChange={setBackground} size="sm" options={[{ value: 'transparent', label: 'Transparent' }, { value: 'keep', label: 'Keep' }]} />
+              <div className="label">Page size</div>
+              <Segmented value={bounds} onChange={setBounds} size="sm" options={[{ value: 'auto', label: 'Auto' }, { value: 'drawing', label: 'Drawing' }, { value: 'canvas', label: 'Whole picture' }]} />
+              {(fmt === 'eps' || fmt === 'pdf') && (
+                <>
+                  <div className="label">Colours</div>
+                  <Segmented value={color} onChange={setColor} size="sm" options={[{ value: 'rgb', label: 'RGB' }, { value: 'cmyk', label: 'CMYK' }]} />
+                </>
+              )}
               <div className="label">Shape stacking</div>
               <Segmented value={stacking} onChange={setStacking} size="sm" options={[{ value: 'cutouts', label: 'Cut-outs' }, { value: 'stacked', label: 'Stacked' }]} />
               <div className="label">Group by</div>

@@ -5,12 +5,7 @@ from __future__ import annotations
 
 import math
 
-from .common import ExportOptions, build_drawing, cubic_path, paint_ops
-
-
-def _n(v: float) -> str:
-    s = f"{v:.4f}".rstrip("0").rstrip(".")
-    return "0" if s in ("-0", "") else s
+from .common import ExportOptions, build_drawing, color_numbers, number as _n, paint_ops, path_operators
 
 
 def _flatten_alpha(c) -> tuple[float, float, float]:
@@ -22,20 +17,25 @@ def write_eps(graph, opts: ExportOptions) -> bytes:
     d = build_drawing(graph, opts)
     k = d.geometry.points_per_px
     w_pt, h_pt = d.width * k, d.height * k
+    x0, y0, x1, y1 = d.bounds(opts, "drawing")
+    box = (x0 * k, h_pt - y1 * k, x1 * k, h_pt - y0 * k)  # PostScript: y upwards
+    cmyk = opts.color_space == "cmyk"
     lines = [
         "%!PS-Adobe-3.0 EPSF-3.0",
-        f"%%BoundingBox: 0 0 {int(math.ceil(w_pt))} {int(math.ceil(h_pt))}",
-        f"%%HiResBoundingBox: 0 0 {_n(w_pt)} {_n(h_pt)}",
+        f"%%BoundingBox: {math.floor(box[0] + 1e-6)} {math.floor(box[1] + 1e-6)} {math.ceil(box[2] - 1e-6)} {math.ceil(box[3] - 1e-6)}",
+        "%%HiResBoundingBox: " + " ".join(_n(v) for v in box),
+        f"%%VZCanvas: {_n(w_pt)} {_n(h_pt)}",
         "%%Creator: Vectorize AI",
         "%%Title: (Vectorize AI result)",
         "%%LanguageLevel: 3",
         "%%Pages: 1",
         "%%DocumentData: Clean7Bit",
+        f"%%DocumentProcessColors: {'Cyan Magenta Yellow Black' if cmyk else 'Black'}",
         "%%EndComments",
         "%%BeginProlog",
         "/vzdict 16 dict def vzdict begin",
         "/m {moveto} bind def /l {lineto} bind def /c {curveto} bind def /h {closepath} bind def",
-        "/f {eofill} bind def /s {stroke} bind def /rgb {setrgbcolor} bind def /w {setlinewidth} bind def",
+        "/f {eofill} bind def /s {stroke} bind def /rgb {setrgbcolor} bind def /cmyk {setcmykcolor} bind def /w {setlinewidth} bind def",
         "end",
         "%%EndProlog",
         "%%Page: 1 1",
@@ -46,49 +46,21 @@ def write_eps(graph, opts: ExportOptions) -> bytes:
     ]
     from .pdf import shading_dict
 
+    current = None
     for op in paint_ops(d, opts):
+        path = path_operators(op.loops, d.decimals, op.close)
         if op.kind == "fill" and op.paint is not None:
-            lines.append("gsave newpath")
-            for lp in op.loops:
-                if not lp:
-                    continue
-                p = lp[0].start()
-                buf = [f"{_n(p[0])} {_n(p[1])} m"]
-                for cmd in cubic_path(lp):
-                    if cmd[0] == "L":
-                        buf.append(f"{_n(cmd[1][0])} {_n(cmd[1][1])} l")
-                    else:
-                        (a, b2), (c2, d2), (e, f) = cmd[1], cmd[2], cmd[3]
-                        buf.append(f"{_n(a)} {_n(b2)} {_n(c2)} {_n(d2)} {_n(e)} {_n(f)} c")
-                buf.append("h")
-                lines.extend(_wrap(buf))
-            lines.append("eoclip newpath")
+            lines += ["gsave newpath", *_wrap(path), "eoclip newpath"]
             if op.paint.kind == "radial":
                 lines.append("[" + " ".join(_n(v) for v in op.paint.m) + "] concat")
-            lines.extend(_wrap(shading_dict(op.paint).split(" ")))
+            lines.extend(_wrap(shading_dict(op.paint, opts.color_space).split(" ")))
             lines.append("shfill grestore")
             continue
-        r, g, b = _flatten_alpha(op.color)
-        lines.append(f"{_n(r)} {_n(g)} {_n(b)} rgb")
-        lines.append("newpath")
-        for lp in op.loops:
-            if not lp:
-                continue
-            p = lp[0].start()
-            buf = [f"{_n(p[0])} {_n(p[1])} m"]
-            for cmd in cubic_path(lp):
-                if cmd[0] == "L":
-                    buf.append(f"{_n(cmd[1][0])} {_n(cmd[1][1])} l")
-                else:
-                    (a, b2), (c2, d2), (e, f) = cmd[1], cmd[2], cmd[3]
-                    buf.append(f"{_n(a)} {_n(b2)} {_n(c2)} {_n(d2)} {_n(e)} {_n(f)} c")
-            if op.close:
-                buf.append("h")
-            lines.extend(_wrap(buf))
-        if op.kind == "fill":
-            lines.append("f")
-        else:
-            lines.append(f"{_n(op.width)} w s")
+        color = color_numbers(_flatten_alpha(op.color), opts.color_space) + (" cmyk" if cmyk else " rgb")
+        if color != current:  # shapes of one colour follow one another
+            lines.append(color)
+            current = color
+        lines += ["newpath", *_wrap(path), "f" if op.kind == "fill" else f"{_n(op.width)} w s"]
     lines += ["grestore", "end", "showpage", "%%Trailer", "%%EOF", ""]
     return "\n".join(lines).encode("ascii")
 

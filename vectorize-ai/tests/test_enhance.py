@@ -105,15 +105,32 @@ def test_large_shapes_are_not_deblurred():
 def test_blurry_lettering_is_deblurred_before_tracing(monkeypatch):
     big, size = _lettering()
     data = _blurry_jpeg(big, size)
-    res = vectorize(data)
+    from vectorization_engine import ProcessingOptions
+
+    # without the later fit to the picture, which copes with blur on its own
+    unfitted = ProcessingOptions(refine=False)
+    res = vectorize(data, unfitted)
     g = res.graph
     assert g.stats["enhancement"] == "deblur" and g.scale == 2.0
     assert tuple(g.original_size) == size and res.prepared.rgba.shape[:2] == (size[1], size[0])
     err = _error(g, big, size)
+    fitted = vectorize(data).graph
+    assert _error(fitted, big, size) < err
     monkeypatch.setattr(pipeline, "ENHANCE_MIN_SIGMA", 99.0)  # no deblurring
-    plain = vectorize(data).graph
+    plain = vectorize(data, unfitted).graph
     assert plain.stats["enhancement"] != "deblur"
     assert err < 0.9 * _error(plain, big, size)
+
+
+@pytest.mark.parametrize("sigma", [0.3, 0.5, 0.8, 1.0])
+def test_outlines_are_fitted_under_the_blur_of_the_picture(sigma):
+    # a fit that assumes too little blur swells every stroke
+    from vectorization_engine import ProcessingOptions
+
+    big, size = _lettering()
+    data = _blurry_jpeg(big, size, sigma=sigma)
+    before = _error(vectorize(data, ProcessingOptions(refine=False)).graph, big, size)
+    assert _error(vectorize(data).graph, big, size) < max(1.05 * before, 0.45)
 
 
 def test_sharp_artwork_is_only_enlarged():

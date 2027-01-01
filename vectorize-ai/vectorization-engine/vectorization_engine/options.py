@@ -13,7 +13,7 @@ from typing import Any
 from image_processing import DEFAULT_MAX_PIXELS, MAX_WORKING_PIXELS, parse_palette
 
 # bump when stages 1-3 change their output, so on-disk caches are not reused
-SEGMENTATION_VERSION = 11
+SEGMENTATION_VERSION = 12
 
 DETAIL_LEVELS = {"normal": 0, "high": 1, "max": 2, "photo": 3}
 
@@ -48,6 +48,8 @@ class ProcessingOptions:
     symmetry_rotation: bool = True
     symmetry_repeats: bool = True
     symmetry_tolerance: float = 0.8
+    refine: bool = True  # fit outlines of flat artwork to the source pixels
+    straighten_tolerance: float = 0.5  # source px; 0 = leave lines as found
 
     @property
     def detail_level(self) -> int:
@@ -117,6 +119,8 @@ OPTION_SPECS: tuple[OptionSpec, ...] = (
     OptionSpec("processing.symmetry.mirror", "symmetry_mirror", "boolean", "Detect and enforce mirror symmetry.", group="symmetry"),
     OptionSpec("processing.symmetry.rotation", "symmetry_rotation", "boolean", "Detect and enforce rotational symmetry.", group="symmetry"),
     OptionSpec("processing.symmetry.repeats", "symmetry_repeats", "boolean", "Make repeated shapes exact copies.", group="symmetry"),
+    OptionSpec("processing.refine", "refine", "boolean", "Flat artwork: fit the outlines to the anti-aliased pixels of the source (sharper small lettering).", group="geometry"),
+    OptionSpec("processing.straighten.tolerance", "straighten_tolerance", "number", "Lines this close (source pixels) to horizontal, vertical, parallel or aligned are made exactly so; 0 = off.", 0, 2, group="geometry"),
     OptionSpec("processing.symmetry.tolerance", "symmetry_tolerance", "number", "Symmetry detection tolerance in pixels.", 0.2, 4, group="symmetry"),
 )
 

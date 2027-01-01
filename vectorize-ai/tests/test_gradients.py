@@ -97,7 +97,7 @@ def test_gradient_pdf_renders_like_raster(tmp_path):
     from PIL import Image
 
     g = vectorize(png_bytes(label_scene())).graph
-    (tmp_path / "a.pdf").write_bytes(export(g, ExportOptions(file_format="pdf")))
+    (tmp_path / "a.pdf").write_bytes(export(g, ExportOptions(file_format="pdf", bounds="canvas", background="keep")))
     subprocess.run(["pdftoppm", "-png", "-r", "72", "-singlefile", str(tmp_path / "a.pdf"), str(tmp_path / "r")], check=True)
     img = np.asarray(Image.open(tmp_path / "r.png").convert("RGB")).astype(float)
     ref = render_graph(g).astype(float)

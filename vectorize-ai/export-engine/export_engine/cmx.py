@@ -21,7 +21,7 @@ from __future__ import annotations
 
 import struct
 
-from .common import ExportOptions, build_drawing, cubic_path, paint_ops
+from .common import ExportOptions, build_drawing, cubic_path, paint_ops, without_closing_edge
 
 UNITS_PER_INCH = 254000.0
 
@@ -90,7 +90,7 @@ class _Writer:
                 continue
             pts.append(self.xy(lp[0].start()))
             types.append(_MOVE)
-            for cmd in cubic_path(lp):
+            for cmd in cubic_path(without_closing_edge(lp) if close else lp):
                 if cmd[0] == "L":
                     pts.append(self.xy(cmd[1]))
                     types.append(_LINE)
