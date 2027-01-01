@@ -1,0 +1,49 @@
+config_version=5
+
+[application]
+config/name="New York City — The Living Metropolis"
+config/description="District 1: Lower Manhattan, its harbour and the East River bridges, rebuilt from real map data."
+run/main_scene="res://scenes/main.tscn"
+config/features=PackedStringArray("4.5", "Mobile")
+config/icon="res://icon.svg"
+boot_splash/bg_color=Color(0.07, 0.09, 0.12, 1)
+boot_splash/show_image=false
+
+[debug]
+gdscript/warnings/integer_division=0
+gdscript/warnings/narrowing_conversion=0
+
+[display]
+window/size/viewport_width=1440
+window/size/viewport_height=810
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+window/vsync/vsync_mode=1
+
+[rendering]
+renderer/rendering_method="mobile"
+renderer/rendering_method.mobile="gl_compatibility"
+textures/vram_compression/import_etc2_astc=true
+textures/vram_compression/import_s3tc_bptc=true
+textures/default_filters/anisotropic_filtering_level=3
+lights_and_shadows/directional_shadow/size=2048
+lights_and_shadows/directional_shadow/soft_shadow_filter_quality=1
+occlusion_culling/use_occlusion_culling=true
+anti_aliasing/quality/msaa_3d=1
+reflections/sky_reflections/roughness_layers=6
+reflections/sky_reflections/ggx_samples=16
+limits/global_shader_variables/buffer_size=4096
+
+[shader_globals]
+city_time={
+"type": "float",
+"value": 0.0
+}
+city_night={
+"type": "float",
+"value": 0.0
+}
+city_baked={
+"type": "float",
+"value": 1.0
+}
