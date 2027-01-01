@@ -33,7 +33,7 @@ void fragment() {
 	vec3 wt = texture(wall_albedo, vec3(tx * sc, float(layer))).rgb;
 	vec3 nr = texture(wall_nr, vec3(tx * sc, float(layer))).rgb;
 	float macro = texture(noise_tex, tx * 0.013 + seed * 0.37).r, streak = texture(noise_tex, vec2(tx.x * 0.11, tx.y * 0.006) + seed * 0.11).b;
-	vec3 wall = base * wt * 2.45 * mix(0.80, 1.18, macro);
+	vec3 wall = base * wt * 2.05 * mix(0.80, 1.18, macro);
 	if (abs(n.y) < 0.6) wall *= mix(0.84, 1.08, streak);
 	else wall *= 0.72 * mix(0.72, 1.2, texture(noise_tex, tx * 0.045 + seed * 0.21).a);
 	float rough = mix(0.95, 0.62, 1.0 - nr.b), metal = 0.0, spec = 0.4;
@@ -88,7 +88,7 @@ void fragment() {
 		// glass
 		vec3 gtint = glassy ? base : vec3(0.055, 0.070, 0.085);
 		float blind = step(0.52, r.x) * step(1.0 - r.y * 0.75, (f.y - ya) / (yb - ya)) * (glassy ? 0.35 : 0.8);
-		blind = mix(blind, glassy ? 0.07 : 0.17, far);
+		blind = mix(blind, glassy ? 0.07 : 0.09, far);
 		vec3 inside = mix(vec3(0.016, 0.018, 0.022) * (0.5 + r.z), vec3(0.42, 0.39, 0.33), blind);
 		vec3 gl = mix(inside, gtint * (glassy ? 0.80 : 0.5), glassy ? 0.62 : 0.25);
 		gl *= mix(0.72, 1.28, mix(r.z, 0.5, far * 0.55));
@@ -96,7 +96,7 @@ void fragment() {
 		if (shop) {
 			vec3 sc2 = hash23(vec2(floor(p.x / 3.0), seed)); vec3 sign_c = mix(vec3(0.05), mix(vec3(dot(sc2, vec3(0.33))) * 0.4, sc2 * 0.35 + 0.03, 0.45), 0.85);
 			float band = pulse(0.78, 0.95, p.y, fw.y) * step(0.3, sc2.y); wall = mix(wall * 0.75, sign_c, band * 0.9);
-			gl = mix(vec3(0.05, 0.045, 0.04), vec3(0.20, 0.15, 0.10), 0.6 * pow(hash21(floor(p * vec2(9.0, 13.0)) + seed), 2.0) * (1.0 - far));
+			gl = mix(vec3(0.05, 0.045, 0.04), vec3(0.20, 0.15, 0.10), smoothstep(0.45, 0.85, texture(noise_tex, p * vec2(0.21, 0.13) + r.xy).r) * smoothstep(0.75, 0.15, f.y) * (1.0 - far));
 			emi += pane * vec3(1.0, 0.72, 0.42) * (0.05 + 1.5 * city_night) * step(0.35, sc2.z) * 0.9;
 			emi += band * sign_c * (0.25 + 2.5 * city_night);
 		}
@@ -108,7 +108,7 @@ void fragment() {
 		wall = mix(wall, open * mix(gsh, 1.0, glassy ? 0.8 : 0.0), win);
 		float pk = pane;
 		rough = mix(rough, glassy ? 0.07 : 0.10, pk);
-		metal = mix(metal, glassy ? 0.72 : 0.30, pk);
+		metal = mix(metal, glassy ? 0.72 : 0.22, pk);
 		spec = mix(spec, 0.9, pk);
 		dn *= 1.0 - win;
 		dn += (r.xy - 0.5) * (glassy ? 0.030 : 0.045) * pk * (1.0 - far);

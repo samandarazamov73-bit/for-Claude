@@ -75,3 +75,9 @@ for b in props["bench"]:
 for b in props["busstop"]:
     for _ in range(rng.integers(0, 5)): x, z = rng.uniform(-2, 1.8), rng.uniform(-.9, .2); c, s = math.cos(b[3]), math.sin(b[3]); P["stander"].append([b[0]+x*c+z*s, b[2]-x*s+z*c, b[3]+rng.uniform(-.6, .6), 1, b[1]])
 json.dump(dict(routes=routes, props=P), open(f"{OUT}/life.json", "w"), default=lambda v: v.item()); print({k: len(v) for k, v in P.items()})
+# --- sidewalk graph: drop stretches that the map runs through a building ----------------
+net = json.load(open(f"{OUT}/network.json")); solid = [v[0] for v in vol if v[1] < 3 and v[2] > 3.5]; st = shapely.STRtree(solid); keep = []
+for e in net["ped_edges"]:
+    l = LineString(np.array(e[5]).reshape(-1, 2)); near = [solid[i].buffer(-.9) for i in st.query(l)]; deep = l.intersection(shapely.union_all(near)).length if near else 0
+    if e[2] == 1 or deep < min(2.5, .2*l.length): keep.append(e)
+print("sidewalk edges", len(net["ped_edges"]), "kept", len(keep)); net["ped_edges"] = keep; json.dump(net, open(f"{OUT}/network.json", "w"), separators=(",", ":"))

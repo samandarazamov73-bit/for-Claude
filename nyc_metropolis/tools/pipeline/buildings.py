@@ -103,9 +103,14 @@ def walls(M, poly, y0, y1, st, seed, tree=None, vol=None, me=-1, blank_only=Fals
                 m = (a[k]+b[k])/2 + n*.9; pt = shapely.Point(*m); nb = 0
                 for j in tree.query(pt):
                     if j != me and vol[j][1] <= y0+.5 and vol[j][0].contains(pt): nb = max(nb, vol[j][2])
+                pi = shapely.Point(*((a[k]+b[k])/2 - n*.9)); pa, pb = shapely.Point(*a[k]), shapely.Point(*b[k])
+                for j in tree.query(pi):                                   # overlapping map parts sharing this very wall: keep one copy
+                    o = vol[j]
+                    if j != me and o[1] <= y0+.5 and (o[2] > y1 or (o[2] == y1 and j < me) or o[2] > y0+1 and j < me) and o[0].contains(pi) and o[0].exterior.distance(pa) < .12 and o[0].exterior.distance(pb) < .12 and o[0].exterior.distance(shapely.Point(*m)) > .7: lo = max(lo, o[2])
+                if lo >= y1-.3: continue
                 if nb >= y1-.3: continue
-                if nb > y0+1: lo = nb; s = BLANK if nb > .35*y1 else sty
-            nb_ = max(1, round(l/bay)) if s in (CURTAIN, STEEL) or l > bay*.9 else 0
+                if nb > lo+1: lo = nb; s = BLANK if y1-nb < 13 and nb > 5 else sty          # only the strip just above a neighbour is a blind lot-line wall
+            nb_ = max(1, round(l/bay)) if s in (CURTAIN, STEEL) or l > bay*.5 else 0
             if nb_ == 0 and s != CURTAIN: s = BLANK; nb_ = 1
             v0, v1 = (lo-base)/fh, (y1-base)/fh
             M.add([(a[k][0], STREET_Y+lo, a[k][1]), (b[k][0], STREET_Y+lo, b[k][1]), (b[k][0], STREET_Y+y1, b[k][1]), (a[k][0], STREET_Y+y1, a[k][1])],
@@ -223,12 +228,14 @@ def emit(vol, k, tree, M0, M1, props, lod1_tol=.5):
 road = geo["road"]
 def seed_of(s): return int(hashlib.md5(s.encode()).hexdigest()[:7], 16)
 SKIP_NAMES = ("One World Trade Center", "Brooklyn Bridge", "Manhattan Bridge")
+DRY = shapely.union_all([geo["land"], geo["pier"]]).buffer(2); shapely.prepare(DRY)
 def prepare():
     dv, cv = [], []
     for i, r in enumerate(B):
         if r["is_underground"] or r["class"] in ("bridge_structure",) or name_of(r) in SKIP_NAMES: continue
         g = BG[i]; c = g.centroid
         if not (CTX[0] < c.x < CTX[2] and CTX[1] < c.y < CTX[3]): continue
+        if not DRY.intersects(g): continue                                       # mapped over open water
         (dv if DIST[0] < c.x < DIST[2] and DIST[1] < c.y < DIST[3] else cv).append(i)
     return dv, cv
 

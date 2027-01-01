@@ -18,14 +18,15 @@ var target := 480
 var alive := 0
 var edge := PackedInt32Array(); var dir := PackedInt32Array(); var lane := PackedInt32Array(); var kind := PackedInt32Array(); var paint := PackedInt32Array()
 var s := PackedFloat32Array(); var v := PackedFloat32Array(); var s0 := PackedFloat32Array(); var curve := PackedFloat32Array(); var dwell := PackedFloat32Array(); var side := PackedFloat32Array(); var brake := PackedByteArray(); var used := PackedByteArray()
-var next := PackedInt32Array(); var next_lane := PackedInt32Array(); var served := PackedInt32Array(); var acted := PackedFloat32Array()
+var next := PackedInt32Array(); var next_lane := PackedInt32Array(); var served := PackedInt32Array(); var acted := PackedFloat32Array(); var hold := PackedFloat32Array()
 var p0 := PackedVector3Array(); var p1 := PackedVector3Array(); var pos := PackedVector3Array(); var yaw := PackedFloat32Array()
 var queues: Dictionary = {}                   ## lane key -> Array[int], front vehicle first
+var claims: Dictionary = {}                   ## unsignalled junction -> vehicle that has waited longest and goes next
 var in_node: Dictionary = {}                  ## junction -> Array[int] of vehicles currently crossing it
 var pool: Array[int] = []
 var mms: Array = []
 var spawn_edges: PackedInt32Array; var spawn_acc: PackedFloat32Array
-var _spawn_centre := Vector3.INF; var _spawn_r := 0.0
+var _spawn_centre := Vector3.INF; var _spawn_r := 0.0; var _dt := 0.033
 var stopped := 0; var completed_turns := 0
 
 func setup(w: World) -> void:
@@ -47,7 +48,7 @@ func apply(q: Dictionary) -> void:
 
 func _grow(n: int) -> void:
 	for i in range(edge.size(), n): pool.append(i)
-	for arr in [edge, dir, lane, kind, paint, s, v, s0, curve, dwell, side, brake, used, next, next_lane, served, acted, p0, p1, pos, yaw]: arr.resize(n)
+	for arr in [edge, dir, lane, kind, paint, s, v, s0, curve, dwell, side, brake, used, next, next_lane, served, acted, hold, p0, p1, pos, yaw]: arr.resize(n)
 
 func key(e: int, d: int, l: int) -> int: return e * 16 + d * 8 + l
 
@@ -116,6 +117,7 @@ func _release(i: int, q: Array) -> void:
 
 # ---- simulation -------------------------------------------------------------------------
 func step(dt: float) -> void:
+	_dt = dt
 	_plan_spawn()
 	if alive < target:
 		for k in 6: _spawn(false)
@@ -135,7 +137,7 @@ func step(dt: float) -> void:
 				var left := line - s[i] - half
 				if left < v[i] * v[i] / 5.0 + 9.0 and s[i] >= 0.0:
 					go = _may_enter(i, e, d, node, junction, left)
-					if not go and left > -2.5: if left < gap: gap = maxf(left, 0.0); gv = 0.0
+					if not go and left < gap: gap = maxf(left, 0.0); gv = 0.0
 			# Intelligent Driver Model
 			var v0 := vlim * VMAX[t] * (0.55 if s[i] < s0[i] else 1.0); var vv := v[i]; var g := maxf(gap - 1.6, 0.05); var want := maxf(0.0, vv * 1.15 + vv * (vv - gv) / (2.0 * sqrt(ACC[t] * 2.6)))
 			var acc := ACC[t] * (1.0 - pow(vv / v0, 4.0) - (want / g) * (want / g)) if gap < 120.0 else ACC[t] * (1.0 - pow(vv / v0, 4.0))
@@ -162,7 +164,7 @@ func _stops(i: int, e: int, d: int, t: int) -> void:
 				if absf(s[i] - at) < 1.2 + v[i] * 0.1: dwell[i] = randf_range(6, 11); served[i] = e; world.audio.event("busair", pos[i], 90.0)
 				elif at > s[i] and at - s[i] < v[i] * v[i] / 2.5 + 3.0: v[i] = maxf(1.0, v[i] - 0.09)
 	elif t == TAXI:                                       # taxis pull towards the kerb for a fare
-		acted[i] -= 0.033
+		acted[i] -= _dt
 		if acted[i] < 0.0 and net.cls[e] > 2 and lane[i] == net.lanes(e, d) - 1 and s[i] > 18.0 and s[i] < net.length[e] - 30.0: dwell[i] = randf_range(4, 9); acted[i] = randf_range(40, 120)
 	var w := 0.85 if dwell[i] > 0.0 and t == TAXI else 0.0; side[i] = lerpf(side[i], w, 0.05)
 
@@ -170,33 +172,46 @@ func _may_enter(i: int, e: int, d: int, node: int, junction: bool, left: float) 
 	var o := next[i]
 	if o < 0: return true
 	var g := net.node_signal[node]
-	if g >= 0 and junction:
+	if g >= 0 and junction and left > -2.5 and not net.internal_link(e, d):               # past the line already: clear the junction
 		var st := net.signal_state(g, net.ph1[e] if d == 0 else net.ph0[e], world.time)
 		if st == 0 or st == 1 and left > v[i] * 1.1: return false
 	var oe := o >> 1; var od := o & 1; var q: Array = queues.get(key(oe, od, next_lane[i]), [])
 	if not q.is_empty():                                  # keep the box clear: wait until there is room on the far side
 		var last: int = q[-1]
-		if s[last] - LEN[kind[last]] * 0.5 - net.trim_start(oe, od) < LEN[kind[i]] + 2.0 and v[last] < 3.5: return false
+		var start := net.trim_start(oe, od); var back := s[last] - LEN[kind[last]] * 0.5
+		if back - start < LEN[kind[i]] + 2.0 and v[last] < 3.5: _unclaim(node, i); return false
+		if s[last] < start + 4.0 and back < start - pos[i].distance_to(net.pose(oe, od, start, 0.0)) * 0.9 + LEN[kind[i]] * 0.5 + 1.0: return false      # merging behind a vehicle that is still turning in
 	if junction:
 		var c: Array = in_node.get(node, [])
+		if g < 0 and claims.has(node) and claims[node] != i:
+			var w: int = claims[node]
+			if used[w] and net.end_node(edge[w], dir[w]) == node: return false
+			claims.erase(node)
 		for other: int in c:
-			if other == i or not used[other]: continue
-			if g < 0 and served_from(other) != e: return false
+			if other == i or not used[other] or edge[other] == e: continue
+			if g < 0 and served_from(other) != e:
+				hold[i] += _dt
+				if hold[i] > 5.0: claims[node] = i
+				return false
 			if g >= 0 and curve[other] > 0.0 and pos[other].distance_squared_to(net.pose(e, d, net.length[e], 0.0)) < 36.0 and served_from(other) != e: return false
 	return true
 
 var _from: Dictionary = {}
 func served_from(i: int) -> int: return _from.get(i, -1)
 
+func _unclaim(node: int, i: int) -> void:
+	hold[i] = 0.0
+	if claims.get(node, -1) == i: claims.erase(node)
+
 func _advance(i: int, q: Array, e: int, d: int, node: int, junction: bool) -> void:
-	q.pop_front(); var o := next[i]; var oe := o >> 1; var od := o & 1; var l := next_lane[i]; var start := net.trim_start(oe, od)
+	_unclaim(node, i); q.pop_front(); var o := next[i]; var oe := o >> 1; var od := o & 1; var l := next_lane[i]; var start := net.trim_start(oe, od)
 	var a := pos[i]; var fa := Vector3(-sin(yaw[i]), 0, -cos(yaw[i])); var b := net.pose(oe, od, start, _offset(oe, od, l)); var chord := a.distance_to(b)
 	var ang := absf(fa.signed_angle_to(net.fwd, Vector3.UP)); var c := maxf(0.4, chord * (1.0 + ang * ang * 0.045))
 	p0[i] = a; curve[i] = c; var fb := net.fwd; var cr := fa.x * fb.z - fa.z * fb.x; var k := chord * 0.5
 	if absf(cr) > 0.15: k = clampf(((b.x - a.x) * fb.z - (b.z - a.z) * fb.x) / cr, chord * 0.15, chord * 1.2)
 	p1[i] = a + fa * k; edge[i] = oe; dir[i] = od; lane[i] = l; s[i] = start - c; s0[i] = start
 	queues.get_or_add(key(oe, od, l), []).append(i); _from[i] = e; completed_turns += 1
-	if junction: in_node.get_or_add(node, []).append(i); i = i
+	if junction: in_node.get_or_add(node, []).append(i)
 	_choose(i)
 
 func _leave_node(i: int) -> void:

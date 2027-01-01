@@ -40,6 +40,10 @@ func signal_state(group: int, phase: int, time: float) -> int:
 	var t := fmod(time + signals[group] + (32.0 if phase == 1 else 0.0), 64.0)
 	return 2 if t < GREEN else (1 if t < AMBER else 0)
 
+## Short link between two corners of one large signalled intersection: part of the junction, no stop line of its own.
+func internal_link(e: int, dir: int) -> bool:
+	var g := node_signal[end_node(e, dir)]; return g >= 0 and length[e] < 24.0 and node_signal[end_node(e, 1 - dir)] == g
+
 func lanes(e: int, dir: int) -> int: return n0[e] if dir == 0 else n1[e]
 func lane_offset(e: int, dir: int, lane: float) -> float:
 	if dir == 0: return base[e] + lane_w[e] * ((n1[e] if oneway[e] == 0 else 0) + lane + 0.5)

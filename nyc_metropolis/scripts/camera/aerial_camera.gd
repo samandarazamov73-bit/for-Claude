@@ -5,7 +5,7 @@ extends Camera3D
 ## Recovered from the reference photograph by matching nine landmarks (tools/pipeline/solve_camera.py).
 const HERO_POS := Vector3(166, 868, 1243)
 const HERO_YAW := 10.9
-const HERO_PITCH := -25.0
+const HERO_PITCH := -25.9
 const HERO_FOV := 49.0
 const MODES: Array[String] = ["Reference aerial", "City exploration", "Building inspection", "Street level"]
 var world: World; var mode := 0

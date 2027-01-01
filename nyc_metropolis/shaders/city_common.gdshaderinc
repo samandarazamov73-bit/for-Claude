@@ -16,6 +16,7 @@ varying float v_rough;
 float hash21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 vec3 hash23(vec2 p) { vec3 q = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973)); q += dot(q, q.yxz + 33.33); return fract((q.xxy + q.yzz) * q.zyx); }
 
+// Ground level is 2.6 m; anything lower (water, hulls, seawalls) is lit like the street above it.
 // x = direct sun, y = sky occlusion, z = blurred city height
 vec3 city_light(vec3 wp, vec3 wn) {
 	vec2 n = length(wn.xz) > 0.01 ? normalize(wn.xz) * (1.0 - smoothstep(0.6, 0.95, abs(wn.y))) : vec2(0.0);
@@ -23,12 +24,13 @@ vec3 city_light(vec3 wp, vec3 wn) {
 	vec2 b = (wp.xz + n * 9.0 - far_rect.xy) * far_rect.zw;
 	vec2 e = min(a, 1.0 - a);
 	float w = step(0.002, min(e.x, e.y));
+	float ly = max(wp.y, 3.0);
 	vec2 f = textureLod(sun_far, clamp(b, 0.0, 1.0), 0.0).rg;
-	float lf = smoothstep(-2.5, 3.0, wp.y + 2.6 - f.r);
+	float lf = smoothstep(-2.5, 3.0, ly + 2.6 - f.r);
 	vec2 o = min(b, 1.0 - b); float inside = smoothstep(0.0, 0.02, min(o.x, o.y));      // beyond the mapped region: open sky
 	lf = mix(1.0, lf, inside); f.g = mix(wp.y, f.g, inside);
 	float lit = lf; float blur = f.g;
-	if (w > 0.0) { vec2 s = textureLod(sun_near, a, 0.0).rg; lit = smoothstep(-0.55, 0.75, wp.y + 0.45 - s.r); blur = s.g; }
+	if (w > 0.0) { vec2 s = textureLod(sun_near, a, 0.0).rg; lit = smoothstep(-0.55, 0.75, ly + 0.45 - s.r); blur = s.g; }
 	float cloud = texture(noise_tex, wp.xz * 0.00022 + vec2(city_time * 0.0011, city_time * 0.0004)).g;
 	lit *= mix(1.0, 0.72, smoothstep(0.54, 0.74, cloud));
 	float h = max(0.0, blur - wp.y);

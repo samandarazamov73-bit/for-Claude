@@ -45,6 +45,14 @@ a = np.array(im).astype(float); n = nd.gaussian_filter(rg.normal(size=(H, W)), 1
 Image.fromarray(np.clip(a, 0, 255).astype("u1")).save(f"{OUT}/ground_far.png"); json.dump(dict(maps=m, ground=dict(bounds=CTX), height=hm, land=lm), open(f"{OUT}/maps.json", "w"))
 # --- coarse land (everything outside the district) + seawalls ---------------------------
 M = MB(); land = geo["land"]; far = shapely.union_all([land, geo["pier"]]).difference(DBOX)
+# beyond the mapped region the shore is simply continued outwards (to the haze) so the horizon is land where it should be
+x0, z0, x1, z1 = CTX; FAR = 30000
+for line, out in ((LineString([(x0+60, z0), (x0+60, z1)]), (-FAR, 0)), (LineString([(x1-60, z0), (x1-60, z1)]), (FAR, 0)), (LineString([(x0, z0+60), (x1, z0+60)]), (FAR*.36, -FAR))):
+    g = line.intersection(land.buffer(0)); g = g.buffer(250, cap_style="flat").buffer(-.01) if g.is_empty else shapely.union_all([LineString([s.interpolate(0), s.interpolate(s.length)]).buffer(260, cap_style="square") for s in getattr(g, "geoms", [g]) if s.length > 30]).buffer(-130).intersection(line)
+    for s in getattr(g, "geoms", [g]):
+        a, b = np.array(s.coords[0]), np.array(s.coords[-1]); o = np.array(out, float); q = Polygon([a, b, b+o, a+o]); q = q if q.exterior.is_ccw else shapely.geometry.polygon.orient(q); M.cap(q, Y-.3, (255, 255, 255, 255), (20, 0, 0, 0)); print("horizon land", [round(v) for v in (*a, *b)])
+if True:      # the corners between the continued edges
+    for q in (box(x0-FAR, z0-FAR, x0, z0), box(x1, z0-FAR, x1+FAR, z0)): M.cap(q, Y-.4, (255, 255, 255, 255), (20, 0, 0, 0))
 for t in [(i, j) for i in range(-2, 12) for j in range(-14, 6)]:
     bx = box(t[0]*3072-9216, t[1]*3072, t[0]*3072-6144, t[1]*3072+3072)
     for p in polys(far.intersection(bx)):
