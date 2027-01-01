@@ -116,6 +116,10 @@ func _people() -> void:
 	var top := where.keys(); top.sort_custom(func(a: int, b: int) -> bool: return where[a] > where[b]); print("INFO paths most inside buildings: ", top.slice(0, 8).map(func(e: int) -> String: return "%d@%s:%d" % [e, net.ped_nodes[net.ped_edges[e][0]].round(), where[e]]), " of ", top.size())
 	check(float(jump) / seen < 0.001, "nobody teleports: %d jumps in %d samples" % [jump, seen])
 	check(lo > p.target * 0.85, "population stays stable (lowest %d)" % lo)
+	for v in [[Vector3(-250, 230, -700), -150.0], [Vector3(300, 150, -300), 60.0], [Vector3(700, 300, -900), 200.0]]:
+		_view(v[0], v[1], -8.0)
+		for i in p.edge.size(): p.used[i] = 0
+		p.alive = 0; p.prefill(); check(p.alive == p.target, "streets stay populated when looking towards the horizon from %s (%d people)" % [v[0], p.alive])
 	print("INFO pedestrian step %.2f ms average for %d people" % [spent / 1000.0 / n_steps, p.target])
 
 func _idle() -> void:

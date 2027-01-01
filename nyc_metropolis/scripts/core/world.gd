@@ -50,7 +50,7 @@ func _process(dt: float) -> void:
 func _update_focus() -> void:
 	var p := camera.global_position; var f := -camera.global_basis.z; var alt := p.y - 2.6
 	var reach := alt / maxf(0.08, -f.y) if f.y < 0.0 else 4000.0
-	reach = clampf(reach, 0.0, 2200.0) if alt > 120.0 else minf(reach, 90.0)
+	reach = clampf(reach, 0.0, minf(2200.0, 60.0 + alt * 2.5))          # near the horizon, stay with the streets below the viewer
 	var q := p + f * reach
 	focus = Vector3(clampf(q.x, data.district.position.x, data.district.end.x), 2.6, clampf(q.z, data.district.position.y, data.district.end.y))
 	focus_radius = clampf(260.0 + alt * 1.9, 300.0, 2100.0)
