@@ -8,7 +8,7 @@ render_mode cull_back;
 varying vec3 wpos; varying vec3 wnrm; varying vec3 col;
 void vertex() {
 	vec4 ic = INSTANCE_CUSTOM; float age = mod(city_time - ic.x + 64.0, 64.0); float go = ic.y > 0.05 ? 1.0 : 0.0;
-	float t = min(age, ic.w); float part = floor(CUSTOM0.a * 255.0 + 0.5); int look = int(ic.z + 0.5);
+	float t = min(age, ic.w); float part = floor(custom_bytes(CUSTOM0).a * 255.0 + 0.5); int look = int(ic.z + 0.5);
 	float stride = ic.y * 3.9 * (age < ic.w ? age : 0.0) + float(look) ; float amp = go * (age < ic.w ? 1.0 : 0.0) * clamp(0.28 + ic.y * 0.19, 0.0, 0.85);
 	float a = 0.0;
 	if (part > 0.5 && part < 4.5) {

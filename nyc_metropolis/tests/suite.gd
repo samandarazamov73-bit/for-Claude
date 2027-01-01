@@ -131,6 +131,8 @@ func _streaming() -> void:
 	check(peak > base, "detail chunks load as the camera descends (%d from the air, up to %d low down)" % [base, peak]); check(s.loaded == base, "chunks are released again (%d)" % s.loaded)
 	check(absf(Performance.get_monitor(Performance.OBJECT_NODE_COUNT) - nodes0) < 20, "node count returns to its start value (%d, %d)" % [nodes0, Performance.get_monitor(Performance.OBJECT_NODE_COUNT)])
 	check(mem[2] - mem[1] < 6.0, "memory is steady between laps (%.0f, %.0f, %.0f MB)" % mem)
+	for p in 3: w.quality.apply_preset(p); await _idle()
+	check(s._scaled.all(func(g: Variant) -> bool: return is_instance_valid(g)), "quality can change after chunks were released")
 	var hidden := 0
 	for k: CityStreamer.Chunk in s.chunks.values(): for m in k.lite: if m.visible == (k.full != null): hidden += 1
 	check(hidden == 0, "each chunk shows exactly one level of detail")

@@ -63,8 +63,10 @@ func apply(q: Dictionary) -> void:
 	lod0_range = q.lod0; var s: float = q.props; _prop_scale = s
 	for t in _trees:
 		if is_instance_valid(t): (t as MultiMeshInstance3D).multimesh.visible_instance_count = int((t as MultiMeshInstance3D).multimesh.instance_count * q.trees)
-	_scaled = _scaled.filter(func(g: GeometryInstance3D) -> bool: return is_instance_valid(g))
-	for g in _scaled: g.visibility_range_end = float(g.get_meta("r")) * s
+	var keep: Array[GeometryInstance3D] = []
+	for i in _scaled.size():
+		if is_instance_valid(_scaled[i]): keep.append(_scaled[i]); _scaled[i].visibility_range_end = float(_scaled[i].get_meta("r")) * s      # entries of unloaded chunks are dropped here
+	_scaled = keep
 
 func _process(dt: float) -> void:
 	_clock -= dt
@@ -117,7 +119,7 @@ func is_idle() -> bool: return _queue.is_empty()
 
 # ---- instanced props -------------------------------------------------------------------
 func _multimesh(mesh: Mesh, xf: Array[Transform3D], cu: PackedColorArray, mat: Material, rng: float, shadow: bool, parent: Node) -> MultiMeshInstance3D:
-	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_custom_data = true; mm.mesh = mesh; mm.instance_count = xf.size()
+	var mm := CityMaterials.instances(mesh, xf.size())
 	for i in xf.size(): mm.set_instance_transform(i, xf[i]); mm.set_instance_custom_data(i, cu[i])
 	var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; mi.material_override = mat; mi.set_meta("r", rng); mi.visibility_range_end = rng * _prop_scale
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadow else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

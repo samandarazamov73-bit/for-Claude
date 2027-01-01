@@ -10,5 +10,5 @@ void sky() {
 	float l = dot(c, vec3(0.25, 0.6, 0.15)); c = mix(vec3(l), c, 0.86);
 	vec3 haze = vec3(0.66, 0.66, 0.66) * energy; c = mix(c, haze, exp(-max(EYEDIR.y, 0.0) * 14.0) * 0.55);
 	if (EYEDIR.y < 0.0) c = mix(c, vec3(0.16, 0.17, 0.18), smoothstep(0.0, -0.25, EYEDIR.y) * 0.85);      // city below, seen by downward reflections
-	COLOR = mix(c, vec3(0.010, 0.014, 0.028) + vec3(0.06, 0.035, 0.018) * exp(-abs(EYEDIR.y) * 7.0), night);
+	COLOR = mix(c, vec3(0.035, 0.050, 0.095) + vec3(0.16, 0.10, 0.06) * exp(-abs(EYEDIR.y) * 7.0), night);
 }

@@ -17,7 +17,7 @@ var _edges := PackedInt32Array(); var _acc := PackedFloat32Array(); var _centre 
 func setup(w: World) -> void:
 	world = w; net = w.net
 	for n in ["ped0", "ped1", "ped2", "ped3", "ped_l", "dog"]:
-		var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_custom_data = true; mm.mesh = w.streamer.model(n); mm.custom_aabb = AABB(Vector3(-5000, -20, -5000), Vector3(10000, 200, 10000))
+		var mm := CityMaterials.instances(w.streamer.model(n)); mm.custom_aabb = AABB(Vector3(-5000, -20, -5000), Vector3(10000, 200, 10000))
 		var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; mi.material_override = w.mats.person; mi.ignore_occlusion_culling = true; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if n == "ped_l" else GeometryInstance3D.SHADOW_CASTING_SETTING_ON; add_child(mi); mms.append(mm)
 
 func apply(q: Dictionary) -> void:
@@ -129,8 +129,8 @@ func _draw() -> void:
 	for i in edge.size():
 		if not used[i]: continue
 		var p := from[i]; var d2 := p.distance_squared_to(cam); var k := look[i] & 3 if d2 < NEAR * NEAR else 4; var c := cos(yaw[i]); var q := sin(yaw[i]); var h := 0.93 + float(look[i] % 17) * 0.009; var sp := 0.0 if mode[i] == Mode.WAIT else speed[i]; var t0 := fposmod(start[i], 64.0)
-		b[k].append_array([c, 0.0, q * h, p.x, 0.0, h, 0.0, p.y, -q, 0.0, c * h, p.z, t0, sp, float(look[i]), dur[i]]); n[k] += 1
-		if dog[i] and d2 < NEAR * NEAR: b[5].append_array([c, 0.0, q, p.x + c * 0.6 - q * 0.9, 0.0, 1.0, 0.0, p.y, -q, 0.0, c, p.z - q * 0.6 - c * 0.9, t0, sp, float(look[i]), dur[i]]); n[5] += 1
+		b[k].append_array([c, 0.0, q * h, p.x, 0.0, h, 0.0, p.y, -q, 0.0, c * h, p.z, 1.0, 1.0, 1.0, 1.0, t0, sp, float(look[i]), dur[i]]); n[k] += 1
+		if dog[i] and d2 < NEAR * NEAR: b[5].append_array([c, 0.0, q, p.x + c * 0.6 - q * 0.9, 0.0, 1.0, 0.0, p.y, -q, 0.0, c, p.z - q * 0.6 - c * 0.9, 1.0, 1.0, 1.0, 1.0, t0, sp, float(look[i]), dur[i]]); n[5] += 1
 	for k in 6:
 		mms[k].visible_instance_count = n[k]
-		if n[k]: b[k].resize(mms[k].instance_count * 16); mms[k].buffer = b[k]
+		if n[k]: b[k].resize(mms[k].instance_count * 20); mms[k].buffer = b[k]

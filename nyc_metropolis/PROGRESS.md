@@ -1,0 +1,57 @@
+# Progress log
+
+## Status
+
+| | |
+|---|---|
+| Completed districts | None. District 1 is playable, but not signed off: it has not been run on macOS or measured on an M1 |
+| Current district | 1, Lower Manhattan and waterfront |
+| Next milestone | Run `--bench` on the MacBook Air, tune the presets, then finish the gaps below |
+
+## Implemented
+
+- **City:** 7,700 district buildings and about 250,000 skyline buildings at real positions, with mapped heights where known. Seven facade systems, setbacks, cornices, roof equipment, fire escapes, shopfronts.
+- **Landmarks:** One World Trade Center, Brooklyn and Manhattan Bridges modelled individually. Woolworth, 8 Spruce, Brookfield Place and others from mapped parts with matched materials.
+- **Streets:** real street graph with lanes, markings, crosswalks, 64 s signals, lamps, hydrants, bus stops, subway entrances, manholes, parked cars.
+- **Traffic:** ten vehicle types, car following, signal and junction rules, bus and taxi stops, bicycles, pooling.
+- **People:** sidewalks, waiting and crossing on signal, doorways, joggers, dogs, bench sitters, vendors, construction workers.
+- **Water:** 22 vessels on routes checked against the coast, with wakes.
+- **Light:** golden hour with sun shadows baked for the whole city, real-time shadows near the camera, haze, clouds.
+- **Sound:** altitude and distance dependent mix, pooled spatial events.
+- **Performance tools:** threaded chunk streaming, detail levels, instancing, occluders, three presets, all sliders, automatic quality, performance monitor.
+
+## Missing or simplified
+
+- No terrain height: the whole city is flat at street level.
+- Night is a preview of the hooks (windows, lamps, headlights), not a finished look. Sun shadows are baked for one sun position.
+- Vehicles do not change lanes along a block, signal turns, or leave and enter parking spaces. Passengers do not board.
+- People keep to their own slot on the sidewalk; they do not steer around each other.
+- No shop lettering or street-name signs.
+- People and vehicles are simple models, made for views from above. They look basic at street level.
+- Facades of most buildings are chosen by size and mapped material, so individual buildings differ from reality.
+- Sounds are synthesised, not recorded.
+
+## Known issues
+
+- The Brooklyn Bridge sits further away than in the photo (see `docs/VISUAL_DIRECTION.md`).
+- About 0.2 % of sampled vehicles overlap another one, mostly cyclists beside cars and crossing turns.
+- Godot prints "resources still in use at exit" when the project is closed. Memory is steady while it runs.
+- The Compatibility renderer works but is darker and flatter than Mobile.
+
+## Measurements
+
+Measured in a Linux container **without a GPU** (software rendering). Frame rates from there say nothing about a Mac, so none are listed as a result.
+
+| Item | Value |
+|---|---|
+| Start to playable, after import | about 1.5 s |
+| Reference view, High | about 670 draw calls, 1.3 M triangles |
+| Exploration at 150 m, Medium | 609 draw calls, 1.4 M triangles |
+| Heaviest view seen, High | 766 draw calls, 3.1 M triangles |
+| Video memory | 323 to 361 MB |
+| Traffic step, 480 vehicles | about 3 ms |
+| Pedestrian step, 800 people | 0.16 ms average |
+| Three streaming laps | memory unchanged at 350 MB, all chunks released |
+| **Frame rate on MacBook Air M1** | **not measured** |
+
+Behaviour suites: all passing (`tests/run.sh`).

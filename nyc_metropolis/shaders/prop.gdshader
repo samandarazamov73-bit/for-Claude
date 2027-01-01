@@ -13,7 +13,7 @@ float signal_light(float off, float ph, float which) {     // mirrors RoadNetwor
 	return step(abs(st - which), 0.1);
 }
 void vertex() {
-	vec4 ic = INSTANCE_CUSTOM; cu = CUSTOM0; int part = int(CUSTOM0.a * 255.0 + 0.5), em = int(CUSTOM0.b * 255.0 + 0.5), a = int(COLOR.a * 255.0 + 0.5);
+	vec4 ic = INSTANCE_CUSTOM; cu = custom_bytes(CUSTOM0); int part = int(custom_bytes(CUSTOM0).a * 255.0 + 0.5), em = int(custom_bytes(CUSTOM0).b * 255.0 + 0.5), a = int(COLOR.a * 255.0 + 0.5);
 	if (part == 5) { float k = UV.x; VERTEX.z += sin(k * 7.0 - city_time * 6.0) * 0.22 * k + sin(k * 3.0 - city_time * 2.3) * 0.25 * k; VERTEX.y -= k * k * 0.25; }
 	if (part == 9) { float g = city_time * 24.0; VERTEX.xz = mat2(vec2(cos(g), sin(g)), vec2(-sin(g), cos(g))) * VERTEX.xz; }
 	if (part == 10) { VERTEX.y += UV.x * sin(city_time * 7.0 + ic.z * 6.28) * 0.42; }

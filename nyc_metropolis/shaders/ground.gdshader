@@ -8,7 +8,7 @@ uniform sampler2D far_ground : source_color, filter_linear_mipmap, repeat_disabl
 varying vec3 wpos;
 varying vec3 wnrm;
 varying flat float sid;
-void vertex() { wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; wnrm = NORMAL; sid = CUSTOM0.r * 255.0; }
+void vertex() { wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; wnrm = NORMAL; sid = custom_bytes(CUSTOM0).r * 255.0; }
 void fragment() {
 	int s = int(sid + 0.5);
 	vec3 n = normalize(wnrm);
@@ -49,6 +49,6 @@ void fragment() {
 	vec3 T = abs(n.y) > 0.5 ? vec3(1.0, 0.0, 0.0) : vec3(n.z, 0.0, -n.x);
 	NORMAL = normalize((VIEW_MATRIX * vec4(normalize(n + T * dn.x * 0.6 + cross(n, T) * dn.y * 0.6), 0.0)).xyz);
 	ALBEDO = c; ROUGHNESS = rough; SPECULAR = 0.35; METALLIC = 0.0;
-	AO = L.y; AO_LIGHT_AFFECT = 0.0; EMISSION = c * vec3(1.0, 0.62, 0.30) * 0.35 * city_night * step(float(s), 1.5);
+	AO = L.y; AO_LIGHT_AFFECT = 0.0; EMISSION = c * vec3(1.0, 0.62, 0.30) * 0.30 * city_night * step(float(s), 1.5) * (0.35 + nz.g);
 	v_sun = L.x;
 }

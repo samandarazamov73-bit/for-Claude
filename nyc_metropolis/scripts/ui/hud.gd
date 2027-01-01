@@ -21,6 +21,7 @@ func setup(w: World) -> void:
 		var s := HSlider.new(); s.min_value = f[2]; s.max_value = f[3]; s.step = f[4]; s.custom_minimum_size = Vector2(170, 20); s.focus_mode = Control.FOCUS_NONE; widgets[f[0]] = s; s.value_changed.connect(func(x: float) -> void: if not _busy: world.quality.auto = false; world.quality.set_value(f[0], int(x) if f[4] is int and f[4] >= 1 else x)); _row(col, f[1], s)
 	var vol := HSlider.new(); vol.max_value = 1.0; vol.step = 0.05; vol.value = 0.8; vol.custom_minimum_size = Vector2(170, 20); vol.value_changed.connect(func(x: float) -> void: world.audio.master = x); _row(col, "Sound volume", vol)
 	var nt := HSlider.new(); nt.max_value = 1.0; nt.step = 0.05; nt.custom_minimum_size = Vector2(170, 20); nt.value_changed.connect(func(x: float) -> void: world.set_night(x)); _row(col, "Night preview (work in progress)", nt)
+	var credit := Label.new(); credit.text = "Map data © OpenStreetMap contributors, Overture Maps Foundation (ODbL)"; credit.add_theme_font_size_override("font_size", 12); credit.modulate.a = 0.7; col.add_child(credit)
 	world.quality.changed.connect(_sync); _sync()
 
 func _row(col: VBoxContainer, text: String, c: Control) -> void:

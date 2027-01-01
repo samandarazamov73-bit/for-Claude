@@ -5,6 +5,12 @@ extends RefCounted
 var building: ShaderMaterial; var ground: ShaderMaterial; var water: ShaderMaterial; var prop: ShaderMaterial
 var tree: ShaderMaterial; var person: ShaderMaterial; var wake: ShaderMaterial; var clouds: ShaderMaterial; var sky: ShaderMaterial
 
+## Instanced mesh with per-instance data. Colours are always on: without them the Compatibility renderer misreads the custom data.
+static func instances(mesh: Mesh, count := 0) -> MultiMesh:
+	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = true; mm.use_custom_data = true; mm.mesh = mesh; mm.instance_count = count
+	for i in count: mm.set_instance_color(i, Color.WHITE)
+	return mm
+
 func _init(data: CityData) -> void:
 	var t := "res://assets/textures/"
 	building = _make("building", data, {"wall_albedo": load(t + "walls_albedo.jpg"), "wall_nr": load(t + "walls_nr.jpg")})

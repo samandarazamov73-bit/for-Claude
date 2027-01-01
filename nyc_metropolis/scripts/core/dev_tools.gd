@@ -13,6 +13,7 @@ func setup(w: World) -> void:
 		elif a.begins_with("--night="): w.set_night(float(a.trim_prefix("--night=")))
 		elif a.begins_with("--bench="): bench = float(a.trim_prefix("--bench="))
 		elif a == "--stats": stats = true
+		elif a == "--settings": stats = true; w.hud.panel.visible = true
 	if not shots.is_empty(): w.quality.auto = false; w.hud.visible = stats; w.hud.dbg_box.visible = stats; _shoot(shots, out)
 	elif bench > 0.0: _bench(bench)
 
@@ -27,7 +28,7 @@ func _shoot(shots: Array, out: String) -> void:
 		var n := int((float(p[2]) if p.size() > 2 else 1.0) * 10.0)
 		for i in n: world._process(0.1)
 		get_viewport().disable_3d = true          # software renderers: do not draw frames nobody looks at
-		var guard := 0
+		var guard := 0; world.streamer._clock = 0.0
 		while guard < 400 and (guard < 4 or not world.streamer.is_idle()): await get_tree().process_frame; guard += 1
 		get_viewport().disable_3d = false
 		for i in 2: await RenderingServer.frame_post_draw

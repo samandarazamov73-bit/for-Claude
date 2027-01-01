@@ -13,6 +13,8 @@ uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
 varying float v_sun;
 varying float v_rough;
 
+// per-vertex surface data: four bytes baked into two floats
+vec4 custom_bytes(vec4 c) { vec2 h = floor(c.xy / 256.0); return vec4(c.x - h.x * 256.0, h.x, c.y - h.y * 256.0, h.y) / 255.0; }
 float hash21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 vec3 hash23(vec2 p) { vec3 q = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973)); q += dot(q, q.yxz + 33.33); return fract((q.xxy + q.yzz) * q.zyx); }
 

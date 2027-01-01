@@ -5,7 +5,7 @@ extends Node3D
 var world: World; var gulls: MultiMesh; var heli: MeshInstance3D; var cranes: Array = []; var flocks: Array[Vector3] = [Vector3(-180, 26, 330), Vector3(560, 20, 120), Vector3(1250, 34, 30), Vector3(-420, 24, -300)]
 
 func setup(w: World) -> void:
-	world = w; gulls = MultiMesh.new(); gulls.transform_format = MultiMesh.TRANSFORM_3D; gulls.use_custom_data = true; gulls.mesh = w.streamer.model("gull"); gulls.instance_count = 44; gulls.custom_aabb = AABB(Vector3(-3000, 0, -3000), Vector3(6000, 200, 6000))
+	world = w; gulls = CityMaterials.instances(w.streamer.model("gull"), 44); gulls.custom_aabb = AABB(Vector3(-3000, 0, -3000), Vector3(6000, 200, 6000))
 	for i in 44: gulls.set_instance_custom_data(i, Color(0, 0, randf(), 0))
 	var mi := MultiMeshInstance3D.new(); mi.multimesh = gulls; mi.material_override = w.mats.prop; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(mi)
 	heli = MeshInstance3D.new(); heli.mesh = w.streamer.model("helicopter"); heli.material_override = w.mats.prop; add_child(heli)

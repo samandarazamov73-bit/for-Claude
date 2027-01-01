@@ -36,7 +36,7 @@ func setup(w: World) -> void:
 		for lod in 2:
 			var n := MODEL[k] + ("_l" if lod == 1 else "")
 			if lod == 1 and k > VAN: row.append(null); continue
-			var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_custom_data = true; mm.mesh = w.streamer.model(n); mm.custom_aabb = AABB(Vector3(-5000, -50, -5000), Vector3(10000, 400, 10000))
+			var mm := CityMaterials.instances(w.streamer.model(n)); mm.custom_aabb = AABB(Vector3(-5000, -50, -5000), Vector3(10000, 400, 10000))
 			var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; mi.material_override = w.mats.prop; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if lod == 0 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mi.ignore_occlusion_culling = true; add_child(mi); row.append(mm)
 		mms.append(row)
 
@@ -232,10 +232,10 @@ func _draw() -> void:
 		if not used[i]: continue
 		var p := pos[i]; var k := kind[i] * 2; if kind[i] <= VAN and p.distance_squared_to(cam) > LOD_NEAR * LOD_NEAR: k += 1
 		var c := cos(yaw[i]); var q := sin(yaw[i]); cnt[k] += 1
-		(bufs[k] as PackedFloat32Array).append_array([c, 0.0, q, p.x, 0.0, 1.0, 0.0, p.y, -q, 0.0, c, p.z, float(paint[i]), float((paint[i] * 7 + i) % 24), float(brake[i]), 0.0])
+		(bufs[k] as PackedFloat32Array).append_array([c, 0.0, q, p.x, 0.0, 1.0, 0.0, p.y, -q, 0.0, c, p.z, 1.0, 1.0, 1.0, 1.0, float(paint[i]), float((paint[i] * 7 + i) % 24), float(brake[i]), 0.0])
 	for k in MODEL.size() * 2:
 		var mm: MultiMesh = mms[k >> 1][k & 1]
 		if mm == null: continue
 		mm.visible_instance_count = cnt[k]
 		if cnt[k] == 0: continue
-		var b: PackedFloat32Array = bufs[k]; b.resize(mm.instance_count * 16); mm.buffer = b
+		var b: PackedFloat32Array = bufs[k]; b.resize(mm.instance_count * 20); mm.buffer = b

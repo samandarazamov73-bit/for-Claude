@@ -28,7 +28,7 @@ void fragment() {
 	}
 	float fres = 0.02 + 0.98 * pow(1.0 - clamp(dot(-V, wn), 0.0, 1.0), 5.0);
 	vec3 deep = mix(vec3(0.0085, 0.020, 0.031), vec3(0.018, 0.036, 0.044), cur * 0.8);
-	float foam = 0.4 * smoothstep(0.86, 1.0, gust) * smoothstep(0.55, 0.9, texture(noise_tex, p * 0.045 + city_time * 0.01).a) * (1.0 - smoothstep(700.0, 2500.0, d));
+	float foam = 0.4 * smoothstep(0.86, 1.0, gust) * smoothstep(0.55, 0.9, texture(noise_tex, p * 0.045 + city_time * 0.01).a) * (1.0 - smoothstep(120.0, 600.0, d));
 	ALBEDO = mix(deep, vec3(0.5), foam * 0.25);
 	ROUGHNESS = mix(0.16, 0.34, sqrt(far)); SPECULAR = 0.32; METALLIC = 0.0;
 	AO = mix(1.0, 0.30, hit * 0.9) * mix(0.75, 1.0, L.y); AO_LIGHT_AFFECT = 0.0;

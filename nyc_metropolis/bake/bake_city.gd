@@ -2,7 +2,7 @@
 ## Usage: godot --headless --path . --script res://bake/bake_city.gd -- <pipeline_out_dir>
 extends SceneTree
 
-const FLAGS := Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES | (Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
+const FLAGS := Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES | (Mesh.ARRAY_CUSTOM_RG_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
 
 func _init() -> void:
 	var src := OS.get_cmdline_user_args()[0]
@@ -72,7 +72,10 @@ func _mesh(path: String, occ: bool) -> Dictionary:
 	var cb := f.get_buffer(nv * 4); var col := PackedColorArray(); col.resize(nv)
 	for i in nv: col[i] = Color8(cb[i * 4], cb[i * 4 + 1], cb[i * 4 + 2], cb[i * 4 + 3])
 	a[Mesh.ARRAY_COLOR] = col
-	a[Mesh.ARRAY_CUSTOM0] = f.get_buffer(nv * 4)
+	# four bytes per vertex stored as two floats: the Compatibility renderer of Godot 4.5 reads only the first byte of RGBA8 custom data
+	var kb := f.get_buffer(nv * 4); var cu := PackedFloat32Array(); cu.resize(nv * 2)
+	for i in nv: cu[i * 2] = kb[i * 4] + kb[i * 4 + 1] * 256; cu[i * 2 + 1] = kb[i * 4 + 2] + kb[i * 4 + 3] * 256
+	a[Mesh.ARRAY_CUSTOM0] = cu
 	a[Mesh.ARRAY_INDEX] = f.get_buffer(ni * 4).to_int32_array()
 	if occ:
 		var q := ArrayOccluder3D.new(); q.set_arrays(a[Mesh.ARRAY_VERTEX], a[Mesh.ARRAY_INDEX])

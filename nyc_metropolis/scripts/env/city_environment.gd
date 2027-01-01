@@ -6,7 +6,8 @@ const SUN_AZ := 238.0
 const SUN_EL := 24.0
 const SUN_COLOR := Color(1.0, 0.80, 0.58)
 const SUN_ENERGY := 4.1
-const EXPOSURE := 0.80
+const AMBIENT := 0.62
+const EXPOSURE := 0.74
 const PANO_SUN_U := 0.6092                ## column of the sun in the sky panorama
 var world: World
 var sun: DirectionalLight3D
@@ -24,14 +25,16 @@ func setup(w: World) -> void:
 	sun.look_at_from_position(to_sun * 100.0, Vector3.ZERO)
 	sun.light_color = SUN_COLOR; sun.light_energy = SUN_ENERGY; sun.light_angular_distance = 0.5
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS; sun.directional_shadow_max_distance = 190.0; sun.shadow_bias = 0.06; sun.shadow_normal_bias = 1.2; sun.directional_shadow_fade_start = 0.75
+	var compat := RenderingServer.get_current_rendering_method() == "gl_compatibility"        # the fallback renderer gathers less sky light
 	var env := Environment.new(); var sky := Sky.new(); var sm := world.mats.sky
 	sm.set_shader_parameter("yaw", PANO_SUN_U - (wrapf(SUN_AZ, -180.0, 180.0) / 360.0 + 0.5))
 	sky.sky_material = sm; sky.radiance_size = Sky.RADIANCE_SIZE_128; sky.process_mode = Sky.PROCESS_MODE_QUALITY
 	env.background_mode = Environment.BG_SKY; env.sky = sky
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY; env.ambient_light_energy = 0.62; env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY; env.ambient_light_energy = AMBIENT; env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES; env.tonemap_exposure = EXPOSURE; env.tonemap_white = 7.0
 	env.fog_enabled = true; env.fog_mode = Environment.FOG_MODE_EXPONENTIAL; env.fog_density = 0.000052; env.fog_light_color = Color(0.52, 0.58, 0.66); env.fog_light_energy = 0.62; env.fog_sun_scatter = 0.10; env.fog_aerial_perspective = 0.35; env.fog_sky_affect = 0.0
-	env.adjustment_enabled = true; env.adjustment_contrast = 1.10; env.adjustment_saturation = 0.94
+	env.adjustment_enabled = true; env.adjustment_contrast = 1.17; env.adjustment_saturation = 0.94
+	if compat: env.ambient_light_color = Color(0.72, 0.80, 0.92); env.ambient_light_sky_contribution = 0.35; env.ambient_light_energy = 2.3; env.adjustment_contrast = 1.0
 	env.glow_enabled = false; env.glow_intensity = 0.35; env.glow_bloom = 0.02; env.glow_hdr_threshold = 1.4
 	we = WorldEnvironment.new(); we.environment = env; add_child(we)
 	water = MeshInstance3D.new(); var pm := PlaneMesh.new(); pm.size = Vector2(90000, 90000); pm.subdivide_width = 24; pm.subdivide_depth = 24; water.mesh = pm; water.material_override = world.mats.water; water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; water.position = Vector3(0, 0, -4000); add_child(water)
@@ -48,5 +51,5 @@ func apply(q: Dictionary) -> void:
 func set_night(n: float) -> void:
 	night = clampf(n, 0.0, 1.0); var e := we.environment
 	RenderingServer.global_shader_parameter_set("city_night", night); world.mats.sky.set_shader_parameter("night", night)
-	sun.light_energy = lerpf(SUN_ENERGY, 0.10, night); sun.light_color = SUN_COLOR.lerp(Color(0.55, 0.68, 1.0), night)
-	e.fog_light_color = Color(0.52, 0.58, 0.66).lerp(Color(0.07, 0.065, 0.085), night); e.tonemap_exposure = lerpf(EXPOSURE, 1.7, night)
+	sun.light_energy = lerpf(SUN_ENERGY, 0.16, night); sun.light_color = SUN_COLOR.lerp(Color(0.55, 0.68, 1.0), night)
+	e.fog_light_color = Color(0.52, 0.58, 0.66).lerp(Color(0.07, 0.065, 0.085), night); e.tonemap_exposure = lerpf(EXPOSURE, 1.25, night)

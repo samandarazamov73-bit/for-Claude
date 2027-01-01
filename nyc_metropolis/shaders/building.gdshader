@@ -18,7 +18,7 @@ float pulse(float a, float b, float x, float w) { w = max(w, 0.0005); return (pu
 void vertex() {
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	wnrm = normalize(mat3(MODEL_MATRIX) * NORMAL);
-	cus = CUSTOM0; tint = COLOR;
+	cus = custom_bytes(CUSTOM0); tint = COLOR;
 }
 
 void fragment() {
@@ -97,11 +97,11 @@ void fragment() {
 			vec3 sc2 = hash23(vec2(floor(p.x / 3.0), seed)); vec3 sign_c = mix(vec3(0.05), mix(vec3(dot(sc2, vec3(0.33))) * 0.4, sc2 * 0.35 + 0.03, 0.45), 0.85);
 			float band = pulse(0.78, 0.95, p.y, fw.y) * step(0.3, sc2.y); wall = mix(wall * 0.75, sign_c, band * 0.9);
 			gl = mix(vec3(0.05, 0.045, 0.04), vec3(0.20, 0.15, 0.10), smoothstep(0.45, 0.85, texture(noise_tex, p * vec2(0.21, 0.13) + r.xy).r) * smoothstep(0.75, 0.15, f.y) * (1.0 - far));
-			emi += pane * vec3(1.0, 0.72, 0.42) * (0.05 + 1.5 * city_night) * step(0.35, sc2.z) * 0.9;
-			emi += band * sign_c * (0.25 + 2.5 * city_night);
+			emi += pane * vec3(1.0, 0.72, 0.42) * (0.05 + 0.75 * city_night) * step(0.35, sc2.z) * 0.9;
+			emi += band * sign_c * (0.25 + 1.2 * city_night);
 		}
 		float lit_w = step(mix(0.985, 0.60, city_night), mix(r.y, rb.y, 0.35));
-		emi += pane * mix(vec3(1.0, 0.70, 0.38), vec3(0.85, 0.92, 1.0), step(0.75, rb.z)) * mix(lit_w, mix(0.01, 0.36, city_night), far) * mix(0.25, 1.15, city_night) * (shop ? 0.0 : 1.0);
+		emi += pane * mix(vec3(1.0, 0.70, 0.38), vec3(0.85, 0.92, 1.0), step(0.75, rb.z)) * mix(lit_w, mix(0.01, 0.30, city_night), far) * mix(0.25, 0.85, city_night) * (shop ? 0.0 : 1.0);
 		vec3 frame_c = style == 0 ? mix(vec3(0.42, 0.40, 0.36), vec3(0.07), step(0.5, hash21(vec2(seed, 3.0)))) : (glassy ? base * 0.45 + 0.03 : vec3(0.10, 0.095, 0.09));
 		vec3 open = mix(frame_c, gl, clamp(pane / max(win, 0.01), 0.0, 1.0));
 		float gsh = mix(shade, 0.84, far * 0.5);
