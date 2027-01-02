@@ -259,8 +259,10 @@ def test_checker_finds_each_defect():
     c = _square(10, 10, 40)
     c.segs.append(("L", (10, 10)))
     assert "repeated_end" in _found(_file(Obj([c], red)))
-    arc = ("C", (5, 40), (5, 20), (10, 10))  # a curve back to the start, lines elsewhere
-    assert "repeated_end" in _found(_file(Obj([Contour((10, 10), [("L", (50, 10)), ("L", (50, 50)), ("L", (10, 50)), arc], True)], red)))
+    for end, found in (((10, 10), set()), ((10, 10.1), {"loose_end"})):  # a curve has to come back to the start
+        c = Contour((10, 10), [("L", (50, 10)), ("L", (50, 50)), ("L", (10, 50)), ("C", (5, 40), (5, 20), end)], True)
+        assert _found(_file(Obj([c], red))) >= found and not _found(_file(Obj([c], red))) & {"repeated_end"}
+        assert ("loose_end" in _found(_file(Obj([c], red)))) == bool(found)
     c = _square(10, 10, 40)
     c.segs.insert(0, ("L", (30, 10)))
     assert "collinear" in _found(_file(Obj([c], red)))

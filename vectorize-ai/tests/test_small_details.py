@@ -50,6 +50,14 @@ def test_short_straight_edges_stay_straight(fmt, quality, blur, seed, curved):
     assert sum(r[1] for r in rows) <= curved
 
 
+def test_straight_edges_of_an_enlarged_picture():
+    """A picture reduced, compressed and enlarged again: no side waves."""
+    data, truth, size = necks("JPEG", 85, 0.0, 2, n=4, enlarged=(0.5, 75))
+    rows = sides(drawn(data), truth, size)
+    assert max(r[0] for r in rows) <= 0.35
+    assert sum(r[1] for r in rows) == 0
+
+
 def test_jpeg_brightness_is_read_from_the_file():
     """Turning a JPEG into RGB clips the values around sharp edges; brightness
     computed back from them makes shapes too heavy."""

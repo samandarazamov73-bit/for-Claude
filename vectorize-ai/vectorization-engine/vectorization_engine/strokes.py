@@ -197,6 +197,8 @@ def cuts(c, thick: float):
         # the middle of the turning is the tip
         same = np.nonzero(np.abs(w - w[o]) < math.radians(12))[0]
         near = same[np.minimum(np.abs(s[same] - so), total - np.abs(s[same] - so)) < reach / 2]
+        if not len(near):  # (an outline without any width)
+            continue
         off = (s[near] - so + total / 2) % total - total / 2
         so = (so + 0.5 * (off.min() + off.max())) % total
         taken.append(so)

@@ -27,7 +27,7 @@ from scipy import ndimage, sparse
 
 from geometry_engine import CubicBezier, Line
 
-from . import forms, strokes
+from . import forms, sides, strokes
 from .graph import VectorGraph
 
 TRACE: list | None = None  # rejected states, for diagnosis
@@ -1125,7 +1125,10 @@ def _tidy(c: Chain, tol: float) -> None:
                     a, h, b = c.seg(seg)
                     h = h.copy()
                     h[end] = a + (b - a) / 3 if end == 0 else b - (b - a) / 3
-                    c.h[seg] = h
+                    # (the needle tip of a long shape turns as far; there
+                    # this would bend the whole side)
+                    if 0.45 * np.hypot(*(h[end] - c.h[seg][end])) <= max(tol, 0.25):
+                        c.h[seg] = h
     if not _crossing(c):
         return
     for i in range(m):  # a curve drawn as its chord costs the least
@@ -1176,6 +1179,26 @@ def _crossing(c: Chain) -> bool:
     if not c.closed:
         pts.append(c.p[-1][None])
     return crosses_itself(np.concatenate(pts), c.closed)
+
+
+def _finish_sides(graph: VectorGraph, f, chains, img, mirror, adapt: bool) -> None:
+    """Single sides of a finished outline against the picture (``sides``)."""
+    c = chains[f.id]
+    first, second = (np.zeros(4) if s < 0 else _pm(graph.color_of(graph.shapes[s])) for s in (f.left, f.right))
+    if adapt:
+        first, second = first @ LUMA, second @ LUMA
+    # (in letters the structure search has settled the sides already)
+    q = sides.finish(c, sides.Picture(img, first, second), np.ptp(np.array(c.p), axis=0).max() >= 24)
+    if q is None:
+        return
+    if f.id in mirror:  # still symmetric
+        for k, a in mirror[f.id]:
+            r = [m for m in (forms.mirrored(q, k, a, up) for up in (True, False)) if m is not None]
+            r = [(max(forms.distance(forms.outline(m), c).max(), forms.distance(forms.outline(c), m).max()), i, m) for i, m in enumerate(r)]
+            if not r:
+                return
+            q = min(r, key=lambda v: v[:2])[2]
+    chains[f.id] = q
 
 
 def _copies(graph: VectorGraph, chains, prims, mirror, tol: float = 0.15) -> None:
@@ -1388,6 +1411,12 @@ def refine_graph(graph: VectorGraph, rgba: np.ndarray, *, psf: float, noise: flo
         stats["outlines"] += len(ids)
         stats["before"] += c0
         stats["after"] += c1
+    if tol > 0:
+        for iid in chains:
+            f = graph.interfaces[iid]
+            if f.border or iid in keep or contrast[iid] < 12:
+                continue
+            _finish_sides(graph, f, chains, img, mirror, adapt)
     _copies(graph, chains, prims, mirror)
     for iid, c in chains.items():
         if not c.fixed and iid not in keep:

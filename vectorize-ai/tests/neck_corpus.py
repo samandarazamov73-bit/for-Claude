@@ -39,9 +39,10 @@ def _fillet(p, r):
     return np.concatenate(out)
 
 
-def necks(fmt="JPEG", quality=88, blur=0.0, seed=1, n=12, subsampling=2):
+def necks(fmt="JPEG", quality=88, blur=0.0, seed=1, n=12, subsampling=2, enlarged=None):
     """(picture, [Neck]): ``n`` bottles with sides slanted by up to 2.5 px
-    over some 24 px and fillets of 0 to 3 px."""
+    over some 24 px and fillets of 0 to 3 px. ``enlarged`` = (factor,
+    quality): first reduced by the factor, compressed and brought back."""
     from vector_check import winding
 
     rng = np.random.default_rng(seed)
@@ -65,6 +66,11 @@ def necks(fmt="JPEG", quality=88, blur=0.0, seed=1, n=12, subsampling=2):
     im = Image.fromarray(np.round(255 * (1 - a) + np.array((238, 24, 32), np.float32) * a).astype(np.uint8))
     if blur:
         im = im.filter(ImageFilter.GaussianBlur(blur))
+    if enlarged:
+        f, q = enlarged
+        buf = io.BytesIO()
+        im.resize((round(w * f), round(h * f)), Image.BOX).save(buf, "JPEG", quality=q)
+        im = Image.open(io.BytesIO(buf.getvalue())).convert("RGB").resize((w, h), Image.BICUBIC)
     buf = io.BytesIO()
     im.save(buf, fmt, **({"quality": quality, "subsampling": subsampling} if fmt == "JPEG" else {}))
     return buf.getvalue(), out, (w, h)

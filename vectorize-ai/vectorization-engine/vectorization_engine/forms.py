@@ -295,9 +295,10 @@ def _pieces(m) -> int:
     return int((np.diff(m.astype(int)) == 1).sum()) + int(m[0])
 
 
-def put_side(c, s0: float, s1: float, kind: str):
+def put_side(c, s0: float, s1: float, kind: str, fit=None):
     """``c`` with the stretch between two arc lengths replaced by one line
-    or one arc bending one way; None if that cannot be done."""
+    or one arc bending one way; None if that cannot be done. ``fit``: how far
+    its ends move to the left of the chord, and the rise of the arc."""
     from .refine import _split
 
     n = c.n_seg()
@@ -336,6 +337,8 @@ def put_side(c, s0: float, s1: float, kind: str):
     a, b = (hi, lo + m) if wrap else (lo, hi)
     if b - a < 1 or b - a >= q.n_seg() or (not c.closed and b > m - 1):
         return None
+    if fit is not None and not _move_ends(q, a % m, b % m, fit):
+        return None
     A, B = q.p[a % m], q.p[b % m]
     seg = None
     if kind == "arc":
@@ -345,6 +348,8 @@ def put_side(c, s0: float, s1: float, kind: str):
         x = ((pts - A) @ ch) / (ch @ ch)
         o = ((pts - A) @ nrm) / (ch @ ch)
         sag = float((o * x * (1 - x)).sum() / max(((x * (1 - x)) ** 2).sum(), 1e-9))  # parabola
+        if fit is not None:
+            sag = fit[2] / float(np.hypot(*ch))
         seg = np.array([A + ch / 3 + nrm * sag / 3, B - ch / 3 + nrm * sag / 3])
     keep = [j % m for j in range(b, a + m)] if c.closed else None
     if c.closed:
@@ -359,7 +364,54 @@ def put_side(c, s0: float, s1: float, kind: str):
     for j in range(k):  # a joint of two lines is a corner
         if (c.closed or 0 < j < k - 1) and q.h[j - 1] is None and q.h[j % len(q.h)] is None:
             q.smooth[j] = False
+    if fit is not None and not _smooth_ends(q, B):
+        return None
     return q
+
+
+def _move_ends(q, a: int, b: int, fit) -> bool:
+    """Ends of a side put where the picture has them: a corner slides along
+    the side it shares with the stretch's neighbour."""
+    ch = q.p[b] - q.p[a]
+    L = float(np.hypot(*ch))
+    if L < 1e-6:
+        return False
+    u = ch / L
+    nrm = np.array([-u[1], u[0]])
+    n = q.n_seg()
+    for i, e, out, near in ((a, fit[0], a - 1, 1), (b, fit[1], b, 0)):
+        if not q.closed and i in (0, len(q.p) - 1):
+            continue  # (shared with other outlines)
+        t = q.tangent(out % n, near == 1)
+        by = nrm * e
+        if not q.smooth[i] and abs(float(t @ nrm)) > 0.35:
+            by = t * (e / float(t @ nrm))
+        q.p[i] = q.p[i] + by
+        if q.h[out % n] is not None:
+            h = q.h[out % n].copy()
+            h[near] = h[near] + by
+            q.h[out % n] = h
+    return True
+
+
+def _smooth_ends(q, B) -> bool:
+    """The neighbours of a new side, which ends at ``B``, turned into its
+    direction where they meet it smoothly; False if one would turn far."""
+    n = q.n_seg()
+    i = min(range(len(q.p)), key=lambda j: float(np.hypot(*(q.p[j] - B))))  # its last node
+    for node, seg, end in ((i, i % n, 0), ((i - 1) % len(q.p), (i - 2) % n, 1)):
+        if not q.smooth[node] or not (q.closed or 0 < node < len(q.p) - 1):
+            continue
+        t = q.turn(node)
+        if abs(t) > math.radians(25) or q.h[seg] is None and abs(t) > 1e-3:
+            return False
+        if q.h[seg] is not None:
+            w = t if end else -t
+            h = q.h[seg].copy()
+            cs, sn = math.cos(w), math.sin(w)
+            h[end] = q.p[node] + np.array([[cs, -sn], [sn, cs]]) @ (h[end] - q.p[node])
+            q.h[seg] = h
+    return True
 
 
 def _absorb(q, i: int, crumb: float = 2.2) -> None:

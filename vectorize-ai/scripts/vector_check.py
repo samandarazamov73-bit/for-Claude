@@ -377,7 +377,7 @@ def render_labels(f: VectorFile, k: float = 4.0, rule: str | None = None, window
 
 def check(f: VectorFile, background: str = "transparent", bg=(255, 255, 255), unit: float = 1.0) -> dict[str, list]:
     """Rule -> violations. ``unit`` = file units per source pixel."""
-    v: dict[str, list] = {k: [] for k in ("strokes", "raster", "duplicates", "background", "open", "repeated_end", "self_intersection", "collinear", "micro", "tilted", "direction", "fill_rule")}
+    v: dict[str, list] = {k: [] for k in ("strokes", "raster", "duplicates", "background", "open", "repeated_end", "loose_end", "self_intersection", "collinear", "micro", "tilted", "direction", "fill_rule")}
     if f.images:
         v["raster"].append(f.images)
     seen: dict = {}
@@ -399,10 +399,13 @@ def check(f: VectorFile, background: str = "transparent", bg=(255, 255, 255), un
             seen.setdefault(key, (oi, ci))
             if not c.closed:
                 v["open"].append((oi, ci))
-            # a contour with any straight side can begin after it and leave the
-            # side to closepath; only one made of curves alone has to return
-            if c.segs and any(q[0] == "L" for q in c.segs) and math.dist(c.segs[-1][-1], c.start) < 1e-6:
+            # a straight last side is left to closepath; a curve that closes
+            # the contour has to end in the very point it began in
+            gap = math.dist(c.segs[-1][-1], c.start) if c.segs else 1.0
+            if c.segs and c.segs[-1][0] == "L" and gap < 1e-6:
                 v["repeated_end"].append((oi, ci))
+            if c.segs and c.segs[-1][0] == "C" and 1e-6 < gap < 0.25 * unit:
+                v["loose_end"].append((oi, ci, round(gap, 4)))
             if p.shape[0] >= 4 and not LinearRing(p).is_simple:
                 v["self_intersection"].append((oi, ci, tuple(p.mean(0).round(1))))
             E = list(c.edges())
