@@ -27,5 +27,5 @@ void vertex() {
 void fragment() {
 	vec3 n = normalize(wnrm); vec3 L = city_light(wpos, n); vec3 c = decode(texture(colour_tex, UV).rgb), m = texture(mask_tex, UV).rgb; float s = m.b * 3.0;
 	c = mix(c, top * s, m.r * tint.x); c = mix(c, legs * s, m.g * tint.y);
-	ALBEDO = encode(c); ROUGHNESS = 0.85; SPECULAR = 0.25; AO = L.y; AO_LIGHT_AFFECT = 0.0; v_sun = L.x;
+	ALBEDO = encode(c); ROUGHNESS = 0.85; SPECULAR = 0.25; EMISSION = encode(c * night_glow(wpos)); AO = L.y; AO_LIGHT_AFFECT = 0.0; v_sun = L.x;
 }

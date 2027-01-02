@@ -31,9 +31,9 @@ def geoms(rows):
 def name_of(r):
     return (r.get("names") or {}).get("primary") or ""
 
-# ---- bounded footprint of district 1 -------------------------------------------------
-_x0, _z0 = ll(-74.0225, 40.7212); _x1, _z1 = ll(-73.9805, 40.6895)
-DIST = (math.floor(_x0 / CHUNK) * CHUNK, math.floor(_z0 / CHUNK) * CHUNK, math.ceil(_x1 / CHUNK) * CHUNK, math.ceil(_z1 / CHUNK) * CHUNK)
+# ---- detailed area: Manhattan from The Battery to Central Park, with the facing Brooklyn and Queens shore --------
+DIST = (-1024.0, -7680.0, 4864.0, 1792.0)          # whole chunks
+TILE = 1536.0           # 6 x 6 chunks: merged, light version of the detailed area seen from afar
 DBOX = box(*DIST)
 _c0 = ll(-74.0650, 40.8600); _c1 = ll(-73.8950, 40.6700)
 CTX = (_c0[0] + 80, _c0[1] + 80, _c1[0] - 80, _c1[1] - 80)
@@ -185,6 +185,25 @@ class Bridge:
 BROOKLYN = Bridge("Brooklyn Bridge", (1282, -419), (1618, -67), [(-641, STREET_Y+.1), (-283, 27), (0, 36.5), (243, 41), (486.6, 36.5), (770, 27), (985, STREET_Y+.1)], 26)
 MANHATTAN = Bridge("Manhattan Bridge", (1860, -590), (2034, -180), [(-835, STREET_Y+.1), (-250, 31), (0, 38), (222, 41.5), (445.4, 38), (695, 31), (1138, STREET_Y+.1)], 36)
 WILLIAMSBURG = Bridge("Williamsburg Bridge", (3268, -1211), (3721, -1029), [(-880, STREET_Y+.1), (-182, 34), (0, 38), (244, 42), (488, 38), (670, 34), (1180, STREET_Y+.1)], 36)
+
+QUEENSBORO = Bridge("Queensboro Bridge", (4591, -6151), (5332, -5729), [(-430, STREET_Y+.1), (-150, 31), (0, 41), (426, 43), (853, 41), (1400, 25), (1790, STREET_Y+.1)], 26)
+BRIDGES = {b.name: b for b in (BROOKLYN, MANHATTAN, WILLIAMSBURG, QUEENSBORO)}
+
+def cells(g, size=CHUNK):
+    """{(i, j): part of g inside that grid cell}; halving with the fast rectangle clipper keeps it cheap even for a polygon as big as the city"""
+    out = {}; A = 0.0
+    def go(g, i0, j0, i1, j1):
+        if g.is_empty: return
+        if i1-i0 == 1 and j1-j0 == 1: out[i0, j0] = g if g.is_valid else shapely.make_valid(g); return
+        if i1-i0 >= j1-j0: m = (i0+i1)//2; a, b = (i0, j0, m, j1), (m, j0, i1, j1)
+        else: m = (j0+j1)//2; a, b = (i0, j0, i1, m), (i0, m, i1, j1)
+        for q in (a, b): go(shapely.clip_by_rect(g, q[0]*size, q[1]*size, q[2]*size, q[3]*size), *q)
+    for p in polys(g):
+        x0, z0, x1, z1 = p.bounds; mine, out = out, {}; go(p, int(math.floor(x0/size)), int(math.floor(z0/size)), int(math.floor(x1/size))+1, int(math.floor(z1/size))+1)
+        if abs(sum(c.area for c in out.values())-p.area) > .002*p.area+.5: print("  exact cut needed", round(p.area)); out = {k: shapely.make_valid(p.intersection(box(k[0]*size, k[1]*size, (k[0]+1)*size, (k[1]+1)*size))) for k in out}
+        for k, c in out.items(): mine.setdefault(k, []).append(c)
+        out = mine
+    return {k: shapely.geometry.GeometryCollection(v) for k, v in out.items()}
 
 def autosmooth(v, t, ang=38):
     """Unshare triangle soup, average normals under a crease angle."""

@@ -21,6 +21,7 @@ void vertex() {
 	VERTEX.z -= ic.y * t / length(MODEL_MATRIX[2].xyz);
 	int al = int(COLOR.a * 255.0 + 0.5); col = COLOR.rgb * COLOR.rgb;
 	if (al < 20) col = PAINT[12 + (look & 31) % 12]; else if (al < 90) col = CLOTH[(look >> 5) & 7]; else if (al < 160) col = SKINS[(look >> 8) & 3];
+	else if (al < 200) col *= (look % 5 == 0) ? vec3(0.55, 0.50, 0.44) : (look % 5 == 1) ? vec3(0.045, 0.040, 0.038) : (look % 5 == 2) ? vec3(0.34, 0.20, 0.09) : (look % 5 == 3) ? vec3(0.14, 0.075, 0.035) : vec3(0.46, 0.34, 0.19);      // dogs
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; wnrm = normalize(mat3(MODEL_MATRIX) * NORMAL);
 }
-void fragment() { vec3 n = normalize(wnrm); vec3 L = city_light(wpos, n); ALBEDO = encode(col); ROUGHNESS = 0.9; SPECULAR = 0.2; AO = L.y; AO_LIGHT_AFFECT = 0.0; v_sun = L.x; }
+void fragment() { vec3 n = normalize(wnrm); vec3 L = city_light(wpos, n); ALBEDO = encode(col); ROUGHNESS = 0.9; SPECULAR = 0.2; EMISSION = encode(col * night_glow(wpos)); AO = L.y; AO_LIGHT_AFFECT = 0.0; v_sun = L.x; }

@@ -27,8 +27,8 @@ void fragment() {
 		float an = atan(wn.z, wn.x); vec4 b0 = texture(noise_tex, vec2(an * 0.55, wpos.y * 0.10)), b1 = texture(noise_tex, vec2(an * 1.9 + 0.3, wpos.y * 0.33));
 		c = vec3(0.085, 0.072, 0.058) * mix(0.45, 1.45, smoothstep(0.32, 0.66, b0.a * 0.5 + b1.b * 0.5)) * mix(vec3(1.0), vec3(0.85, 1.05, 0.80), b0.g * 0.6); vn = normalize(vn + vec3(b1.a - 0.5, 0.0, 0.0) * 0.9);
 	}
-	EMISSION = encode(c * (part > 6.5 ? vec3(0.34, 0.36, 0.20) * (0.35 + 0.65 * sh) : vec3(0.16, 0.14, 0.11)) * L.y * (1.0 - city_night));    // light scattered through and below the canopy
-	ALBEDO = encode(c * mix(0.45, 1.0, sh)); ROUGHNESS = 0.85; SPECULAR = 0.2; AO = L.y * mix(0.42, 1.0, sh); AO_LIGHT_AFFECT = 0.0;
+	EMISSION = encode(c * (part > 6.5 ? vec3(0.62, 0.70, 0.42) * (0.45 + 0.75 * sh) : vec3(0.16, 0.14, 0.11)) * L.y * (1.0 - city_night) + c * night_glow(wpos) * 0.8);    // light scattered through and below the canopy
+	ALBEDO = encode(c * mix(0.45, 1.0, sh)); ROUGHNESS = 0.85; SPECULAR = 0.2; AO = L.y * mix(0.62, 1.0, sh); AO_LIGHT_AFFECT = 0.0;
 	NORMAL = vn; v_sun = L.x * mix(0.18, 1.0, sh) * mix(0.25, 1.0, canopy_light(wpos, d, 2.2));
 }
 void light() {

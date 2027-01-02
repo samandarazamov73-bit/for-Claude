@@ -23,6 +23,6 @@ void fragment() {
 	vec3 lamp = front > 0.5 ? vec3(1.0, 0.92, 0.78) * mix(0.15, 4.5, city_night) : vec3(1.0, 0.05, 0.03) * (st.y > 0.5 ? 3.2 : mix(0.06, 1.1, city_night));
 	if (st.y < -0.5) lamp = vec3(0.0);
 	vec3 e = c * lamp * m.b * step(0.12, m.b) + c * sign_l * (st.y < -0.5 ? 0.0 : mix(0.25, 2.6, city_night));
-	ALBEDO = encode(c * mix(0.88, 1.06, texture(noise_tex, wpos.xz * 0.3 + wpos.y * 0.2).r)); ROUGHNESS = max(r, 0.08); METALLIC = me; SPECULAR = 0.5; EMISSION = encode(e);
+	ALBEDO = encode(c * mix(0.88, 1.06, texture(noise_tex, wpos.xz * 0.3 + wpos.y * 0.2).r)); ROUGHNESS = max(r, 0.08); METALLIC = me; SPECULAR = 0.5; EMISSION = encode(e + c * night_glow(wpos));
 	AO = L.y * mix(0.45, 1.0, smoothstep(-0.9, 0.1, n.y)); AO_LIGHT_AFFECT = 0.0; v_sun = L.x;
 }

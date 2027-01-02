@@ -48,11 +48,11 @@ def cable_y(B, t, top, sag, anchor):
     u = -t/anchor[0] if t < 0 else (t-B.L)/anchor[1]; ya = B.y(t if False else (-anchor[0] if t < 0 else B.L+anchor[1]))+1.0
     return top+(ya-top)*u-9.0*math.sin(math.pi*min(1, u))*.9
 
-def deck(M, B, s0, s1, depth, col, cu, step=12.0, asphalt=(60, 60, 64, 255)):
+def deck(M, B, s0, s1, depth, col, cu, step=12.0, asphalt=(118, 116, 112, 255)):
     t = np.arange(s0, s1+step, step); t[-1] = s1; w = B.w/2
     for a, b in zip(t[:-1], t[1:]):
         ya, yb = B.y(a), B.y(b); L = b-a
-        M.add([B.P(a, -w, ya), B.P(b, -w, yb), B.P(b, w, yb), B.P(a, w, ya)], (0, 1, 0), [(0, 0), (L, 0), (L, 2*w), (0, 2*w)], asphalt, cus(ROOF_DARK), [[0, 1, 2], [0, 2, 3]])
+        M.add([B.P(a, -w, ya), B.P(b, -w, yb), B.P(b, w, yb), B.P(a, w, ya)], (0, 1, 0), [(0, 0), (L, 0), (L, 2*w), (0, 2*w)], asphalt, cus(CONCRETE), [[0, 1, 2], [0, 2, 3]])
         M.add([B.P(a, -w, ya-depth), B.P(b, -w, yb-depth), B.P(b, w, yb-depth), B.P(a, w, ya-depth)], (0, -1, 0), [(0, 0), (L, 0), (L, 2*w), (0, 2*w)], col, cu, [[0, 1, 2], [0, 2, 3]])
         for sg in (-1, 1): M.add([B.P(a, sg*w, ya-depth), B.P(b, sg*w, yb-depth), B.P(b, sg*w, yb+.3), B.P(a, sg*w, ya+.3)], (B.n[0]*sg, 0, B.n[1]*sg), [(0, 0), (L, 0), (L, depth), (0, depth)], col, cu, [[0, 1, 2], [0, 2, 3]])
 
@@ -134,15 +134,27 @@ def steel_bridge(B, name, top, sag_gap, an, col, leg, offs, dt, trh, arched, det
     save(M, "lm_"+name, B); save(D, "lmd_"+name, B)
 
 def queensboro():
-    T = np.array([(4591, -6151), (4905, -5972), (5071, -5877), (5332, -5729)], float); M = MB(); d = T[3]-T[0]; d /= np.hypot(*d); n = np.array([-d[1], d[0]]); col = (138, 128, 112, 255); pr = [T[0]-d*330]+list(T)+[T[3]+d*420]
-    for a, b in zip(pr[:-1], pr[1:]):
-        M.beam((a[0], 40, a[1]), (b[0], 40, b[1]), 26, 7, col, CU_M)
-        for o in (-13, 13):
-            k = np.linspace(0, 1, 9); ta = 62 if a is pr[0] else 0; f = lambda u: 43+ (63*max(abs(2*u-1)**1.6, .12) if (a is not pr[0] and b is not pr[-1]) else 63*(u if a is pr[0] else 1-u)**1.6)
-            for u, v in zip(k[:-1], k[1:]): p, q = a+(b-a)*u+n*o, a+(b-a)*v+n*o; M.beam((p[0], f(u), p[1]), (q[0], f(v), q[1]), 1.8, 1.8, col, CU_M); M.beam((p[0], 43, p[1]), (q[0], f(v), q[1]), .9, .9, col, CU_M)
+    """cantilever truss bridge: four towers with finials, trusses deep over the towers and shallow between them"""
+    B = QUEENSBORO; M = MB(); D = MB(); col = (146, 132, 112, 255); T = [0.0, 361.0, 553.0, B.L]; ends = [-143.0]+T+[B.L+140]; W = 13.5; yaw = -math.atan2(B.d[1], B.d[0])
+    deck(M, B, B.s0, B.s1, 2.6, col, CU_M)
+    def th(t):
+        for a, b in zip(ends[:-1], ends[1:]):
+            if a <= t <= b: u = (t-a)/(b-a); ha, hb = (11 if a == ends[0] else 38), (11 if b == ends[-1] else 38); m = 13; return m+(ha-m)*max(0, 1-2*u)**1.5+(hb-m)*max(0, 2*u-1)**1.5
+        return 11
+    for o in (-W, W):
+        for a, b in zip(ends[:-1], ends[1:]):
+            n = max(6, int(round((b-a)/17/2))*2); t = np.linspace(a, b, n+1)
+            for i, (p, q) in enumerate(zip(t[:-1], t[1:])):
+                yp, yq = B.y(p), B.y(q); M.beam(B.P(p, o, yp+th(p)), B.P(q, o, yq+th(q)), 1.2, 1.4, col, CU_M); M.beam(B.P(p, o, yp-4.5), B.P(q, o, yq-4.5), 1.1, 1.3, col, CU_M)
+                D.beam(B.P(p, o, yp-4.5), B.P(p, o, yp+th(p)), .8, .8, col, CU_M)
+                u, v = (B.P(p, o, yp-4.5), B.P(q, o, yq+th(q))) if i % 2 else (B.P(p, o, yp+th(p)), B.P(q, o, yq-4.5)); M.beam(u, v, .8, .8, col, CU_M)
     for t in T:
-        for o in (-13, 13): p = t+n*o; M.beam((p[0], 0, p[1]), (p[0], 110, p[1]), 5, 4, col, CU_M)
-    M.save(f"{OUT}/mesh/lm_queensboro.bin", (*((T[1][0], 0)), T[1][1])); print("queensboro", M.tris())
+        y = B.y(t); q = B.P(t, 0, 0); M.box((q[0], 17, q[2]), (12, 34, 2*W+9), (176, 160, 134, 255), CU_ST, yaw=yaw)
+        for o in (-W, W): M.beam(B.P(t, o, 30), B.P(t, o, y+42), 2.6, 3.0, col, CU_M); p = B.P(t, o, 0); M.lathe((p[0], 0, p[2]), [(1.7, y+42), (1.9, y+43), (1.0, y+45), (.7, y+50), (.1, y+54)], 8, col, CU_M)
+        for h in (y+12, y+26, y+38): M.beam(B.P(t, -W, h), B.P(t, W, h), 1.6, 2.0, col, CU_M)
+        for a, b in ((-W, W), (W, -W)): M.beam(B.P(t, a, y+12), B.P(t, b, y+38), .7, .9, col, CU_M)
+    approach(M, B, B.s0, ends[0]-4, (170, 156, 132, 255), CU_ST); approach(M, B, ends[-1]+4, B.s1, (150, 146, 138, 255), CU_C, False)
+    save(M, "lm_queensboro", B); save(D, "lmd_queensboro", B)
 
 if __name__ == "__main__":
     one_wtc(); brooklyn()

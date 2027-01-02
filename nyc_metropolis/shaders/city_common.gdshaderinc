@@ -19,6 +19,9 @@ vec4 custom_bytes(vec4 c) { vec2 h = floor(c.xy / 256.0); return vec4(c.x - h.x 
 float hash21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 vec3 hash23(vec2 p) { vec3 q = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973)); q += dot(q, q.yxz + 33.33); return fract((q.xxy + q.yzz) * q.zyx); }
 
+// After dark: lamps and shop windows light the streets from below, the glow of the city fills in the rest.
+vec3 night_glow(vec3 p) { float pool = 0.65 + 0.7 * texture(noise_tex, p.xz * 0.011).g; return city_night * (vec3(1.0, 0.74, 0.45) * 0.85 * pool * exp(-max(0.0, p.y - 2.6) / 11.0) + vec3(0.13, 0.14, 0.20)); }
+
 // Ground level is 2.6 m; anything lower (water, hulls, seawalls) is lit like the street above it.
 // x = direct sun, y = sky occlusion, z = blurred city height
 vec3 city_light(vec3 wp, vec3 wn) {
@@ -33,7 +36,7 @@ vec3 city_light(vec3 wp, vec3 wn) {
 	vec2 o = min(b, 1.0 - b); float inside = smoothstep(0.0, 0.02, min(o.x, o.y));      // beyond the mapped region: open sky
 	lf = mix(1.0, lf, inside); f.g = mix(wp.y, f.g, inside);
 	float lit = lf; float blur = f.g;
-	if (w > 0.0) { vec2 s = textureLod(sun_near, a, 0.0).rg; lit = smoothstep(-0.55, 0.75, ly + 0.45 - s.r); blur = s.g; }
+	if (w > 0.0) { lit = smoothstep(-0.55, 0.75, ly + 0.45 - textureLod(sun_near, a, 0.0).r); }
 	float cloud = texture(noise_tex, wp.xz * 0.00022 + vec2(city_time * 0.0011, city_time * 0.0004)).g;
 	lit *= mix(1.0, 0.72, smoothstep(0.54, 0.74, cloud));
 	float h = max(0.0, blur - wp.y);

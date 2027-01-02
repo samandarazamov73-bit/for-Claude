@@ -125,6 +125,93 @@ func _people() -> void:
 		p.alive = 0; p.prefill(); check(p.alive == p.target, "streets stay populated when looking towards the horizon from %s (%d people)" % [v[0], p.alive])
 	print("INFO pedestrian step %.2f ms average for %d people" % [spent / 1000.0 / n_steps, p.target])
 
+## Solid street furniture: kind -> radius that nobody may enter.
+const SOLID := {"tree": 0.20, "lamp": 0.13, "signal": 0.13, "hydrant": 0.16, "bin": 0.24, "mailbox": 0.22, "fountain": 0.2, "bench": 0.34, "bikerack": 0.5, "stander": 0.22, "vendor": 0.5, "flag": 0.1}
+
+## Every sidewalk of the whole city, sampled each metre over its full width; then a crowd watched at close range.
+func _walkways() -> void:
+	var net := w.net; var grid := {}; var total := 0
+	for k: String in SOLID:
+		if not w.data.props.has(k): continue
+		for key: Vector2i in w.data.props[k]:
+			var a: PackedFloat32Array = w.data.props[k][key]
+			for i in range(0, a.size(), 7): total += 1; grid.get_or_add(Vector2i(floori(a[i] / 3.0), floori(a[i + 2] / 3.0)), []).append([Vector2(a[i], a[i + 2]), SOLID[k] * (1.0 if k != "tree" else a[i + 4]), k])
+	var seen := 0; var hit := {}; var road := 0; var inb := 0; var where := []
+	for e: Array in net.ped_edges:
+		var q: PackedVector2Array = e[5]; var wv: PackedVector2Array = e[6]
+		for s in q.size() - 1:
+			var n := maxi(1, int(q[s].distance_to(q[s + 1]))); for m in n:
+				var f := float(m) / n
+				for u in [-1.0, 0.0, 1.0]:
+					var p: Vector2 = q[s].lerp(q[s + 1], f) + wv[s].lerp(wv[s + 1], f) * u; seen += 1; var c := Vector2i(floori(p.x / 3.0), floori(p.y / 3.0))
+					for x in range(-1, 2):
+						for y in range(-1, 2):
+							for o: Array in grid.get(c + Vector2i(x, y), []): if p.distance_to(o[0]) < o[1]: hit[o[2]] = hit.get(o[2], 0) + 1; if where.size() < 6: where.append("%s %s" % [o[2], p.round()])
+					if e[2] != 1 and _deep(Vector3(p.x, 0, p.y)): inb += 1
+	var bad := 0
+	for k in hit: bad += hit[k]
+	check(net.ped_edges.size() > 8000, "the whole city has sidewalks (%d strips and crossings)" % net.ped_edges.size())
+	check(bad <= seen * 0.0005, "no walking line passes through furniture, trees or people standing about: %d of %d samples against %d objects %s %s" % [bad, seen, total, hit, where])
+	check(inb < seen * 0.01, "sidewalks run under buildings only at arcades and passages (%.2f %%; exact check: tools/pipeline/check.py)" % [100.0 * inb / seen])
+
+	var kinds := {}; var p := w.people; var touch := 0; var bodies := 0; var through := 0; var slow := 0
+	for v: Vector3 in [Vector3(1520, 8, -3350), Vector3(2240, 8, -5760), Vector3(140, 8, -560), Vector3(2950, 8, -2900)]:
+		_view(v, 20.0, -20.0); p._centre = Vector3.INF
+		for i in p.edge.size(): p.used[i] = 0
+		p.alive = 0; p.prefill(); var last := {}
+		for k in 30 * 45:
+			_tick(); p.step(DT)
+			if k < 240 or k % 6 != 0: continue
+			p._now = w.time; var g := {}; var cam := w.camera.global_position
+			for i in p.edge.size():
+				if not p.used[i] or p.position_of(i).distance_to(cam) > 130.0 or p.mode[i] == p.Mode.LEAVE: continue
+				var q := p.position_of(i); bodies += 1; var c := Vector2i(floori(q.x), floori(q.z))
+				if p.mode[i] == p.Mode.WALK and p.speed[i] < 0.5: slow += 1
+				for x in range(-1, 2):
+					for y in range(-1, 2):
+						for o: int in g.get(c + Vector2i(x, y), []):
+							var d := q.distance_to(p.position_of(o))
+							if d < 0.28: touch += 1; var hd := cos(p.yaw[i] - p.yaw[o]); var kd := "%s/%s %s" % [p.Mode.keys()[mini(p.mode[i], p.mode[o])], p.Mode.keys()[maxi(p.mode[i], p.mode[o])], "same way" if hd > 0.5 else ("opposing" if hd < -0.5 else "crossing")]; kinds[kd] = kinds.get(kd, 0) + 1
+				g.get_or_add(c, []).append(i)
+	check(bodies > 3000 and float(touch) / bodies < 0.01, "people do not walk through one another: %.2f %% of %d close-range samples touch" % [100.0 * touch / maxi(bodies, 1), bodies])
+	print("INFO contacts by situation: ", kinds)
+	check(float(slow) / maxi(bodies, 1) < 0.08, "the crowd keeps moving (%.1f %% held up)" % [100.0 * slow / maxi(bodies, 1)])
+
+## The map itself: roads run on, buildings stand on the ground, nothing stands in a street.
+func _city() -> void:
+	var net := w.net; var d := w.data.district; var ends := 0; var inner := 0; var lone := []; var deg := PackedInt32Array(); deg.resize(net.nodes.size())
+	for e in net.length.size(): deg[net.a[e]] += 1; deg[net.b[e]] += 1
+	for e in net.length.size():
+		if net.cls[e] > 5: continue
+		for n in [net.a[e], net.b[e]]:
+			inner += 1; var p := net.nodes[n]
+			if deg[n] == 1 and d.grow(-60.0).has_point(p): ends += 1; lone.append("%s c%d" % [p.round(), net.cls[e]])
+	check(ends < inner * 0.006, "main streets do not stop dead: %d of %d ends %s" % [ends, inner, lone.slice(0, 12)])
+	var steep := 0; var jump := 0
+	for e in net.length.size():
+		var q := net.pts[e]
+		for i in q.size() - 1:
+			var l := Vector2(q[i].x, q[i].z).distance_to(Vector2(q[i + 1].x, q[i + 1].z)); if l > 2.0 and absf(q[i].y - q[i + 1].y) / l > 0.16: steep += 1
+		for n in [[net.a[e], q[0]], [net.b[e], q[-1]]]:
+			for o in net.out[n[0]]:
+				var oq := net.pts[o >> 1]; var y := oq[0].y if net.a[o >> 1] == n[0] else oq[-1].y
+				if absf(y - n[1].y) > 0.6: jump += 1
+	check(steep < 12, "ramps are drivable (%d segments steeper than 16 %%)" % steep); check(jump < 12, "road decks meet at the same height (%d steps)" % jump)
+	var gaps := []; var miss := 0; var tiles := {}; var idx: Dictionary = w.data.index.city
+	for n: String in idx: if n.begins_with("bld1_"): var k := n.split("_"); tiles[Vector2i(floori(int(k[1]) / 6.0), floori(int(k[2]) / 6.0))] = true; if not idx.has("bld0_%s_%s" % [k[1], k[2]]) or not idx.has("groundf_%s_%s" % [k[1], k[2]]): miss += 1; gaps.append(n)
+	for t: Vector2i in tiles: if not idx.has("bldt_%d_%d" % [t.x, t.y]) or not idx.has("groundt_%d_%d" % [t.x, t.y]): miss += 1
+	check(miss == 0, "every block exists at all levels of detail (%d gaps in %d tiles) %s" % [miss, tiles.size(), gaps])
+	var inroad := {}; var seen := 0
+	for k: String in ["tree", "lamp", "hydrant", "bench", "bin", "mailbox", "subway", "busstop", "vendor", "stander", "scaffold", "materials", "excavator"]:
+		for key: Vector2i in w.data.props.get(k, {}):
+			var a: PackedFloat32Array = w.data.props[k][key]
+			for i in range(0, a.size(), 7):
+				seen += 1
+				if w.data.height(a[i], a[i + 2]) > 8.0 and _deep(Vector3(a[i], 0, a[i + 2])): inroad[k] = inroad.get(k, 0) + 1
+	var s := 0
+	for k in inroad: s += inroad[k]
+	check(s < seen * 0.005, "little street furniture stands at or under buildings: %d of %d %s (exact check: tools/pipeline/check.py)" % [s, seen, inroad])
+
 func _idle() -> void:
 	var g := 0
 	while g < 3000 and (g < 30 or not w.streamer.is_idle()): await process_frame; g += 1

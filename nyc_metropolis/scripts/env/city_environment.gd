@@ -54,4 +54,18 @@ func set_night(n: float) -> void:
 	night = clampf(n, 0.0, 1.0); var e := we.environment
 	RenderingServer.global_shader_parameter_set("city_night", night); world.mats.sky.set_shader_parameter("night", night)
 	sun.light_energy = lerpf(SUN_ENERGY, 0.16, night); sun.light_color = SUN_COLOR.lerp(Color(0.55, 0.68, 1.0), night)
-	e.fog_light_color = Color(0.46, 0.55, 0.70).lerp(Color(0.07, 0.065, 0.085), night); e.tonemap_exposure = lerpf(EXPOSURE, 1.25, night)
+	e.fog_light_color = Color(0.46, 0.55, 0.70).lerp(Color(0.07, 0.065, 0.085), night)
+
+## The eye opens up in the shade between the buildings; in sunlight and from the air the calibrated look stays.
+var _eye := 0.0
+func _process(dt: float) -> void:
+	if world == null or world.camera == null or not world.camera.is_inside_tree(): return
+	var c := world.camera.global_position; var f := -world.camera.global_basis.z; var to_sun := sun.global_basis.z; var shade := 0.0; var d := world.data
+	if c.y < 70.0:
+		for k in 4:
+			var p := Vector3(c.x + f.x * k * 9.0, minf(c.y, 4.5), c.z + f.z * k * 9.0)
+			for j in range(1, 26):
+				var q := p + to_sun * j * 7.0
+				if d.height(q.x, q.z) > q.y: shade += 0.25; break
+	_eye = lerpf(_eye, shade * (1.0 - smoothstep(10.0, 60.0, c.y)), 1.0 if _eye == 0.0 else 1.0 - exp(-dt * 1.5))
+	we.environment.tonemap_exposure = lerpf(EXPOSURE * (1.0 + 0.5 * _eye), 1.25, night)

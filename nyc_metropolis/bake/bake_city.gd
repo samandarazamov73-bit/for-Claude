@@ -8,6 +8,7 @@ func _init() -> void:
 	var src := OS.get_cmdline_user_args()[0]
 	var index := {"city": {}, "models": []}
 	var total := 0
+	for f in DirAccess.get_files_at("res://assets/city"): DirAccess.remove_absolute("res://assets/city/" + f)          # the set of chunks may have changed
 	for f in DirAccess.get_files_at(src + "/mesh"):
 		if not f.ends_with(".bin"): continue
 		var n := f.get_basename()
@@ -22,7 +23,7 @@ func _init() -> void:
 	index.merge(JSON.parse_string(FileAccess.get_file_as_string(src + "/bounds.json")))
 	var maps: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(src + "/maps.json"))
 	for m in maps.maps:
-		var img := Image.create_from_data(int(m.w), int(m.h), false, Image.FORMAT_RGH, FileAccess.get_file_as_bytes(src + "/%s.rgh" % m.name))
+		var img := Image.create_from_data(int(m.w), int(m.h), false, Image.FORMAT_RH if m.name == "sun_near" else Image.FORMAT_RGH, FileAccess.get_file_as_bytes(src + "/%s.rgh" % m.name))
 		ResourceSaver.save(ImageTexture.create_from_image(img), "res://assets/data/%s.res" % m.name, ResourceSaver.FLAG_COMPRESS)
 	ResourceSaver.save(ImageTexture.create_from_image(Image.create_from_data(int(maps.trees.w), int(maps.trees.h), false, Image.FORMAT_R8, FileAccess.get_file_as_bytes(src + "/tree_sun.r8"))), "res://assets/data/tree_sun.res", ResourceSaver.FLAG_COMPRESS)
 	index["maps"] = maps
@@ -32,7 +33,7 @@ func _init() -> void:
 	_store("res://assets/data/network.dat", _pack_network(JSON.parse_string(FileAccess.get_file_as_string(src + "/network.json"))))
 	# chunked instance lists: {kind: {chunk: PackedFloat32Array[x,y,z,yaw,scale,a,b]}}
 	var props := {}
-	for file in ["props.json", "roofprops.json"]:
+	for file in ["props.json", "roofprops.json", "ringprops.json"]:
 		var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(src + "/" + file))
 		for k in d:
 			for p in d[k]: _put(props, k, p[0], p[1], p[2], p[3], p[4], p[5] if p.size() > 5 else 0.0, p[6] if p.size() > 6 else 0.0)
@@ -52,7 +53,7 @@ func _put(d: Dictionary, k: String, x: float, y: float, z: float, yaw: float, s:
 
 func _pack_network(n: Dictionary) -> Dictionary:
 	for e in n.edges: e.p = PackedFloat32Array(e.p)
-	for e in n.ped_edges: e[5] = PackedFloat32Array(e[5])
+	for e in n.ped_edges: e[5] = PackedFloat32Array(e[5]); e[6] = PackedFloat32Array(e[6])
 	return n
 
 func _store(path: String, v: Variant) -> void:

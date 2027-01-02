@@ -9,7 +9,7 @@ func setup(w: World) -> void:
 	world = w; var font := SystemFont.new(); font.font_names = PackedStringArray(["Avenir Next", "Helvetica Neue", "Inter", "Noto Sans", "sans-serif"]); var th := Theme.new(); th.default_font = font; th.default_font_size = 15
 	var box := StyleBoxFlat.new(); box.bg_color = Color(0.055, 0.075, 0.10, 0.88); box.set_corner_radius_all(6); box.set_content_margin_all(18); th.set_stylebox("panel", "PanelContainer", box)
 	var root := Control.new(); root.theme = th; root.set_anchors_preset(Control.PRESET_FULL_RECT); root.mouse_filter = Control.MOUSE_FILTER_IGNORE; add_child(root)
-	help = Label.new(); help.text = "Drag to look   ·   Wheel zoom   ·   WASD move   ·   Q/E down/up   ·   Shift faster   ·   1–4 views   ·   R reset   ·   Space pause   ·   Tab settings   ·   F3 stats   ·   H hide"; help.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE, Control.PRESET_MODE_MINSIZE, 14); help.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; help.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.8)); help.add_theme_constant_override("shadow_offset_y", 1); help.modulate.a = 0.85; root.add_child(help)
+	help = Label.new(); help.text = "Drag to look   ·   Wheel zoom   ·   WASD move   ·   Q/E down/up   ·   Shift faster   ·   1–4 views   ·   5–9 fly to a place   ·   R reset   ·   Space pause   ·   Tab settings   ·   F3 stats   ·   H hide"; help.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE, Control.PRESET_MODE_MINSIZE, 14); help.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; help.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.8)); help.add_theme_constant_override("shadow_offset_y", 1); help.modulate.a = 0.85; root.add_child(help)
 	toast = Label.new(); toast.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP, Control.PRESET_MODE_MINSIZE, 24); toast.grow_horizontal = Control.GROW_DIRECTION_BOTH; toast.add_theme_font_size_override("font_size", 20); toast.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.8)); root.add_child(toast)
 	dbg_box = PanelContainer.new(); dbg_box.position = Vector2(14, 14); dbg_box.mouse_filter = Control.MOUSE_FILTER_IGNORE; dbg_box.visible = false; root.add_child(dbg_box); debug = Label.new(); debug.add_theme_font_size_override("font_size", 13); dbg_box.add_child(debug)
 	panel = PanelContainer.new(); panel.visible = false; panel.custom_minimum_size = Vector2(430, 0); panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT, Control.PRESET_MODE_MINSIZE, 20); panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN; panel.grow_vertical = Control.GROW_DIRECTION_BOTH; root.add_child(panel)
@@ -42,6 +42,7 @@ func _unhandled_key_input(ev: InputEvent) -> void:
 		KEY_H: help.visible = not help.visible
 		KEY_SPACE: world.paused = not world.paused; say("Simulation paused" if world.paused else "Simulation running")
 		KEY_1, KEY_2, KEY_3, KEY_4: say(AerialCamera.MODES[ev.keycode - KEY_1])
+		KEY_5, KEY_6, KEY_7, KEY_8, KEY_9: say(AerialCamera.PLACES[ev.keycode - KEY_5][0])
 		_: return
 	get_viewport().set_input_as_handled()
 

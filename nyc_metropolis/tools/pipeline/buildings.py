@@ -5,7 +5,6 @@ from shapely import STRtree
 from multiprocessing import Pool
 DATA, OUT = sys.argv[1:3]
 geo = pickle.load(open(f"{OUT}/geo.pkl", "rb"))
-CAM = np.array([-250.0, 1500.0])
 COL = ["id", "names", "height", "min_height", "is_underground", "num_floors", "subtype", "class", "facade_color", "facade_material", "roof_shape", "roof_height", "geometry", "has_parts"]
 B = load(DATA, "building", COL); BG = geoms(B)
 PC = [c for c in COL if c not in ("subtype", "class", "has_parts")] + ["building_id"]
@@ -42,6 +41,10 @@ OVR = {   # recognisable towers of the photographed skyline: (style, layer, tint
  "Marine Midland Building": (STEEL, METAL, (30, 30, 34), 2.7, 4.1), "125 Broad Street": (GRID, CONCRETE, (184, 176, 160), 2.9, 3.8), "Goldman Sachs Building": (GRID, CONCRETE, (142, 112, 88), 3.0, 4.0), "33 Thomas Street": (BLANK, STONE, (162, 134, 118), 6.0, 5.5),
  "The Trump Building": (PIER, STONE, (206, 192, 164), 2.1, 3.8), "American International Building": (PIER, BROWN, (176, 146, 112), 2.0, 3.7), "375 Pearl": (RIBBON, CONCRETE, (206, 200, 186), 3.0, 4.6), "Wall Street Plaza": (RIBBON, METAL, (190, 194, 196), 3.0, 3.9),
  "Tribeca Tower": (CURTAIN, GLASS, (76, 92, 108), 1.7, 3.1), "DoubleTree by Hilton": (CURTAIN, GLASS, (110, 130, 142), 1.7, 3.1), "The Visionaire": (CURTAIN, GLASS, (108, 130, 126), 1.7, 3.2), "185 Broadway": (CURTAIN, GLASS, (70, 84, 96), 1.6, 3.4),
+ "Empire State Building": (PIER, STONE, (198, 188, 168), 2.0, 3.8), "Chrysler Building": (PIER, BRICK, (196, 192, 184), 2.1, 3.7), "MetLife Building": (GRID, CONCRETE, (186, 176, 158), 2.6, 3.9), "Seagram Building": (STEEL, METAL, (52, 38, 26), 1.5, 3.9), "Lever House": (CURTAIN, GLASS, (96, 142, 132), 1.5, 3.8),
+ "432 Park Avenue": (GRID, CONCRETE, (216, 212, 204), 4.7, 4.7), "One Vanderbilt": (CURTAIN, GLASS, (150, 166, 174), 1.6, 4.4), "Bank of America Tower": (CURTAIN, GLASS, (136, 160, 172), 1.5, 4.2), "Central Park Tower": (CURTAIN, GLASS, (132, 152, 168), 1.5, 4.2), "One57": (CURTAIN, GLASS, (76, 108, 148), 1.5, 3.9), "111 West 57th Street": (PIER, STONE, (190, 176, 150), 1.8, 4.2),
+ "Citigroup Center": (RIBBON, METAL, (198, 202, 206), 3.0, 3.9), "601 Lexington Avenue": (RIBBON, METAL, (198, 202, 206), 3.0, 3.9), "30 Rockefeller Plaza": (PIER, STONE, (204, 192, 168), 2.2, 3.8), "Comcast Building": (PIER, STONE, (204, 192, 168), 2.2, 3.8), "Flatiron Building": (PUNCH, STONE, (196, 180, 152), 2.2, 3.9), "Hearst Tower": (CURTAIN, GLASS, (118, 136, 146), 3.0, 4.0),
+ "The New York Times Building": (RIBBON, METAL, (196, 198, 196), 1.5, 4.0), "United Nations Secretariat Building": (CURTAIN, GLASS, (96, 134, 132), 1.3, 3.7), "Metropolitan Life Insurance Company Tower": (PUNCH, STONE, (222, 214, 196), 2.4, 3.9), "One Penn Plaza": (STEEL, METAL, (38, 38, 42), 1.6, 3.9), "Madison Square Garden": (PIER, CONCRETE, (178, 160, 134), 6.0, 6.0),
  "One Battery Park Plaza": (GRID, CONCRETE, (150, 128, 108), 2.6, 3.8), "200 Water Street": (RIBBON, BRICK, (150, 92, 70), 2.6, 3.0)}
 WFC = re.compile(r"(Brookfield Place|World Financial Center|200 Liberty|225 Liberty|200 Vesey|250 Vesey)", re.I)
 
@@ -100,6 +103,7 @@ LEAN = .0
 def walls(M, poly, y0, y1, st, seed, tree=None, vol=None, me=-1, blank_only=False, base=0.0, min_len=.25):
     """Extruded facade; walls hidden against a neighbour are dropped or turned into blank lot-line walls."""
     sty, lay, tint, bay, flr, _ = st; col = (*tint, 255); H = y1-y0
+    if H < .05: return
     nf = max(1, round((y1-base)/flr)); fh = (y1-base)/nf; fh = min(fh, 7.9)
     for rg in rings(poly):
         a = rg; b = np.roll(rg, -1, 0); d = b-a; L = np.hypot(d[:, 0], d[:, 1])
@@ -153,6 +157,10 @@ def emit(vol, k, tree, M0, M1, props, lod1_tol=.5):
     if shaped: rh = float(rh) if rh else min((y1-y0)*.6, math.sqrt(area)*.5); rh = min(rh, y1-y0); yw = y1-rh
     else: yw = y1
     wcol = (*tint, 255); base = 0.0 if y0 < 3 else 0.0
+    if y0 > 2.5 and area > 6:                                                          # underside of whatever floats: arcades, archways, overhangs
+        c = poly.representative_point()
+        if not any(j != k and vol[j][1] < y0-.5 and vol[j][2] >= y0-.3 and vol[j][0].buffer(.3).contains(c) for j in tree.query(c)):
+            for M in (M0, M1): M.cap(poly, STREET_Y+y0, (int(tint[0]*.8), int(tint[1]*.8), int(tint[2]*.8), 255), cus(CONCRETE, 15, 0, 0, seed), up=-1.0)
     tiers = [(poly, y0, yw)]
     if not r.get("building_id") and mason and yw > 62 and area > 320 and not shaped:      # 1916-zoning style setbacks
         p1 = inset(poly, math.sqrt(area)*.10)
@@ -233,7 +241,7 @@ def emit(vol, k, tree, M0, M1, props, lod1_tol=.5):
             if 5 < l < 14 and road.intersects(shapely.LineString([m, m+n*9])) and rg.random() < .7:
                 nf = max(1, round(y1/flr)); props["fire_escape"].append((m[0]+n[0]*.02, STREET_Y, m[1]+n[1]*.02, math.atan2(-n[0], -n[1]), y1/nf, nf)); break
 
-road = geo["road"]
+road = geo["road"]; THRU = geo["through"]; shapely.prepare(THRU)
 def seed_of(s): return int(hashlib.md5(s.encode()).hexdigest()[:7], 16)
 SKIP_NAMES = ("One World Trade Center", "Brooklyn Bridge", "Manhattan Bridge")
 DRY = shapely.union_all([geo["land"], geo["pier"]]).buffer(2); shapely.prepare(DRY)
@@ -257,7 +265,13 @@ def district(dv):
         for (p, a, b, rs, rh, rr) in vs:
             st = style_of(rr, mh, area, sd, None) if rr["facade_color"] or rr["facade_material"] else st0
             if r["class"] == "roof": a = max(a, b-.6)
-            vol.append((p, a, b, rs, rh, rr, sd, st, b > .55*tops and (len(vs) < 3 or p.area > 90)))
+            top = b > .55*tops and (len(vs) < 3 or p.area > 90)
+            if a < 5 and THRU.intersects(p):                                          # the street passes through: an archway with the building on top
+                lo, hi = p.difference(THRU).buffer(0), p.intersection(THRU).buffer(0); k0 = len(vol)
+                vol += [(q, a, b, rs if len(polys(lo)) == 1 else "flat", rh, rr, sd, st, top) for q in polys(lo) if q.area > 3]
+                if b > 7.5: vol += [(q, 5.6, b, "flat", None, rr, sd, st, False) for q in polys(hi) if q.area > 1]
+                continue
+            vol.append((p, a, b, rs, rh, rr, sd, st, top))
     return vol
 
 VOL = TREE = None
@@ -269,12 +283,14 @@ def job(a):
     o = ((ci+.5)*CHUNK, 0, (cj+.5)*CHUNK)
     return ci, cj, M0.save(f"{OUT}/mesh/bld0_{ci}_{cj}.bin", o), M1.save(f"{OUT}/mesh/bld1_{ci}_{cj}.bin", o), {k: [[round(float(x), 2) for x in q] for q in v] for k, v in pr.items()}
 
-CT = 1536.0
+CT = TILE; DIN = box(*DIST)
+def inside(c): return min(max(c.x, DIST[0]+1), DIST[2]-1), min(max(c.y, DIST[1]+1), DIST[3]-1)          # a building across the edge belongs to the last block of the district
 def ctxjob(a):
-    (ci, cj), ids = a; M = MB(); vol = []
+    (ci, cj, near), ids = a; M = MB(); vol = []
     for i in ids:
-        r, g = B[i], BG[i]; c = np.array(g.centroid.coords[0]); dist = np.hypot(*(c-CAM)); h = height_of(r, g) or 9.0; sd = seed_of(r["id"]); st = style_of(r, h, g.area, sd, c)
-        tall = h > 90 and dist < 11500
+        r, g = B[i], BG[i]; c = np.array(g.centroid.coords[0]); dist = 3400.0 if near else 1500+g.distance(DIN); sd = seed_of(r["id"])
+        h = max([height_of(pr, pg) or 0 for pr, pg in parts.get(r["id"], ())] if r["has_parts"] else [0]) or height_of(r, g) or 9.0; st = style_of(r, h, g.area, sd, None if near else c)
+        tall = h > (42 if near else 60 if dist < 4500 else 90) and dist < 11500
         if not tall and (g.area < 45 + max(0, dist-4000)*.035 or (h < 7 and dist > 5000)): continue
         if tall:
             vs = volumes(i, False)
@@ -308,15 +324,16 @@ def ctxjob(a):
                 if q.geom_type != "Polygon" or q.area < 20: continue
                 q = Polygon(q.exterior) if dist > 4500 else q
                 walls(M, q, 0, h, st, sd, min_len=1.0); gg = 105+sd % 75; M.cap(q, STREET_Y+h, (gg, int(gg*.96), int(gg*.91), 255), cus(ROOF_LIGHT if sd & 1 else ROOF_DARK, 15, 0, 0, sd))
-    return ci, cj, M.save(f"{OUT}/mesh/far_{ci}_{cj}.bin", ((ci+.5)*CT, 0, (cj+.5)*CT))
+    return ci, cj, M.save(f"{OUT}/mesh/{'bldt' if near else 'far'}_{ci}_{cj}.bin", ((ci+.5)*CT, 0, (cj+.5)*CT))
 
 if __name__ == "__main__":
     import glob, os
     for f in glob.glob(f"{OUT}/mesh/bld*") + glob.glob(f"{OUT}/mesh/far_*"): os.remove(f)
     dv, cv = prepare(); VOL = district(dv); TREE = STRtree([v[0] for v in VOL]); by = collections.defaultdict(list)
-    for k, v in enumerate(VOL): c = v[0].centroid; by[chunk_of(c.x, c.y)].append(k)
+    for k, v in enumerate(VOL): c = v[0].centroid; by[chunk_of(*inside(c))].append(k)
     ct = collections.defaultdict(list)
-    for i in cv: c = BG[i].centroid; ct[int(c.x//CT), int(c.y//CT)].append(i)
+    for i in cv: c = BG[i].centroid; ct[int(c.x//CT), int(c.y//CT), 0].append(i)
+    for i in dv: x, y = inside(BG[i].centroid); ct[int(x//CT), int(y//CT), 1].append(i)
     print("district buildings", len(dv), "volumes", len(VOL), "context", len(cv), "tiles", len(ct), flush=True)
     props = collections.defaultdict(list); n0 = n1 = nf = 0
     with Pool(4) as p:

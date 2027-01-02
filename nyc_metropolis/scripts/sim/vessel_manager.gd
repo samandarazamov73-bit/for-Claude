@@ -19,8 +19,9 @@ func setup(w: World) -> void:
 			if r.name == "staten": b.s = b.len * 0.06
 			b.node = MeshInstance3D.new(); b.node.mesh = w.streamer.model(r.kind); b.node.material_override = w.mats.prop; b.node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; b.node.name = r.name + str(c); add_child(b.node)
 			b.wake = MeshInstance3D.new(); b.wake.mesh = ArrayMesh.new(); b.wake.material_override = w.mats.wake; b.wake.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(b.wake); boats.append(b)
-			for i in 60: b.s -= b.speed * 0.5
-			for i in 90: b.s += b.speed * 0.5; _trail(b)
+			var end := b.s; var from := end - b.speed * 38.0 if b.loop else maxf(0.0, end - b.speed * 38.0)
+			b.s = from
+			while b.s < end: b.s += b.speed * 0.5; _trail(b)
 			b.s = fposmod(b.s, b.len); _pose(b)
 
 func _pose(b: Boat) -> void:
@@ -30,7 +31,9 @@ func _pose(b: Boat) -> void:
 	b.node.basis = Basis.from_euler(Vector3(sin(k * 0.9 + b.phase) * a + (0.07 if b.kind == "speedboat" else 0.0), b.yaw, sin(k * 1.1 + b.phase * 2.0) * a + (0.14 if b.kind == "sailboat" else 0.0))); b.node.position = Vector3(p.x, sin(k * 0.8 + b.phase) * (0.16 if small else 0.05), p.z)
 
 func _trail(b: Boat) -> void:
-	var p := b.curve.sample_baked(fposmod(b.s, b.len) if b.loop else clampf(b.s, 0.0, b.len)); b.trail.push_front(Vector4(p.x, p.z, world.time, b.v / b.speed))
+	var p := b.curve.sample_baked(fposmod(b.s, b.len) if b.loop else clampf(b.s, 0.0, b.len))
+	if not b.trail.is_empty() and Vector2(p.x - b.trail[0].x, p.z - b.trail[0].y).length() > b.speed * 2.0 + 10.0: b.trail.clear()          # moved to the other end of its route: no wake across the harbour
+	b.trail.push_front(Vector4(p.x, p.z, world.time, b.v / b.speed))
 	if b.trail.size() > 76: b.trail.pop_back()
 
 func step(dt: float) -> void:

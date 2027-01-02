@@ -27,7 +27,8 @@ void fragment() {
 	else if (s == 2) { lay = 2; c = mix(vec3(0.034, 0.060, 0.013), vec3(0.074, 0.088, 0.026), smoothstep(0.35, 0.72, nz.g)); sc = 0.55;
 		vec4 g2 = texture(noise_tex, tx * 0.19); c *= mix(0.78, 1.22, g2.b) * mix(0.86, 1.10, step(0.5, fract((tx.x * 0.8 + tx.y * 0.6) / 2.4)) * (1.0 - smoothstep(0.3, 1.2, fwidth(tx.x))) + 0.25);      // mower stripes
 		c = mix(c, vec3(0.088, 0.066, 0.040), smoothstep(0.60, 0.80, nz.b) * 0.75);                                      // bare earth under the trees
-		c = mix(c, mix(vec3(0.20, 0.12, 0.03), vec3(0.11, 0.06, 0.025), g2.r), step(0.975, hash21(floor(tx * 7.0))) * near * 0.8);   // fallen leaves
+		vec2 lq = tx * 6.0 + g2.xy * 3.0, lc = floor(lq); vec3 lh = hash23(lc); float lf = 1.0 - smoothstep(0.10, 0.16, length((fract(lq) - 0.25 - lh.xy * 0.5) * mat2(vec2(lh.x, lh.y), vec2(-lh.y, lh.x)) * vec2(1.0, 1.9)));
+		c = mix(c, mix(vec3(0.16, 0.10, 0.03), vec3(0.09, 0.055, 0.025), lh.y), lf * step(0.90, lh.z) * (1.0 - smoothstep(6.0, 28.0, d)) * 0.8);   // fallen leaves underfoot
 	}
 	else if (s == 3) { c = vec3(0.138, 0.132, 0.122) * mix(0.74, 1.14, nz.r) * mix(0.85, 1.1, big.b); }
 	else if (s == 4) { lay = 4; c = vec3(0.185, 0.175, 0.160) * mix(0.7, 1.15, nz.b); if (wpos.y < 1.6) c *= mix(vec3(0.34, 0.40, 0.30), vec3(1.0), smoothstep(0.2, 1.6, wpos.y)); }
@@ -58,6 +59,6 @@ void fragment() {
 	vec3 T = abs(n.y) > 0.5 ? vec3(1.0, 0.0, 0.0) : vec3(n.z, 0.0, -n.x);
 	NORMAL = normalize((VIEW_MATRIX * vec4(normalize(n + T * dn.x * 0.6 + cross(n, T) * dn.y * 0.6), 0.0)).xyz);
 	ALBEDO = encode(c); ROUGHNESS = rough; SPECULAR = s == 0 ? 0.5 : 0.35; METALLIC = 0.0;
-	AO = L.y; AO_LIGHT_AFFECT = 0.0; EMISSION = encode(c * vec3(1.0, 0.84, 0.66) * 0.26 * (1.0 - L.x) * (1.0 - city_night) * (1.0 - smoothstep(0.0, 900.0, d) * 0.5) + c * vec3(1.0, 0.62, 0.30) * 0.30 * city_night * step(float(s), 1.5) * (0.35 + nz.g));
+	AO = L.y; AO_LIGHT_AFFECT = 0.0; EMISSION = encode(c * vec3(1.0, 0.84, 0.66) * 0.26 * (1.0 - L.x) * (1.0 - city_night) * (1.0 - smoothstep(0.0, 900.0, d) * 0.5) + c * night_glow(wpos));
 	v_sun = L.x;
 }

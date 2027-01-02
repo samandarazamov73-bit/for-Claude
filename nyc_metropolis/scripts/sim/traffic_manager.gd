@@ -60,7 +60,7 @@ func key(e: int, d: int, l: int) -> int: return e * 16 + d * 8 + l
 func _plan_spawn() -> void:
 	if _spawn_centre.distance_to(world.focus) < world.focus_radius * 0.18 and absf(_spawn_r - world.focus_radius) < world.focus_radius * 0.15: return
 	_spawn_centre = world.focus; _spawn_r = world.focus_radius; spawn_edges = PackedInt32Array(); spawn_acc = PackedFloat32Array(); var acc := 0.0; var c := Vector2(world.focus.x, world.focus.z)
-	for e in net.length.size():
+	for e in net.edges_near(c, _spawn_r):
 		var q := net.pts[e]; var m := q[q.size() / 2]; var w := WEIGHT[net.cls[e]]
 		if w <= 0.0 or net.length[e] < 9.0 or Vector2(m.x, m.z).distance_to(c) > _spawn_r: continue
 		acc += w * minf(net.length[e], 300.0) * (net.n0[e] + net.n1[e]); spawn_edges.append(e); spawn_acc.append(acc)

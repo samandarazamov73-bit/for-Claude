@@ -161,10 +161,16 @@ def sitter():
     M = MB(); M.tube([(0, .46, .05), (0, .8, .1), (0, 1.02, .1)], [.16, .18, .07], 7, PAINT, k(.9)); M.sphere((0, 1.2, .08), .1, 8, 6, SKIN, k(.8), (.86, 1.15, 1)); M.sphere((0, 1.24, .11), .108, 8, 5, (60, 42, 30, 255), k(.9)); 
     for s in (-1, 1): M.tube([(s*.09, .5, .05), (s*.1, .5, -.36), (s*.1, .06, -.38)], [.085, .065, .045], 6, P2, k(.9)); M.tube([(s*.2, .96, .1), (s*.24, .72, .02), (s*.12, .6, -.22)], .042, 5, PAINT, k(.9))
     return M
-def dog():
-    M = MB(); c = PAINT; M.sphere((0, .42, 0), .16, 8, 5, c, k(.95), (.8, .85, 2)); M.sphere((0, .6, -.36), .1, 7, 5, c, k(.95), (.9, 1, 1.3)); M.beam((0, .5, .3), (0, .66, .46), .04, .04, c, k(.95))
+def dog():           # alpha 180 = coat colour chosen by the shader
+    M = MB(); c = (255, 255, 255, 180); d = (150, 150, 150, 180); N = (22, 20, 20, 255); f = k(.95)
+    grid(M, [[(r*math.cos(t)*w, y+r*math.sin(t), z) for t in np.linspace(0, 2*math.pi, 9)[:-1]] for z, y, r, w in ((.34, .44, .05, .9), (.30, .44, .11, .85), (.14, .43, .125, .85), (-.06, .42, .135, .85), (-.22, .43, .155, .85), (-.30, .47, .14, .8), (-.37, .55, .095, .85), (-.41, .62, .075, .9))], c, f)
+    grid(M, [[(r*math.cos(t)*w, y+r*math.sin(t), z) for t in np.linspace(0, 2*math.pi, 9)[:-1]] for z, y, r, w in ((-.36, .66, .05, 1), (-.39, .67, .085, 1), (-.46, .67, .09, 1), (-.52, .655, .07, .95), (-.55, .635, .048, .9), (-.64, .625, .038, .9), (-.66, .625, .02, 1))], c, f)
+    M.sphere((0, .637, -.658), .016, 6, 4, N, f); M.beam((0, .47, .32), (0, .56, .46), .035, .035, c, f); M.beam((0, .56, .46), (0, .66, .50), .025, .025, d, f)
+    M.beam((-.07, .5, -.345), (.07, .5, -.345), .03, .03, (150, 30, 30, 255), f)
     for s in (-1, 1):
-        for z, p in ((-.2, 1 if s < 0 else 2), (.2, 2 if s < 0 else 1)): m = MB(); m.beam((s*.08, .36, z), (s*.08, 0, z), .05, .05, c, k(.95, 0, 0, p)); a = m.arrays(); a[2][:, 1] = .36; M.add(*a)
+        M.beam((s*.055, .74, -.42), (s*.088, .63, -.43), .045, .02, d, f); M.sphere((s*.042, .69, -.53), .011, 5, 3, N, f)
+        for z, p, h in ((-.24, 1 if s < 0 else 2, .09), (.22, 2 if s < 0 else 1, .12)):
+            m = MB(); m.beam((s*.075, .44, z), (s*.075, .2, z+(.03 if z > 0 else 0)), h*.8, h, c, k(.95, 0, 0, p)); m.beam((s*.075, .22, z+(.03 if z > 0 else 0)), (s*.075, .03, z), .045, .045, c, k(.95, 0, 0, p)); m.box((s*.075, .02, z-.02), (.055, .04, .09), d, k(.95, 0, 0, p)); a = m.arrays(); a[2][:, 1] = .42; M.add(*a)
     return M
 # ---- trees ----------------------------------------------------------------------------
 def leaf_cards(M, L, r, N, s0, cy=6.7):
@@ -251,6 +257,11 @@ def crane():
 def excavator():
     M = MB(); C = (228, 160, 28, 255); [M.box((s*1.2, .5, 0), (.6, 1, 4), BLK, TIRE) for s in (-1, 1)]; M.box((0, 1.7, .4), (2.6, 1.3, 3.4), C, k(.5)); M.box((-.7, 2.8, -.5), (1.1, 1.4, 1.5), TINT, GL); M.beam((.5, 2, -1.2), (.5, 4.9, -4), .45, .55, C, k(.5)); M.beam((.5, 4.9, -4), (.5, 2.2, -6.2), .35, .45, C, k(.5)); M.box((.5, 1.7, -6.3), (1.1, .9, .9), (80, 78, 74, 255), k(.6, .5)); return M
 def barrier(): M = MB(); M.box((0, .55, 0), (2.4, 1.0, .06), (224, 104, 30, 255), k(.7)); M.box((0, .7, .04), (2.3, .14, .02), (240, 240, 236, 255), k(.5)); [M.box((x, .3, 0), (.08, .6, .6), (224, 104, 30, 255), k(.7)) for x in (-1, 1)]; return M
+def blade():         # street-name sign, text on both faces: uv.x runs along the blade, sheet position comes from the instance
+    M = MB(); G = (20, 84, 52, 255); x, y, z = .46, .115, .008
+    for s in (1, -1): M.add([(-x*s, -y, z*s), (x*s, -y, z*s), (x*s, y, z*s), (-x*s, y, z*s)], (0, 0, s), [(0, 1), (1, 1), (1, 0), (0, 0)], G, k(.5), [[0, 1, 2], [0, 2, 3]])
+    for a, b, n in (((-x, y), (x, y), (0, 1, 0)), ((-x, -y), (x, -y), (0, -1, 0))): M.add([(a[0], a[1], -z), (b[0], b[1], -z), (b[0], b[1], z), (a[0], a[1], z)], n, (-1, -1), G, k(.5), [[0, 1, 2], [0, 2, 3]])
+    return M
 def scaffold():    # sidewalk shed bay 3 m
     M = MB(); G = (34, 72, 60, 255); q = k(.6, .4); [M.beam((x, 0, z), (x, 3.0, z), .09, .09, G, q) for x in (-1.5, 1.5) for z in (-1, 1)]; M.box((0, 3.1, 0), (3.1, .16, 2.5), (44, 92, 72, 255), k(.8), bottom=True); M.box((0, 3.65, -1.2), (3.1, 1.0, .06), (44, 92, 72, 255), k(.8)); M.beam((-1.5, .3, 1), (1.5, 2.9, 1), .05, .05, G, q); return M
 def materials(): M = MB(); [M.box((rng.uniform(-.1, .1), .15+i*.22, 0), (1.2, .18, 4), (176, 140, 92, 255), k(.9)) for i in range(5)]; M.box((2.2, .5, .5), (1.4, 1, 1.4), (150, 82, 62, 255), k(.9)); [M.tube([(-2+i*.35, .18, -2), (-2+i*.35, .18, 2)], .16, 8, (130, 132, 136, 255), k(.5, .4)) for i in range(4)]; return M
@@ -277,6 +288,6 @@ A = dict(sedan=car(4.75, 1.84, 1.46, 1.25, "sedan"), sedan_l=car(4.75, 1.84, 1.4
   cyclist=bicycle(True), ferry_big=ferry_big(), ferry=ferry_small(), cargo=cargo(), tug=tug(), barge=barge(), speedboat=speedboat(), sailboat=sailboat(), helicopter=helicopter(),
   ped0=person(0), ped1=person(1), ped2=person(2), ped3=person(3), ped_l=person_lod(), worker=worker(), sitter=sitter(), dog=dog(), bush=bush(4), tree0=tree(1, 0), tree1=tree(1, 1), tree2=tree(1, 2), treeb0=tree(9, 0), treeb1=tree(9, 1), treeb2=tree(9, 2),
   tank=tank(), ac=ac(), vent=vent(), duct=duct(), antenna=antenna(), lamp=lamp(), signal=signal(), hydrant=hydrant(), bench=bench(), bin=bin_(), mailbox=mailbox(), bikerack=bikerack(), fountain=fountain(), busstop=busstop(), subway=subway(), fire_escape=fire_escape(),
-  crane=crane(), excavator=excavator(), barrier=barrier(), scaffold=scaffold(), materials=materials(), vendor=vendor(), flag=flag(), gull=gull(), billboard=billboard())
+  crane=crane(), excavator=excavator(), barrier=barrier(), scaffold=scaffold(), blade=blade(), materials=materials(), vendor=vendor(), flag=flag(), gull=gull(), billboard=billboard())
 for n, m in A.items(): m.save(f"{OUT}/mesh/m_{n}.bin")
 print({n: m.tris() for n, m in A.items()})

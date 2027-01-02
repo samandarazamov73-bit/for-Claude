@@ -5,6 +5,7 @@ render_mode cull_back;
 #include "reflection.gdshaderinc"
 uniform sampler2DArray wall_albedo : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2DArray wall_nr : filter_linear_mipmap, repeat_enable;
+uniform sampler2D shop_signs : filter_linear_mipmap_anisotropic, repeat_disable;
 uniform float detail = 1.0;
 uniform float reflections = 1.0;      // 0 = sky only, 1 = sky and neighbouring blocks
 
@@ -40,7 +41,7 @@ void fragment() {
 	if (abs(n.y) < 0.6) wall *= mix(0.84, 1.08, streak);
 	else {                                                    // roofs: weathered membrane, ponding marks, seams
 		vec4 rn = texture(noise_tex, tx * 0.045 + seed * 0.21); wall = mix(wall, vec3(dot(wall, vec3(0.333))) * vec3(1.02, 1.0, 0.97), 0.45);
-		wall *= 0.50 * mix(0.55, 1.25, rn.a) * mix(0.78, 1.12, smoothstep(0.35, 0.65, rn.g)) * mix(0.70, 1.15, fract(seed * 0.377));
+		wall *= 0.66 * mix(0.66, 1.25, rn.a) * mix(0.78, 1.12, smoothstep(0.35, 0.65, rn.g)) * mix(0.78, 1.20, fract(seed * 0.377));
 	}
 	float rough = mix(0.95, 0.62, 1.0 - nr.b), metal = 0.0, spec = 0.4;
 	if (layer == 6) { metal = 0.35; rough = 0.45; }
@@ -62,7 +63,10 @@ void fragment() {
 		else if (style == 6) { wr = vec4(0.07, 0.93, 0.20, 0.97); recess = 0.10; glassy = true; }
 		else wr = vec4(0.0);
 		bool shop = p.y < 1.0 && wpos.y < 9.5 && style != 5;
-		if (shop) { wr = vec4(0.05, 0.95, 0.06, 0.74); recess = 0.25; frame = 0.07; }
+		vec3 sc2 = hash23(vec2(floor(p.x / 3.0), seed + 1.0)); bool trade = shop && hash21(vec2(seed, 17.0)) > (glassy ? 0.75 : 0.30);      // a shop, a lobby or plain ground-floor windows
+		if (trade) { wr = vec4(0.03, 0.97, 0.13, 0.70); recess = 0.25; frame = 0.07; if (sc2.z > 0.5) wr.z = 0.04; }
+		else if (shop && !glassy) { bool door = mod(id.x + seed, 5.0) < 0.5; wr = door ? vec4(0.24, 0.76, 0.02, 0.74) : vec4(0.24, 0.76, 0.30, 0.78); }
+		shop = trade;
 		float far = smoothstep(0.35, 1.1, max(fw.x, fw.y));
 		// every pane differs a little
 		vec3 r = hash23(id + seed * 7.13);
@@ -116,13 +120,20 @@ void fragment() {
 			gl += vec3(0.030, 0.027, 0.022) * (0.3 + r.z) * smoothstep(ya, yb, f.y) * (1.0 - blind) * (1.0 - far);
 		}
 		if (shop) {
-			vec3 sc2 = hash23(vec2(floor(p.x / 3.0), seed)); vec3 sign_c = mix(vec3(0.05), mix(vec3(dot(sc2, vec3(0.33))) * 0.4, sc2 * 0.35 + 0.03, 0.45), 0.85);
-			float band = pulse(0.78, 0.95, p.y, fw.y) * step(0.3, sc2.y); wall = mix(wall * 0.75, sign_c, band * 0.9);
-			gl = mix(vec3(0.05, 0.045, 0.04), vec3(0.20, 0.15, 0.10), smoothstep(0.45, 0.85, texture(noise_tex, p * vec2(0.21, 0.13) + r.xy).r) * smoothstep(0.75, 0.15, f.y) * (1.0 - far));
-			emi += pane * vec3(1.0, 0.72, 0.42) * (0.05 + 0.75 * city_night) * step(0.35, sc2.z) * 0.9;
-			emi += band * sign_c * (0.25 + 1.2 * city_night);
+			// fascia: coloured board with lettering, one per three bays
+			int pal = int(sc2.x * 7.99); vec3 sign_c = pal == 0 ? vec3(0.24, 0.022, 0.020) : pal == 1 ? vec3(0.018, 0.070, 0.045) : pal == 2 ? vec3(0.020, 0.035, 0.110) : pal == 3 ? vec3(0.022, 0.022, 0.024) : pal == 4 ? vec3(0.52, 0.49, 0.43) : pal == 5 ? vec3(0.42, 0.21, 0.030) : pal == 6 ? vec3(0.050, 0.026, 0.016) : vec3(0.030, 0.100, 0.120);
+			vec3 ink = pal == 4 ? vec3(0.030) : (sc2.z > 0.7 ? vec3(0.80, 0.58, 0.20) : vec3(0.78, 0.76, 0.70));
+			float band = pulse(0.74, 0.965, p.y, fw.y); vec2 g = vec2((fract(p.x / 3.0) - 0.5) * 3.0 * cell.x, (p.y - 0.8525) * cell.y); float hh = 0.17 * cell.y;
+			vec2 su = vec2(g.x / (hh * 8.0) + 0.5, 0.5 - g.y / hh); su.x = 1.0 - su.x; float id2 = floor(sc2.y * 63.99); vec2 tile = vec2(mod(id2, 4.0), floor(id2 / 4.0));
+			float ins = step(0.01, su.x) * step(su.x, 0.99) * step(0.02, su.y) * step(su.y, 0.98), txt = textureGrad(shop_signs, (tile + clamp(su, 0.01, 0.99)) / vec2(4.0, 16.0), dFdx(vec2(-g.x / (hh * 32.0), 0.0)), dFdy(vec2(0.0, g.y / (hh * 16.0)))).r * ins;
+			sign_c = mix(sign_c, ink, txt); float edge = step(0.47, abs(fract(p.x / 3.0) - 0.5)); wall = mix(wall * 0.72, sign_c, band * (1.0 - edge));
+			// display window: a lit room, goods in rows, posters on some panes
+			vec2 gd = vec2(p.x * cell.x / 0.42, p.y * cell.y / 0.42); vec3 gh = hash23(floor(gd) + seed); float goods = step(f.y, 0.46) * step(0.34, gh.z) * smoothstep(0.03, -0.03, length((fract(gd) - vec2(0.5, 0.42)) / vec2(0.30 + 0.16 * gh.x, 0.26 + 0.22 * gh.y)) - 1.0 + 0.25 * step(0.5, gh.y)) * (1.0 - smoothstep(0.25, 0.9, fw.x * cell.x / 0.42));
+			vec3 room = mix(vec3(0.055, 0.046, 0.036), vec3(0.24, 0.19, 0.125), smoothstep(0.10, 0.68, f.y)) * (0.55 + 0.75 * r.z); vec3 wares = mix(mix(vec3(0.20, 0.17, 0.13), vec3(0.07, 0.08, 0.09), step(0.5, gh.x)), sign_c * 1.6 + 0.04, step(0.75, gh.y)) * (0.6 + 0.8 * gh.z); gl = mix(room, wares, goods * 0.8);
+			vec2 po = abs(vec2(f.x - 0.3 - r.y * 0.35, f.y - 0.42)); if (r.x > 0.78 && po.x < 0.13 && po.y < 0.12) gl = mix(vec3(0.34, 0.32, 0.28), sign_c * 1.3, step(0.5, fract(f.y * 9.0)) * 0.6);
+			emi += pane * gl * vec3(1.0, 0.86, 0.66) * (0.30 + 2.6 * city_night) * step(0.15, sc2.z); emi += band * sign_c * (0.10 + 1.0 * city_night) * (1.0 - edge);
 		}
-		float lit_w = step(mix(0.985, 0.60, city_night), mix(r.y, rb.y, 0.35));
+		float lit_w = step(mix(0.985, 0.68, city_night), mix(r.y, rb.y, 0.35));
 		emi += pane * mix(vec3(1.0, 0.70, 0.38), vec3(0.85, 0.92, 1.0), step(0.75, rb.z)) * mix(lit_w, mix(0.01, 0.30, city_night), far) * mix(0.25, 0.85, city_night) * (shop ? 0.0 : 1.0);
 		vec3 frame_c = style == 0 ? mix(vec3(0.42, 0.40, 0.36), vec3(0.07), step(0.5, hash21(vec2(seed, 3.0)))) : (glassy ? base * 0.45 + 0.03 : vec3(0.10, 0.095, 0.09));
 		vec3 open = mix(frame_c, gl, clamp(pane / max(win, 0.01), 0.0, 1.0));
@@ -144,6 +155,7 @@ void fragment() {
 	if (mirror > 0.004) {
 		vec3 V = normalize((INV_VIEW_MATRIX * vec4(-VIEW, 0.0)).xyz), R = reflect(V, wn); float fr = pow(1.0 - clamp(dot(-V, wn), 0.0, 1.0), 5.0);
 		vec3 seen = reflections > 0.5 ? city_seen(wpos + n * 2.0, R, fwidth(wpos.y) + fwidth(wpos.x)) : mix(vec3(0.16, 0.15, 0.14) * (1.0 - 0.8 * city_night), sky_seen(R), smoothstep(-0.05, 0.30, R.y + (wpos.y - L.z) * 0.002));
+		seen /= 1.0 + max(0.0, dot(seen, vec3(0.33)) - 0.7) * 0.6;          // glare stays below the sky itself
 		emi += seen * mix(mtint, vec3(1.0), fr) * clamp(mirror + (0.85 - mirror) * fr * step(0.02, mirror), 0.0, 1.0);
 	}
 	// bounce light from the sunlit street
@@ -151,6 +163,7 @@ void fragment() {
 	ALBEDO = encode(clamp(wall, 0.0, 0.95));
 	ROUGHNESS = rough; METALLIC = metal; SPECULAR = spec * 0.6;
 	AO = L.y; AO_LIGHT_AFFECT = 0.0;
-	EMISSION = encode(emi + wall * ground * vec3(1.0, 0.86, 0.68) * (1.0 - city_night));
+	if (abs(n.y) >= 0.6) emi += wall * vec3(0.62, 0.74, 0.95) * 0.20 * (1.0 - L.x) * (1.0 - city_night);      // roofs in shade still face the whole sky
+	EMISSION = encode(emi + wall * night_glow(wpos) + wall * ground * vec3(1.0, 0.86, 0.68) * (1.0 - city_night));
 	v_sun = L.x; v_rough = rough;
 }

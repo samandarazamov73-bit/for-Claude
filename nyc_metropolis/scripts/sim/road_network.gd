@@ -11,8 +11,8 @@ var t0: PackedFloat32Array; var t1: PackedFloat32Array; var ph0: PackedInt32Arra
 var node_signal: PackedInt32Array; var node_junction: PackedInt32Array; var nodes: PackedVector2Array; var out: Array[PackedInt32Array] = []
 var signals: PackedFloat32Array; var bus_stops: Dictionary = {}
 var ped_nodes: PackedVector2Array; var ped_edges: Array = []; var ped_adj: Array[PackedInt32Array] = []
-var _park: Dictionary = {}
-var fwd := Vector3.FORWARD
+var _park: Dictionary = {}; var _cells: Dictionary = {}; var _ped_cells: Dictionary = {}       ## 256 m cell -> edges / sidewalks / kerbside sides
+var fwd := Vector3.FORWARD; var _kerbs: Array[Vector2i] = []
 
 func _init(d: Dictionary) -> void:
 	for n in d.nodes: nodes.append(Vector2(n[0], n[1])); out.append(PackedInt32Array())
@@ -26,14 +26,29 @@ func _init(d: Dictionary) -> void:
 		lane_w.append(e.w); base.append(e.o); half.append(e.hw); t0.append(e.t[0]); t1.append(e.t[1]); ph0.append(int(e.ph[0])); ph1.append(int(e.ph[1])); cls.append(int(e.c)); elevated.append(int(e.lv))
 		if ow >= 0: out[int(e.a)].append(k * 2)
 		if ow <= 0: out[int(e.b)].append(k * 2 + 1)
-		if int(e.pk[1]) and not elevated[k]: _parking(k, 1)
-		if int(e.pk[0]) and not elevated[k]: _parking(k, -1)
+		var mid := q[q.size() / 2]; _cells.get_or_add(Vector2i(floori(mid.x / 256.0), floori(mid.z / 256.0)), []).append(k)
+		if int(e.pk[1]) and not elevated[k]: _kerbs.append(Vector2i(k, 1))
+		if int(e.pk[0]) and not elevated[k]: _kerbs.append(Vector2i(k, -1))
 		k += 1
 	for s in d.bus:
 		var e := int(s[0]); if not bus_stops.has(e): bus_stops[e] = PackedFloat32Array()
 		bus_stops[e].append(s[1])
 	for p in d.ped_nodes: ped_nodes.append(Vector2(p[0], p[1])); ped_adj.append(PackedInt32Array())
-	for e in d.ped_edges: ped_adj[int(e[0])].append(ped_edges.size()); ped_adj[int(e[1])].append(ped_edges.size()); ped_edges.append([int(e[0]), int(e[1]), int(e[2]), int(e[3]), int(e[4]), e[5]])
+	for e in d.ped_edges: ped_adj[int(e[0])].append(ped_edges.size()); ped_adj[int(e[1])].append(ped_edges.size()); ped_edges.append([int(e[0]), int(e[1]), int(e[2]), int(e[3]), int(e[4]), _v2(e[5]), _v2(e[6])])
+	for e in ped_edges.size(): var c := (ped_nodes[ped_edges[e][0]] + ped_nodes[ped_edges[e][1]]) * 0.5; _ped_cells.get_or_add(Vector2i(floori(c.x / 256.0), floori(c.y / 256.0)), []).append(e)
+	for q in _kerbs: _parking(q.x, q.y)
+
+static func _v2(p: PackedFloat32Array) -> PackedVector2Array:
+	var q := PackedVector2Array(); q.resize(p.size() / 2)
+	for i in q.size(): q[i] = Vector2(p[i * 2], p[i * 2 + 1])
+	return q
+
+## Edges whose middle lies in the cells touched by a circle.
+func edges_near(c: Vector2, r: float, ped := false) -> PackedInt32Array:
+	var o := PackedInt32Array(); var g := _ped_cells if ped else _cells
+	for i in range(floori((c.x - r) / 256.0), floori((c.x + r) / 256.0) + 1):
+		for j in range(floori((c.y - r) / 256.0), floori((c.y + r) / 256.0) + 1): if g.has(Vector2i(i, j)): o.append_array(PackedInt32Array(g[Vector2i(i, j)]))
+	return o
 
 ## 2 green, 1 amber, 0 red. The signal shader evaluates the same expression.
 func signal_state(group: int, phase: int, time: float) -> int:

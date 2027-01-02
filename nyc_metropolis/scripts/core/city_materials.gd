@@ -3,7 +3,7 @@ extends RefCounted
 ## One shared material per surface family; nothing in the city owns a private material.
 
 var building: ShaderMaterial; var ground: ShaderMaterial; var water: ShaderMaterial; var prop: ShaderMaterial
-var tree: ShaderMaterial; var person: ShaderMaterial; var wake: ShaderMaterial; var clouds: ShaderMaterial; var sky: ShaderMaterial
+var tree: ShaderMaterial; var person: ShaderMaterial; var blade: ShaderMaterial; var wake: ShaderMaterial; var clouds: ShaderMaterial; var sky: ShaderMaterial
 
 ## Instanced mesh with per-instance data. Colours are always on: without them the Compatibility renderer misreads the custom data.
 static func instances(mesh: Mesh, count := 0) -> MultiMesh:
@@ -16,12 +16,12 @@ var heroes: Dictionary = {}; var hero_info: Dictionary = JSON.parse_string(FileA
 func _init(data: CityData) -> void:
 	_data = data
 	var t := "res://assets/textures/"
-	building = _make("building", data, {"wall_albedo": load(t + "walls_albedo.jpg"), "wall_nr": load(t + "walls_nr.jpg"), "pano": load("res://assets/sky/kloppenheim_06_puresky_2k.hdr")})
+	building = _make("building", data, {"shop_signs": load(t + "signs_shop.png"), "wall_albedo": load(t + "walls_albedo.jpg"), "wall_nr": load(t + "walls_nr.jpg"), "pano": load("res://assets/sky/kloppenheim_06_puresky_2k.hdr")})
 	ground = _make("ground", data, {"g_albedo": load(t + "ground_albedo.jpg"), "g_nr": load(t + "ground_nr.jpg"), "far_ground": load(t + "ground_far.jpg"), "tree_sun": load("res://assets/data/tree_sun.res")})
 	water = _make("water", data, {"wave_n": load(t + "water_n.png")})
 	prop = _make("prop", data, {}); person = _make("person", data, {})
 	tree = _make("tree", data, {"leaves": load(t + "leaves.png"), "crowns": load(t + "crowns.png"), "tree_sun": load("res://assets/data/tree_sun.res")})
-	wake = _make("wake", data, {}); clouds = _make("clouds", data, {})
+	blade = _make("blade", data, {"names": load(t + "signs_street.png")}); wake = _make("wake", data, {}); clouds = _make("clouds", data, {})
 	sky = _make("sky", data, {"pano": load("res://assets/sky/kloppenheim_06_puresky_2k.hdr")})
 
 ## Textured material of one detailed vehicle or person.

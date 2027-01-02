@@ -15,7 +15,7 @@ import time; _t0 = time.time()
 def _T(m): print(f'[{time.time()-_t0:.0f}s] {m}', flush=True)
 DB2 = DBOX.buffer(-4)
 CACHE = f'{OUT}/stage1.pkl'
-NAMES = 'L LG I IG S SG landD pierD land pier water_in bu drive ground roadpoly park pg plaza plz walk pitch parksAll construct paths ctxroads CAP'.split()
+NAMES = 'L LG I IG S SG landD pierD land pier water_in bu drive ground roadpoly park pg plaza plz walk pitch parksAll construct paths ctxroads CAP through yards lots'.split()
 if os.path.exists(CACHE): globals().update(pickle.load(open(CACHE, 'rb')))
 else:
     L = load(DATA, "land"); LG = geoms(L)
@@ -44,7 +44,7 @@ else:
 
     # ---- roads ---------------------------------------------------------------------------
     S = [r for r in load(DATA, "segment") if r["subtype"] == "road"]; SG = geoms(S)
-    CAP = dict(motorway=7.5, trunk=7.5, primary=7.5, secondary=7.0, tertiary=5.6, residential=5.0, unclassified=4.5, living_street=3.2, service=2.6)
+    CAP = dict(motorway=8.5, trunk=9.0, primary=9.2, secondary=8.8, tertiary=6.0, residential=5.0, unclassified=4.5, living_street=3.2, service=2.6)
     MINH = dict(motorway=5.2, trunk=5.2, primary=4.2, secondary=3.8, tertiary=3.4, residential=3.0, unclassified=2.8, living_street=2.4, service=1.9)
     def has(r, f): return any(f in (q["values"] or []) for q in (r["road_flags"] or []))
     def level(r): return max([q["value"] or 0 for q in (r["level_rules"] or [])] + [0]), min([q["value"] or 0 for q in (r["level_rules"] or [])] + [0])
@@ -57,7 +57,7 @@ else:
                 if w.get("heading") == "forward": f = True
         return 1 if b and not f else -1 if f and not b else 0
     DB2 = DBOX.buffer(-4)
-    drive, ctxroads = [], []
+    drive, ctxroads = [], []; inland = landD.buffer(-5); shapely.prepare(inland)
     for r, g in zip(S, SG):
         c = r["class"]
         if c not in CAP or g.geom_type != "LineString": continue
@@ -66,7 +66,7 @@ else:
         nm = name_of(r)
         if g.intersects(CBOX): ctxroads.append((c, g))
         if not g.intersects(DB2): continue
-        if nm in ("Brooklyn Bridge", "Manhattan Bridge") and not landD.buffer(-5).contains(g): hi = 2
+        if nm in BRIDGES and not inland.contains(g): hi = 2
         drive.append(dict(c=c, g=g, nm=nm, lv=hi, ow=oneway(r), con=[(q["connector_id"], q["at"]) for q in r["connectors"]], link=has(r, "is_link")))
     print("drivable segments", len(drive))
     ground = [d for d in drive if d["lv"] == 0]; gl = [d["g"] for d in ground]; gt = STRtree(gl)
@@ -82,12 +82,15 @@ else:
             dd = q.distance(shapely.Point(p)); s = o.project(shapely.Point(p + n*dd)); a, b = np.array(o.interpolate(s-1).coords[0]), np.array(o.interpolate(s+1).coords[0]); t = b - a
             if abs(np.dot(t, tang)) > .9*np.linalg.norm(t) and dd > 3 and ground[k]["c"] != "service": best = min(best, dd/2 + 0.6)
         return best
-    for k, d in enumerate(ground):
-        g = d["g"]; Ln = g.length; dl, dr = [], []
+    def _row(k):
+        d = ground[k]; g = d["g"]; Ln = g.length; dl, dr = [], []
         for s in (np.linspace(.2, .8, max(2, min(9, int(Ln/14)))) * Ln):
             a, b = np.array(g.interpolate(max(0, s-1)).coords[0]), np.array(g.interpolate(min(Ln, s+1)).coords[0]); t = b - a; t /= np.linalg.norm(t) + 1e-9
             n = np.array([-t[1], t[0]]); p = (a + b)/2; dl.append(ray(p, n, k, t)); dr.append(ray(p, -n, k, t))
-        row = min(np.percentile(dl, 40), np.percentile(dr, 40))
+        return float(min(np.percentile(dl, 40), np.percentile(dr, 40)))
+    import multiprocessing as mp
+    with mp.get_context("fork").Pool(4) as pool: rows = pool.map(_row, range(len(ground)), 100)
+    for d, row in zip(ground, rows):
         d["hw"] = float(np.clip(row*.60, MINH[d["c"]], CAP[d["c"]])) if d["c"] != "service" else float(np.clip(row*.5, 1.7, 2.6))
         d["row"] = float(row)
     for d in drive:
@@ -99,7 +102,15 @@ else:
         d["hw"] = min(d["hw"], max(MINH[d["c"]]*.8, d["row"]*.72))
     roadpoly = unary_union([d["g"].buffer(d["hw"], cap_style="round", quad_segs=3) for d in ground])
     roadpoly = roadpoly.buffer(2.0, quad_segs=3).buffer(-2.0, quad_segs=3)              # rounded curb returns
-    roadpoly = roadpoly.difference(bu.buffer(0.9, join_style="mitre")).intersection(landD.buffer(-0.8)).buffer(-0.3).buffer(0.3)
+    # streets that run underneath a building keep their carriageway; the building gets a passage (see buildings.py)
+    through = []
+    for d in ground:
+        if d["c"] == "service": continue
+        q = [solid[k].intersection(d["g"]).length for k in btree.query(d["g"])]
+        if sum(q) > 2.0: through.append(d["g"].buffer(d["hw"]+.8, cap_style="round"))
+    through = unary_union(through); print("streets under buildings", len(polys(through)))
+    roadpoly = roadpoly.difference(bu.buffer(0.9, join_style="mitre").difference(through)).intersection(DBOX).buffer(-0.3).buffer(0.3)
+    landD = unary_union([landD, roadpoly.buffer(2.4).intersection(DBOX)])               # quays and short crossings carry their street over the water
     roadpoly = unary_union([p for p in polys(roadpoly) if p.area > 25])
     print("road area km2", roadpoly.area/1e6)
 
@@ -111,11 +122,19 @@ else:
     park = unary_union([g for g in sel(("park", "recreation_ground", "dog_park", "nature_reserve")) if g.intersects(DBOX)])
     pitch = unary_union([g for g in sel(("pitch", "playground", "track")) if g.intersects(DBOX)])
     plaza = unary_union([g for g in sel(("pedestrian", "plaza")) if g.intersects(DBOX)])
-    paths = unary_union([g.buffer(1.7) for r, g in zip(S, SG) if r["class"] in ("footway", "path", "pedestrian", "cycleway") and g.intersects(DBOX) and not has(r, "is_tunnel")])
+    paths = unary_union([g.buffer(1.7) for r, g in zip(S, SG) if r["class"] in ("footway", "path", "pedestrian", "cycleway") and r.get("subclass") not in ("sidewalk", "crosswalk") and g.intersects(DBOX) and not has(r, "is_tunnel")])
     block = landD.difference(roadpoly).difference(bu.buffer(-0.4))
     pitch = pitch.intersection(block); rest = block.difference(pitch)
     pg = unary_union([green, park.buffer(-2.0)]).difference(paths).difference(plaza).intersection(rest).buffer(-.25).buffer(.25)
     rest = rest.difference(pg); plz = unary_union([plaza, park, paths.intersection(park)]).intersection(rest); walk = rest.difference(plz)
+    # inside the blocks: lawns around housing estates and campuses, gardens in closed back yards, asphalt on parking lots
+    estates = unary_union([g for g in sel(("residential", "university", "school", "college", "hospital", "institutional", "religious")) if g.intersects(DBOX)])
+    kerb = roadpoly.buffer(6.2); near_b = bu.buffer(1.3); hard = unary_union([kerb, near_b, paths])
+    lawn = walk.intersection(estates).difference(hard).buffer(-1.2).buffer(1.2); lawn = unary_union([p for p in polys(lawn) if p.area > 45])
+    reach = roadpoly.buffer(2.6); shapely.prepare(reach); closed = [p for p in polys(walk) if not reach.intersects(p) and p.area > 30]
+    garden = unary_union([p.buffer(-.5) for p in closed if (int(p.area*10) % 10) < 6]); yards = unary_union([lawn, garden]).buffer(0)
+    lots = unary_union([shapely.make_valid(g) for r, g in zip(I, IG) if r["class"] == "parking" and g.geom_type.endswith("Polygon") and g.intersects(DBOX)]).intersection(walk).difference(unary_union([roadpoly.buffer(4.2), yards])).buffer(-.6).buffer(.6)
+    walk = walk.difference(yards).difference(lots); pg = unary_union([pg, yards]); print("yards km2", yards.area/1e6, "parking lots", lots.area/1e6)
     construct = [g for r, g in zip(U, UG) if r["class"] in ("construction", "brownfield", "greenfield") and g.geom_type == "Polygon" and g.within(DBOX) and g.area > 400]
     pickle.dump({n: globals()[n] for n in NAMES}, open(CACHE, 'wb'))
 
@@ -126,11 +145,11 @@ def tiles(g, size=CHUNK):
     for i in range(int(math.floor(x0/size)), int(math.floor(x1/size))+1):
         for j in range(int(math.floor(z0/size)), int(math.floor(z1/size))+1):
             yield i, j, box(i*size, j*size, (i+1)*size, (j+1)*size)
+KEEP = bool(os.environ.get('KEEP_GROUND'))          # keep the ground meshes of an earlier run: only the graph, the markings and the furniture are made again
 def paint(layer, y, sid, col=(255, 255, 255)):
-    ps = polys(layer); tr = STRtree(ps)
-    for i, j, bx in tiles(layer):
-        q = [ps[k].intersection(bx) for k in tr.query(bx)]
-        for p in (w for g in q for w in polys(g)):
+    if KEEP: return
+    for (i, j), g in cells(layer).items():
+        for p in polys(g):
             if p.area > .05: G[i, j].cap(p.simplify(.04), y, (*col, 255), (sid, 0, 0, 0))
 def skirt(g, y0, y1, sid, col=(255, 255, 255), flip=False, step=0):
     for p in polys(g):
@@ -144,14 +163,15 @@ def skirt(g, y0, y1, sid, col=(255, 255, 255), flip=False, step=0):
                 G[chunk_of(*m)].quad(*(q if not flip else q[::-1]), (*col, 255), (sid, 0, 0, 0))
 Y, YC = STREET_Y, STREET_Y + CURB
 paint(roadpoly, Y, ASPH); paint(walk, YC, WALK); paint(pg, YC, GRASS); paint(plz, YC, PAVE); paint(pitch, YC, GREEN)
-paint(pierD, Y-.2, DECK)
+paint(lots, YC-.02, ASPH); paint(pierD, Y-.2, DECK)
 # footprints whose mapped parts leave openings at street level (arcades, courts, setbacks): pave them, or the water plane shows through
-_b = load(DATA, "building", ["id", "has_parts", "geometry"]); _hp = [(r["id"], g) for r, g in zip(_b, geoms(_b)) if r["has_parts"] and g.intersects(DBOX)]; _p = load(DATA, "building_part", ["geometry", "min_height", "is_underground"])
-_low = unary_union([shapely.make_valid(g) for r, g in zip(_p, geoms(_p)) if not r["is_underground"] and (r["min_height"] or 0) < 3 and g.intersects(DBOX)])
-court = unary_union([shapely.make_valid(g) for _, g in _hp]).buffer(.45).difference(_low.buffer(-.1)).difference(block_all := unary_union([walk, plz, pg, pitch, roadpoly])).intersection(landD); court = unary_union([p for p in polys(court) if p.area > .8]); print("paved openings m2", round(court.area)); paint(court.buffer(.1), YC-.006, PAVE)
+if not KEEP: _b = load(DATA, "building", ["id", "has_parts", "geometry"]); _hp = [(r["id"], g) for r, g in zip(_b, geoms(_b)) if r["has_parts"] and g.intersects(DBOX)]; _p = load(DATA, "building_part", ["geometry", "min_height", "is_underground"])
+if not KEEP:
+    _low = unary_union([shapely.make_valid(g) for r, g in zip(_p, geoms(_p)) if not r["is_underground"] and (r["min_height"] or 0) < 3 and g.intersects(DBOX)])
+    court = unary_union([shapely.make_valid(g) for _, g in _hp]).buffer(.45).difference(_low.buffer(-.1)).difference(block_all := unary_union([walk, plz, pg, pitch, roadpoly])).intersection(landD); court = unary_union([p for p in polys(court) if p.area > .8]); print("paved openings m2", round(court.area)); paint(court.buffer(.1), YC-.006, PAVE)
 def orient_skirt(g, y0, y1, sid, inward, GG=None):
     """Vertical faces along polygon g's boundary. inward=True faces into g (curb seen from the road)."""
-    for p in polys(g):
+    for p in polys(g) if not KEEP else ():
         for rg in rings(p):           # positive orientation in (x,z): outward normal = (dz,-dx)
             for u, v in zip(rg, np.roll(rg, -1, 0)):
                 m = (u+v)/2; d = v-u; l = math.hypot(*d)
@@ -159,19 +179,29 @@ def orient_skirt(g, y0, y1, sid, inward, GG=None):
                 n = np.array([d[1], 0, -d[0]])/l*(-1 if inward else 1)
                 (G if GG is None else GG)[chunk_of(*m)].add([(u[0], y0, u[1]), (v[0], y0, v[1]), (v[0], y1, v[1]), (u[0], y1, u[1])], n, [(0, y0), (l, y0), (l, y1), (0, y1)], (255, 255, 255, 255), (sid, 0, 0, 0), [[0, 1, 2], [0, 2, 3]])
 # far ground: same layout without lot holes or curbs
-GF = collections.defaultdict(MB)
+GF = collections.defaultdict(MB); GT = collections.defaultdict(MB)          # per chunk, per tile
 def paint2(layer, y, sid, tol):
-    ps = [p for p in polys(layer) if p.area > 30]; tr = STRtree(ps)
-    for i, j, bx in tiles(layer):
-        for p in (w for k in tr.query(bx) for w in polys(ps[k].intersection(bx))):
-            p = p.simplify(tol); p = Polygon(p.exterior, [h for h in p.interiors if Polygon(h).area > 60]) if p.geom_type == "Polygon" else p
-            if p.area > 8: GF[i, j].cap(p, y, (255, 255, 255, 255), (sid, 0, 0, 0))
-paint2(landD, YC-.12, WALK, .5); paint2(roadpoly, YC, ASPH, .5); paint2(pg, YC, GRASS, .8); paint2(plz, YC-.02, PAVE, .8); paint2(pitch, YC+.05, GREEN, .5); paint2(pierD, Y-.2, DECK, .3)
+    if KEEP: return
+    layer = unary_union([p for p in polys(layer) if p.area > 30])
+    for M, size, tl, mn in ((GF, CHUNK, tol, 8), (GT, TILE, tol*3, 60)):
+        for (i, j), g in cells(layer, size).items():
+            for p in polys(g):
+                p = p.simplify(tl); p = Polygon(p.exterior, [h for h in p.interiors if Polygon(h).area > 60*tl/tol]) if p.geom_type == "Polygon" else p
+                if p.area > mn: M[i, j].cap(p, y, (255, 255, 255, 255), (sid, 0, 0, 0))
+paint2(lots, YC-.06, ASPH, .5); paint2(landD, YC-.12, WALK, .5); paint2(roadpoly, YC, ASPH, .5); paint2(pg, YC, GRASS, .8); paint2(plz, YC-.02, PAVE, .8); paint2(pitch, YC+.05, GREEN, .5); paint2(pierD, Y-.2, DECK, .3)
 orient_skirt(roadpoly.simplify(.04), Y, YC, CONC, True)
 orient_skirt(landD, -3.0, YC, CONC, False); orient_skirt(pierD, .9, Y-.2, DECK, False)
 
 LANDROWS, LANDG, INF, INFG = list(L), LG, I, IG
 _T('graph')
+tile_skirts = [(landD, -3.0, YC-.12, CONC), (pierD, .9, Y-.2, DECK)]
+for g, y0, y1, sid in tile_skirts if not KEEP else ():
+    for p in polys(g):
+        if p.area < 200: continue
+        for rg in rings(p.simplify(1.5)) if p.simplify(1.5).geom_type == "Polygon" else []:
+            for u, v in zip(rg, np.roll(rg, -1, 0)):
+                m = (u+v)/2; d = v-u; l = math.hypot(*d)
+                if l > .5 and DIST[0]+.1 < m[0] < DIST[2]-.1 and DIST[1]+.1 < m[1] < DIST[3]-.1: GT[int(m[0]//TILE), int(m[1]//TILE)].add([(u[0], y0, u[1]), (v[0], y0, v[1]), (v[0], y1, v[1]), (u[0], y1, u[1])], (d[1]/l, 0, -d[0]/l), [(0, y0), (l, y0), (l, y1), (0, y1)], (255, 255, 255, 255), (sid, 0, 0, 0), [[0, 1, 2], [0, 2, 3]])
 orient_skirt(landD.simplify(.4), -3.0, YC-.12, CONC, False, GF); orient_skirt(pierD.simplify(.3), .9, Y-.2, DECK, False, GF)
 # ---- graph -------------------------------------------------------------------------
 sig = [np.array(g.coords[0]) for r, g in zip(INF, INFG) if r["class"] == "traffic_signals" and g.geom_type == "Point" and g.within(DBOX)]
@@ -194,11 +224,11 @@ adj = collections.defaultdict(list)
 for k, e in enumerate(edges): adj[e["a"]].append(k); adj[e["b"]].append(k); e["L"] = float(np.hypot(*np.diff(e["xy"], axis=0).T).sum())
 def bridge_h(p):
     """deck elevation above the street for the two East River bridges"""
-    for br in (BROOKLYN, MANHATTAN):
+    for br in BRIDGES.values():
         t, o = br.locate(p)
         if abs(o) < 24 and br.s0 <= t <= br.s1: return br.y(t)-Y
     return None
-nh = np.zeros(len(nodes)); fixed = np.zeros(len(nodes), bool); isbr = lambda e: "Brooklyn Bridge" == e["nm"] or "Manhattan Bridge" == e["nm"]
+nh = np.zeros(len(nodes)); fixed = np.zeros(len(nodes), bool); isbr = lambda e: e["nm"] in BRIDGES
 for n in range(len(nodes)):
     es = [edges[k] for k in adj[n]]
     if any(e["lv"] == 0 and not isbr(e) for e in es): fixed[n] = True; continue
@@ -223,7 +253,7 @@ def heights(e):
     return h
 # elevated decks: FDR viaduct, ramps and approaches
 xy_mid = lambda e: LineString(e["xy"]).interpolate(.5, normalized=True).coords[0]
-E3 = MB(); ecount = 0; elev = collections.defaultdict(MB); coltype = cus(CONCRETE); stl = cus(METAL)
+tile_of = lambda p: (int(p[0]//TILE), int(p[1]//TILE)); ecount = 0; elev = collections.defaultdict(MB); coltype = cus(CONCRETE); stl = cus(METAL)
 for e in edges:
     if isbr(e):       # densify so the curved profile shows
         q = LineString(e["xy"]); m = max(2, int(q.length/18)); e["xy"] = np.array([q.interpolate(s, normalized=True).coords[0] for s in np.linspace(0, 1, m+1)])
@@ -233,10 +263,9 @@ for e in edges:
     t = np.gradient(xy, axis=0); t /= np.linalg.norm(t, axis=1)[:, None]+1e-9; n = np.column_stack([-t[:, 1], t[:, 0]])
     acc = 9.0
     for i in range(len(xy)-1):
-        a, b = xy[i], xy[i+1]; M = elev[chunk_of(*((a+b)/2))]; ya, yb = Y+h[i], Y+h[i+1]; l = np.hypot(*(b-a))
+        a, b = xy[i], xy[i+1]; M = elev[tile_of((a+b)/2)]; ya, yb = Y+h[i], Y+h[i+1]; l = np.hypot(*(b-a))
         P = lambda q, nn, o, y: (q[0]+nn[0]*o, y, q[1]+nn[1]*o)
         A = (52, 52, 55, 255); Cc = (168, 164, 156, 255)
-        M.quad(P(a, n[i], -hw, ya), P(b, n[i+1], -hw, yb), P(b, n[i+1], hw, yb), P(a, n[i], hw, ya), A, cus(CONCRETE)) if False else None
         for (o0, o1, y0, y1, c, up) in ((-hw, hw, 0, 0, A, 1), (hw, -hw, -1.3, -1.3, Cc, -1)):
             q = [P(a, n[i], o0, ya+y0), P(b, n[i+1], o0, yb+y0), P(b, n[i+1], o1, yb+y1), P(a, n[i], o1, ya+y1)]
             M.add(q, (0, up, 0), [(0, 0), (l, 0), (l, 2*hw), (0, 2*hw)], c, cus(ROOF_DARK if up > 0 else CONCRETE), [[0, 1, 2], [0, 2, 3]])
@@ -303,7 +332,7 @@ print("nodes", len(nodes), "edges", len(edges), "signal groups", len(sigs))
 
 _T('# ---- marking')
 # ---- markings, crosswalks, lanes ------------------------------------------------------
-MK = collections.defaultdict(MB); MY = Y + .018
+MK = collections.defaultdict(MB); EDK = collections.defaultdict(MB); MY = Y + .018
 def strip(M, a, b, w, sid, y=MY):
     d = b-a; l = np.hypot(*d)
     if l < .05: return
@@ -317,10 +346,28 @@ for k, e in enumerate(edges):
     pk = [0, 0]
     if pkw: pk = [1, 1] if W2 > 9.2 else [1, 0]
     drivew = W2 - sum(pk)*pkw; 
-    if e["ow"]: nl = [max(1, min(4, round(drivew/LW-.15))), 0]
+    if e["ow"]: nl = [max(1, min(5, round(drivew/LW-.15))), 0]
     else: m = max(1, min(3, round(drivew/2/LW-.15))); nl = [m, m]
     lw = drivew/max(1, sum(nl)); base = -e["hw"] + pk[0]*pkw
     e["lanes"] = nl; e["lw"] = lw; e["pk"] = pk; e["base"] = base
+    if (e["lv"] or isbr(e)) and e["y"].max() >= .25:         # viaducts and bridges: carriageway, edge lines and lane lines on the deck
+        xy = e["xy"]; t = np.gradient(xy, axis=0); t /= np.linalg.norm(t, axis=1)[:, None]+1e-9; nn = np.column_stack([-t[:, 1], t[:, 0]]); ss = np.r_[0, np.cumsum(np.hypot(*np.diff(xy, axis=0).T))]; yy = Y+e["y"]+(.10 if isbr(e) else .03); hw = e["hw"]
+        cu = (10, int(rng.integers(256)), min(255, int(lw*16)), 8*min(15, sum(nl)))
+        def band(M, i, o0, o1, f0, f1, c, sid=None, up=0.0):
+            p0, p1 = xy[i]+(xy[i+1]-xy[i])*f0, xy[i]+(xy[i+1]-xy[i])*f1; n0, n1 = nn[i]+(nn[i+1]-nn[i])*f0, nn[i]+(nn[i+1]-nn[i])*f1; y0, y1 = yy[i]+(yy[i+1]-yy[i])*f0+up, yy[i]+(yy[i+1]-yy[i])*f1+up; s0, s1 = ss[i]+(ss[i+1]-ss[i])*f0, ss[i]+(ss[i+1]-ss[i])*f1
+            M.add([(p0[0]+n0[0]*o0, y0, p0[1]+n0[1]*o0), (p1[0]+n1[0]*o0, y1, p1[1]+n1[1]*o0), (p1[0]+n1[0]*o1, y1, p1[1]+n1[1]*o1), (p0[0]+n0[0]*o1, y0, p0[1]+n0[1]*o1)], (0, 1, 0), [(o0+hw, s0), (o0+hw, s1), (o1+hw, s1), (o1+hw, s0)], (255, 255, 255, 255), c, [[0, 1, 2], [0, 2, 3]])
+        for i in range(len(xy)-1):
+            l = ss[i+1]-ss[i]
+            if l < .05: continue
+            M = EDK[tile_of((xy[i]+xy[i+1])/2)]; band(M, i, -hw, hw, 0, 1, cu)
+            for o in (-hw+.45, hw-.45): band(M, i, o-.06, o+.06, 0, 1, (WHITE, 0, 0, 0), up=.05)
+            for m in range(1, sum(nl)):
+                o = base+lw*m; mid = (not e["ow"]) and m == nl[0]
+                if mid: [band(M, i, o+w-.06, o+w+.06, 0, 1, (YELLOW, 0, 0, 0), up=.05) for w in (-.14, .14)]; continue
+                a0 = math.ceil(ss[i]/9)*9 if ss[i] % 9 > 3 else ss[i]
+                while a0 < ss[i+1]:
+                    a1 = min(ss[i+1], math.floor(a0/9)*9+3); a1 > a0 and band(M, i, o-.065, o+.065, (a0-ss[i])/l, (a1-ss[i])/l, (WHITE, 0, 0, 0), up=.05); a0 = math.floor(a0/9)*9+9
+        continue
     if e["lv"] or isbr(e): continue
     q = LineString(e["xy"]); L = q.length; t0 = e["trim"][0]+(3.8 if e["trim"][0] else 0); t1 = L-e["trim"][1]-(3.8 if e["trim"][1] else 0)
     if L-sum(e["trim"]) > 3:                          # the carriageway itself: one ribbon per block carrying its own age and lane layout
@@ -370,110 +417,204 @@ for k, e in enumerate(edges):
                     if not roadprep.contains(shapely.Point(*w2)) and not any(solid_[q].contains(shapely.Point(*w2)) for q in stree.query(shapely.Point(*w2))): heads.append((float(w2[0]), float(w2[1]), math.atan2(d[1], d[0]), sgn[nd], e["ph"][en], float(e["hw"]))); break
 
 _T('# ---- pedestr')
+# ---- bus stops and subway stairs come first: the sidewalk has to lead around them ------
+from place import Clear
+etree = STRtree([LineString(e["xy"]) for e in edges])
+def facing(p):
+    """yaw so that local -Z looks at the nearest street"""
+    k = etree.nearest(shapely.Point(*p)); l = LineString(edges[k]["xy"]); c = np.array(l.interpolate(l.project(shapely.Point(*p))).coords[0]); d = c-p; return math.atan2(-d[0], -d[1]), k, c
+T = lambda *c: [np.array(g.coords[0]) if g.geom_type == "Point" else np.array(g.centroid.coords[0]) for r, g in zip(INF, INFG) if r["class"] in c and g.intersects(DB2)]
+ldp = unary_union([landD, pierD]).buffer(-.4); clear = Clear(solid_, roadpoly, ldp); props = collections.defaultdict(list); bus = []; YP = Y-.2
+def curb_spot(p, back, along=0.0):
+    _, k, c = facing(p); d = np.asarray(p)-c; l = np.hypot(*d); d = d/l if l > .01 else np.array([1., 0]); return c+d*(edges[k]["hw"]+back)+np.array([-d[1], d[0]])*along, k, l
+def put(kind, p, yaw=None, s=1.0, snap=None):
+    """Stands a prop at p, or as near as possible at the kerb; never on a walking line, a street, in a wall or in another prop."""
+    p = np.asarray(p, float); tries = [p]
+    if snap is not None:
+        q, k, l = curb_spot(p, snap)
+        if l < edges[k]["hw"]+7.5 and not edges[k]["lv"]: tries += [curb_spot(p, snap, a)[0] for a in (0, 1.3, -1.3, 2.6, -2.6, 4.2, -4.2)]
+    for q in tries:
+        w = float(facing(q)[0] if yaw is None else yaw)
+        if clear.put(kind, q, w, s): props[kind].append((float(q[0]), YC if clear.on_land(q, landD) else YP, float(q[1]), w, float(s))); return True
+    return False
+for p in T("bus_stop"):
+    _, k, c = facing(p)
+    if edges[k]["lv"] == 0 and np.hypot(*(c-p)) < 20 and put("busstop", curb_spot(p, 1.25)[0], snap=1.25): bus.append([k, float(LineString(edges[k]["xy"]).project(shapely.Point(*c)))])
+def stairs(p):
+    q, k, l = curb_spot(p, 1.75); yaw = facing(q)[0]+math.pi/2
+    return any(put("subway", curb_spot(p, 1.75, a)[0], yaw) for a in (0, 3, -3, 6, -6, 10, -10)) if l < edges[k]["hw"]+12 and not edges[k]["lv"] else put("subway", p, yaw)
+seen = []
+for r, g in list(zip(INF, INFG))+list(zip(S, SG)):       # entrances are points or, in most of the source, steps leading below grade
+    if not ((r["class"] in ("subway_entrance",) and g.geom_type == "Point") or (r["class"] == "steps" and "level_rules" in r and level(r)[1] < 0 and g.geom_type == "LineString")) or not g.within(DB2): continue
+    p = np.array(g.coords[0])
+    if all(np.hypot(*(p-q)) > 18 for q in seen) and stairs(p): seen.append(p)
+print("bus stops", len(bus), "subway stairs", len(seen))
+
 # ---- pedestrian graph: both sidewalks + crossings ------------------------------------
-pn, pe = [], []      # nodes [x,z]; edges [a,b,kind,signal,phase,pts...] kind 0 walk 1 crossing 2 waterfront/park
+# Every edge is a strip: centre line plus a half-width vector per vertex. Nothing but people is allowed inside it.
+pn, pe = [], []      # nodes [x,z]; edges [a,b,kind,signal,phase,centre line,half widths] kind 0 walk 1 crossing 2 waterfront/park
 def addn(p): pn.append([float(p[0]), float(p[1])]); return len(pn)-1
-bb = bu.buffer(-.05); side = {}; shapely.prepare(bb); ld = landD.buffer(-.5); shapely.prepare(ld)
+bb = bu.buffer(-.05); side = {}; shapely.prepare(bb); ld = landD.buffer(-.5); shapely.prepare(ld); shapely.prepare(roadpoly)
+def thin(P, W, tol=.14):
+    """Douglas-Peucker on both borders of the strip at once"""
+    V = np.column_stack([P+W, P-W]); keep = np.zeros(len(V), bool); keep[[0, -1]] = True; st = [(0, len(V)-1)]
+    while st:
+        a, b = st.pop()
+        if b-a < 2: continue
+        t = (np.hypot(*(P[a+1:b]-P[a]).T)/max(1e-6, np.hypot(*(P[b]-P[a])))).clip(0, 1)[:, None]; d = np.abs(V[a+1:b]-(V[a]*(1-t)+V[b]*t)).max(1); i = int(np.argmax(d))
+        if d[i] > tol: keep[a+1+i] = True; st += [(a, a+1+i), (a+1+i, b)]
+    return P[keep], W[keep]
+rows = []                                             # (edge, side, first sample, count, covers the start, covers the end)
+Pa, Na, Ha = [], [], []; cnt = 0
 for k, e in enumerate(edges):
     if e["lv"] or isbr(e) or e["c"] not in MAJ or e["c"] == "motorway": continue
     q = LineString(e["xy"]); L = q.length; s0 = e["trim"][0]+1.9 if e["trim"][0] else 0; s1 = L-(e["trim"][1]+1.9 if e["trim"][1] else 0)
-    if s1-s0 < 3: continue
-    c = substring(q, s0, s1)
-    for sd in (-1, 1):
-        for o in (1.9, 1.2, .7):
-            try: l2 = c.offset_curve((e["hw"]+o)*sd)
-            except Exception: continue
-            if l2.geom_type == "LineString" and l2.length > 2 and not bb.intersects(l2) and ld.contains(l2):
-                xy = np.array(l2.simplify(.2).coords)
-                if np.hypot(*(xy[0]-np.array(c.coords[0]))) > np.hypot(*(xy[-1]-np.array(c.coords[0]))): xy = xy[::-1]
-                a, b = addn(xy[0]), addn(xy[-1]); pe.append([a, b, 0, -1, 0, xy]); side[k, sd] = (a, b); break
+    if s1-s0 < 2.5: continue
+    m = max(3, int(math.ceil((s1-s0)/2.0))+1); ss = np.linspace(s0, s1, m); p = shapely.get_coordinates(q.interpolate(ss)); d = shapely.get_coordinates(q.interpolate(np.minimum(ss+1, L)))-shapely.get_coordinates(q.interpolate(np.maximum(ss-1, 0))); d /= np.hypot(*d.T)[:, None]+1e-9; n = np.column_stack([-d[:, 1], d[:, 0]])
+    for sd in (1, -1): rows.append((k, sd, cnt, m)); Pa.append(p); Na.append(n*sd); Ha.append(np.full(m, e["hw"])); cnt += m
+Pa, Na, Ha = np.concatenate(Pa), np.concatenate(Na), np.concatenate(Ha); O = Pa+Na*(Ha+.05)[:, None]; E_ = Pa+Na*(Ha+9)[:, None]
+ray_ = shapely.linestrings(np.stack([O, E_], 1)); opt = shapely.points(O); avail = np.full(cnt, 9.0); i_, j_ = stree.query(ray_, predicate="intersects"); np.minimum.at(avail, i_, shapely.distance(opt[i_], shapely.intersection(ray_[i_], np.array(solid_, object)[j_])))
+drivew_ = np.zeros(cnt, bool)
+for o in (6.0, 4.6, 3.4, 2.4, 1.5):
+    q = O+Na*o; bad = ~shapely.contains_xy(ld, q[:, 0], q[:, 1]); avail[bad] = np.minimum(avail[bad], o-.6); rd = shapely.contains_xy(roadpoly, q[:, 0], q[:, 1]); drivew_ |= rd & (o < 3); avail[rd & (o >= 3)] = np.minimum(avail[rd & (o >= 3)], o-.9)
+for h in heads: clear.put("signal", (h[0], h[1]), 0, 1, force=True)
+big = [f for k_ in ("busstop", "subway", "signal") for f in clear.by_kind.get(k_, [])]; bt = STRtree(big); i_, j_ = bt.query(ray_, predicate="intersects"); hitg = shapely.intersection(ray_[i_], np.array([b.buffer(.1) for b in big], object)[j_]); b0 = shapely.distance(opt[i_], hitg); b1 = 9-.05-shapely.distance(shapely.points(E_)[i_], hitg); block = collections.defaultdict(list)
+for i, a, b in zip(i_, b0, b1): block[int(i)].append((float(a), float(b)))
+strips = 0
+for k, sd, f, m in rows:
+    av = avail[f:f+m].copy(); lo = np.where(av < 2.5, .4, 1.5); hi = np.minimum(av-.3, lo+3.5)
+    for i in range(m):
+        for a, b in block.get(f+i, []):
+            A, B = a-.4-lo[i], min(av[i]-.3, b+.4+3.5)-(b+.4)
+            if A > B: hi[i] = min(hi[i], a-.4)
+            else: lo[i] = b+.4; hi[i] = min(av[i]-.3, lo[i]+3.5)
+    dw = drivew_[f:f+m]; ok = (hi-lo > .4) & ~dw
+    i = 0
+    while i < m:                                      # walk straight across driveways, but not along a parallel street
+        if ok[i]: i += 1; continue
+        j = i
+        while j < m and not ok[j]: j += 1
+        if 0 < i and j < m and dw[i:j].all() and (j-i) <= 8: u = np.linspace(0, 1, j-i+2)[1:-1]; lo[i:j] = lo[i-1]+(lo[j]-lo[i-1])*u; hi[i:j] = hi[i-1]+(hi[j]-hi[i-1])*u; ok[i:j] = av[i:j] > hi[i:j]
+        i = j
+    best = (0, 0); i = 0
+    while i < m:
+        j = i
+        while j < m and ok[j]: j += 1
+        if j-i > best[1]-best[0]: best = (i, j)
+        i = max(j, i+1)
+    a, b = best
+    if b-a < 2: continue
+    l, h = lo[a:b], hi[a:b]; pad = lambda v, fn: fn(np.stack([np.r_[v[:1], v[:-1]], v, np.r_[v[1:], v[-1:]]]), 0); l2, h2 = pad(l, np.max), pad(h, np.min); bad = h2-l2 < .4; l2[bad], h2[bad] = l[bad], h[bad]
+    c = (l2+h2)/2; w = (h2-l2)/2
+    for _ in range(2): c = pad(c, np.mean); w = np.minimum(w, pad(w, np.mean))
+    c = np.clip(c, l+.15, h-.15); w = np.minimum(w, np.minimum(c-l, h-c)).clip(.12, 1.75)
+    P = Pa[f+a:f+b]+Na[f+a:f+b]*(Ha[f+a:f+b]+c)[:, None]; W = Na[f+a:f+b]*sd*w[:, None]      # half-width vector always to the right of increasing s
+    if np.hypot(*np.diff(P, axis=0).T).sum() < 2: continue
+    P, W = thin(P, W); u, v = addn(P[0]), addn(P[-1]); pe.append([u, v, 0, -1, 0, P, W]); side[k, sd] = (u if a == 0 else -1, v if b == m else -1, w[0], w[-1]); strips += 1
+for k, e in enumerate(edges):
     for en in (0, 1):
         nd = e["a"] if en == 0 else e["b"]
-        if nd in junc and (k, 1) in side and (k, -1) in side:
-            a, b = side[k, 1][en], side[k, -1][en]; pe.append([a, b, 1, sgn.get(nd) if sgn.get(nd) is not None else -1, e.get("ph", [0, 0])[en], np.array([pn[a], pn[b]])])
+        if nd in junc and (k, 1) in side and (k, -1) in side and side[k, 1][en] >= 0 and side[k, -1][en] >= 0:
+            a, b = side[k, 1][en], side[k, -1][en]; P = np.array([pn[a], pn[b]]); d = P[1]-P[0]; l = np.hypot(*d)
+            if l > 2*e["hw"]+8 or bb.intersects(LineString(P)): continue
+            d = d/max(l, .01); W = np.array([[-d[1], d[0]]]*2)*1.25; pe.append([a, b, 1, sgn.get(nd) if sgn.get(nd) is not None else -1, e.get("ph", [0, 0])[en], P, W])
+def link(u, v, w):
+    """corner between two sidewalks: straight, or around the corner of the building; never over the carriageway"""
+    P = np.array([pn[u], pn[v]]); 
+    if np.hypot(*(P[1]-P[0])) < .05 or np.hypot(*(P[1]-P[0])) > 40: return
+    g = LineString(P).buffer(.3)
+    t = np.linspace(0, 1, max(2, int(np.hypot(*(P[1]-P[0]))/.2)))[:, None]; q = P[0]*(1-t)+P[1]*t
+    if bb.intersects(g) or shapely.contains_xy(roadpoly, q[:, 0], q[:, 1]).sum()*.2 > .8: return
+    d = P[1]-P[0]; d /= np.hypot(*d); pe.append([u, v, 0, -1, 0, P, np.array([[-d[1], d[0]]]*2)*min(w, .8)])
 for n, es in enumerate(ne):
     m = sorted([(outdir(k, en), k, en) for k, en in es if (k, 1) in side or (k, -1) in side])
     if len(m) < 2: continue
     for i, (a, k, en) in enumerate(m):
-        a2, k2, en2 = m[(i+1) % len(m)]
-        # offset_curve(+) is the left side for increasing s, i.e. the (−dz,dx) normal
-        s1 = 1 if en == 0 else -1; s2 = -1 if en2 == 0 else 1
+        a2, k2, en2 = m[(i+1) % len(m)]; s1 = 1 if en == 0 else -1; s2 = -1 if en2 == 0 else 1       # +1 is the (-dz, dx) side for increasing s
         if (k, s1) in side and (k2, s2) in side and (k, en) != (k2, en2):
-            u, v = side[k, s1][en], side[k2, s2][en2]; ln = np.array([pn[u], pn[v]])
-            if 0.05 < np.hypot(*(ln[1]-ln[0])) < 40 and not bb.intersects(LineString(ln)): pe.append([u, v, 0, -1, 0, ln])
-pkb = unary_union([park.buffer(3), plaza.buffer(1)]); shapely.prepare(pkb); shapely.prepare(roadpoly); _T('ped1')
+            u, v = side[k, s1][en], side[k2, s2][en2]
+            if u >= 0 and v >= 0: link(u, v, min(side[k, s1][2+en], side[k2, s2][2+en2]))
+pkb = unary_union([park.buffer(3), plaza.buffer(1)]); shapely.prepare(pkb); _T('ped1')
 for r, g in zip(S, SG):                 # park paths and esplanades
-    if r["class"] in ("footway", "pedestrian", "path") and g.geom_type == "LineString" and g.within(DB2) and g.length > 18 and not level(r)[0] and level(r)[1] == 0 and not has(r, "is_tunnel") and not has(r, "is_indoor"):
-        if pkb.contains(g) and ld.contains(g) and not bb.intersects(g) and not roadpoly.intersects(g):
-            xy = np.array(g.simplify(.2).coords); pe.append([addn(xy[0]), addn(xy[-1]), 2, -1, 0, xy])
-print("ped edges", len(pe), collections.Counter(p[2] for p in pe))
+    if r["class"] in ("footway", "pedestrian", "path") and r.get("subclass") not in ("sidewalk", "crosswalk") and g.geom_type == "LineString" and g.length > 18 and g.within(DB2) and not level(r)[0] and level(r)[1] == 0 and not has(r, "is_tunnel") and not has(r, "is_indoor"):
+        if pkb.contains(g) and ld.contains(g.buffer(.8)) and not bb.intersects(g.buffer(1.2)) and not roadpoly.intersects(g):
+            P = np.array(g.simplify(.2).coords); d = np.gradient(P, axis=0); d /= np.hypot(*d.T)[:, None]+1e-9; pe.append([addn(P[0]), addn(P[-1]), 2, -1, 0, P, np.column_stack([-d[:, 1], d[:, 0]])*.95])
+# join park paths that meet
+ends = {}
+for e in pe:
+    if e[2] == 2:
+        for w in (0, 1): q = tuple(np.round(pn[e[w]], 1)); e[w] = ends.setdefault(q, e[w])
+clear.set_corridors([e[5] for e in pe], [e[6] for e in pe])
+print("sidewalk strips", strips, "ped edges", len(pe), collections.Counter(p[2] for p in pe))
 
+soft = unary_union([pg, yards, pitch]); walked = [shapely.Polygon(np.concatenate([e[5]+e[6]*1.12, (e[5]-e[6]*1.12)[::-1]])).buffer(0) for e in pe if e[2] == 0]; walked = unary_union([w.buffer(.25, join_style="mitre") for w in walked])
+over = walked.intersection(soft.buffer(.1)) if not KEEP else None                # a pavement where people walk: the grass strip of a green street stops at it
+if not KEEP: over = unary_union([p for p in polys(over) if p.area > .5]); print("paved over green", round(over.area)); paint(over, YC+.03, WALK); paint2(over, YC+.06, WALK, .5)
 _T('# ---- props')
 # ---- props ---------------------------------------------------------------------------
-props = collections.defaultdict(list); rb = roadpoly.buffer(.35); shapely.prepare(rb); bb1 = bu.buffer(.3); shapely.prepare(bb1); ldp = unary_union([landD, pierD]).buffer(-.4); shapely.prepare(ldp)
-etree = STRtree([LineString(e["xy"]) for e in edges]); 
-def facing(p):
-    """yaw so that local -Z looks at the nearest street"""
-    k = etree.nearest(shapely.Point(*p)); l = LineString(edges[k]["xy"]); c = np.array(l.interpolate(l.project(shapely.Point(*p))).coords[0]); d = c-p; return math.atan2(-d[0], -d[1]), k, c
-def put(kind, p, yaw=None, s=1.0, y=YC, chk=True):
-    pt = shapely.Point(*p)
-    if chk and (bb1.contains(pt) or not ldp.contains(pt)): return False
-    if chk and rb.contains(pt):
-        _, k, c = facing(p); d = np.asarray(p)-c; l = np.hypot(*d); d = d/l if l > .01 else np.array([1, 0]); p = c+d*(edges[k]["hw"]+.8)
-        if rb.contains(shapely.Point(*p)) or bb1.contains(shapely.Point(*p)): return False
-    props[kind].append((float(p[0]), y, float(p[1]), float(facing(p)[0] if yaw is None else yaw), float(s))); return True
-T = lambda *c: [np.array(g.coords[0]) if g.geom_type == "Point" else np.array(g.centroid.coords[0]) for r, g in zip(INF, INFG) if r["class"] in c and g.intersects(DB2)]
-pgp = pg.buffer(3); shapely.prepare(pgp)
+pgp = pg.buffer(3); shapely.prepare(pgp); yd = yards.buffer(.5); shapely.prepare(yd); SNAP = dict(tree=.72, lamp=.5, hydrant=.55, bin=.6, mailbox=.65, bikerack=1.0, fountain=.6)
+def tree(p, s, snap=None):
+    d = clear.to_building(p); s = min(s, max(0.0, d+.5)/3.5)                      # the crown must not grow through a facade
+    return s > .5 and put("tree", p, rng.uniform(0, 6.28), s, snap)
 for r, g in zip(LANDROWS, LANDG):
-    if r["class"] == "tree" and g.within(DB2): put("tree", np.array(g.coords[0]), rng.uniform(0, 6.28), rng.uniform(1.0, 1.5) if pgp.contains(g) else rng.uniform(.75, 1.15))
-ntree = len(props["tree"]); tt = STRtree([shapely.Point(p[0], p[2]) for p in props["tree"]])
-for p in polys(unary_union([pg])):                  # fill under-mapped parks (The Battery is a dense grove)
-    if p.area < 150: continue
-    x0, z0, x1, z1 = p.bounds; c = (x0+x1)/2, (z0+z1)/2; bat = c[1] > -120 and c[0] < 260 and c[0] > -420 
-    m = int(p.area/(46 if bat else 95)); q = rng.uniform((x0, z0), (x1, z1), (m*5, 2)); n = 0; new = np.zeros((0, 2))
+    if r["class"] == "tree" and g.within(DB2): p = np.array(g.coords[0]); inp = pgp.contains(g); tree(p, rng.uniform(1.0, 1.5) if inp else rng.uniform(.75, 1.1), None if inp else .72)
+print("mapped trees", len(props["tree"])); tt = STRtree([shapely.Point(p[0], p[2]) for p in props["tree"]])
+for p in polys(pg):                                 # fill under-mapped parks (The Battery is a dense grove)
+    if p.area < 60: continue
+    shapely.prepare(p); x0, z0, x1, z1 = p.bounds; c = (x0+x1)/2, (z0+z1)/2; bat = c[1] > -120 and c[0] < 260 and c[0] > -420; yard = yd.contains(p.representative_point())
+    m = int(p.area/(46 if bat else 130 if yard else 95)+rng.random()*.9); q = rng.uniform((x0, z0), (x1, z1), (int(m*5*min(4, max(1, p.envelope.area/p.area))), 2)); q = q[shapely.contains_xy(p, q[:, 0], q[:, 1])]; n = 0; cell = {}; gap = 5.6 if bat else 7.0
     for w in q:
         if n >= m: break
-        pt = shapely.Point(*w); gap = 5.6 if bat else 7.0
-        if math.sin(w[0]*.037+1.0)*math.sin(w[1]*.043+2.0) > (.62 if bat else .35): continue                        # lawns between the groves
-        if p.contains(pt) and len(tt.query(pt.buffer(gap-.8))) == 0 and (len(new) == 0 or np.hypot(*(new-w).T).min() > gap): put("tree", w, rng.uniform(0, 6.28), rng.uniform(1.0, 1.65)); new = np.vstack([new, w]); n += 1
-    for rg in rings(p.buffer(-.9)) if p.buffer(-.9).geom_type == "Polygon" and not p.buffer(-.9).is_empty else []:   # shrub borders in broken runs
+        if not yard and math.sin(w[0]*.037+1.0)*math.sin(w[1]*.043+2.0) > (.62 if bat else .35): continue                        # lawns between the groves
+        ci = (int(w[0]//gap), int(w[1]//gap))
+        if any(np.hypot(*(w-o)) < gap for a in (-1, 0, 1) for b in (-1, 0, 1) for o in cell.get((ci[0]+a, ci[1]+b), [])) or len(tt.query(shapely.Point(*w), predicate="dwithin", distance=gap-.8)): continue
+        if tree(w, rng.uniform(.7, 1.15) if yard else rng.uniform(1.0, 1.65)): cell.setdefault(ci, []).append(w); n += 1
+    if yard and p.area < 400: continue
+    b_ = p.buffer(-.9)
+    for rg in rings(b_) if b_.geom_type == "Polygon" and not b_.is_empty else []:   # shrub borders in broken runs
         l = LineString(np.vstack([rg, rg[:1]])); s = rng.uniform(0, 9)
         while s < l.length:
             run = s+rng.uniform(5, 16)
             while s < min(run, l.length): a = np.array(l.interpolate(s).coords[0]); put("bush", a+rng.normal(size=2)*.16, rng.uniform(0, 6.28), rng.uniform(.75, 1.35)); s += rng.uniform(1.0, 1.35)
-            s += rng.uniform(8, 38)
+            s += rng.uniform(8, 38)*(2.5 if yard else 1)
+_T('street trees')
+for c, k in (("fire_hydrant", "hydrant"), ("post_box", "mailbox"), ("waste_basket", "bin"), ("drinking_water", "fountain"), ("bench", "bench"), ("bicycle_parking", "bikerack")):
+    for p in T(c): put(k, p, snap=SNAP.get(k))
 for e in edges:                                      # street trees and lamps where OSM has none
     if e["lv"] or isbr(e) or e["c"] not in MAJ or e["c"] == "motorway": continue
     q = LineString(e["xy"])
+    def at(s, o, sd): a, b = np.array(q.interpolate(s).coords[0]), np.array(q.interpolate(s+.5).coords[0]); d = b-a; d /= np.hypot(*d)+1e-9; return a+np.array([-d[1], d[0]])*sd*(e["hw"]+o)
     for sd in (-1, 1):
-        s = e["trim"][0]+7+rng.uniform(0, 6)
-        while s < q.length-e["trim"][1]-6:
-            a, b = np.array(q.interpolate(s).coords[0]), np.array(q.interpolate(s+.5).coords[0]); d = b-a; d /= np.hypot(*d)+1e-9; w = a+np.array([-d[1], d[0]])*sd*(e["hw"]+.95); pt = shapely.Point(*w)
-            if e["row"] > 8.5 and len(tt.query(pt.buffer(7))) == 0 and rng.random() < .42: put("tree", w, rng.uniform(0, 6.28), rng.uniform(.62, .98))
-            s += rng.uniform(8, 13)
         s = e["trim"][0]+4
         while s < q.length-e["trim"][1]-3:
-            a, b = np.array(q.interpolate(s).coords[0]), np.array(q.interpolate(s+.5).coords[0]); d = b-a; d /= np.hypot(*d)+1e-9
-            if int(s/30)%2 == (sd > 0) or e["hw"] > 6: put("lamp", a+np.array([-d[1], d[0]])*sd*(e["hw"]+.55))
+            if int(s/30)%2 == (sd > 0) or e["hw"] > 6: any(put("lamp", at(min(s+a, q.length-.6), .5, sd)) for a in (0, 1.5, 3))
             s += 30
-for c, k in (("fire_hydrant", "hydrant"), ("bench", "bench"), ("waste_basket", "bin"), ("post_box", "mailbox"), ("bicycle_parking", "bikerack"), ("drinking_water", "fountain")):
-    for p in T(c): put(k, p)
-bus = []
-for p in T("bus_stop"):
-    yaw, k, c = facing(p)
-    if edges[k]["lv"] == 0 and np.hypot(*(c-p)) < 20 and put("busstop", p): 
-        l = LineString(edges[k]["xy"]); bus.append([k, float(l.project(shapely.Point(*c)))])
-tp = collections.Counter((r["subtype"], r["class"]) for r in INF if r["subtype"] in ("transit",)); 
-for r, g in zip(INF, INFG):
-    if r["class"] in ("subway_entrance", "railway_station", "subway_station") and g.geom_type == "Point" and g.within(DB2): put("subway", np.array(g.coords[0]))
-if len(props["subway"]) < 12:      # entrances appear in the source as steps leading below grade
-    seen = []
-    for r, g in zip(S, SG):
-        if r["class"] == "steps" and level(r)[1] < 0 and g.geom_type == "LineString" and g.within(DB2):
-            p = np.array(g.coords[0])
-            if all(np.hypot(*(p-q)) > 18 for q in seen) and put("subway", p): seen.append(p)
+        if not (k_ := None) and e["row"] > 8.5:
+            s = e["trim"][0]+7+rng.uniform(0, 6)
+            while s < q.length-e["trim"][1]-6:
+                w = at(s, .72, sd)
+                if rng.random() < .5 and len(tt.query(shapely.Point(*w), predicate="dwithin", distance=7)) == 0: tree(w, rng.uniform(.62, .98))
+                s += rng.uniform(8, 13)
 for h in heads: props["signal"].append((h[0], YC, h[1], h[2], h[5], h[3], h[4]))
-print({k: len(v) for k, v in props.items()}, "bus stops", len(bus))
+# street-name blades on the signal poles, each parallel to its street
+import re
+def blade(n):
+    n = re.sub(r"^(East|West|North|South) ", lambda m: m.group(1)[0]+" ", n); n = re.sub(r"(\d+)(st|nd|rd|th)\b", r"\1", n)
+    for a, b in (("First", "1"), ("Second", "2"), ("Third", "3"), ("Fourth", "4"), ("Fifth", "5"), ("Sixth", "6"), ("Seventh", "7"), ("Eighth", "8"), ("Ninth", "9"), ("Tenth", "10"), ("Eleventh", "11"), ("Twelfth", "12")): n = re.sub(rf"^{a} Avenue", f"{b} Avenue", n)
+    for a, b in (("Street", "St"), ("Avenue", "Av"), ("Place", "Pl"), ("Boulevard", "Blvd"), ("Square", "Sq"), ("Drive", "Dr"), ("Lane", "La"), ("Road", "Rd")): n = re.sub(rf"\b{a}\b", b, n)
+    return n
+names = {}; jl = list(junc); jt = STRtree([shapely.Point(*nodes[n]) for n in jl]); cnt2 = collections.Counter()
+for h in heads:
+    n = jl[jt.nearest(shapely.Point(h[0], h[1]))]; cnt2[n] += 1
+    if cnt2[n] > 2: continue
+    seen2 = set()
+    for k, en, a in junc[n]:
+        t = blade(edges[k]["nm"])
+        if t and t not in seen2 and len(seen2) < 2:
+            s = 1 if (h[0]-nodes[n][0])*math.cos(a)+(h[1]-nodes[n][1])*math.sin(a) < 0 else -1
+            props["blade"].append((h[0]+math.cos(a)*.52*s, YC+4.15+.27*len(seen2), h[1]+math.sin(a)*.52*s, -a, 1.0, names.setdefault(t, len(names)), 0)); seen2.add(t)
+json.dump(list(names), open(f"{OUT}/streetnames.json", "w")); print("street names", len(names))
+print({k: len(v) for k, v in props.items()})
 
 _T('# ---- save')
 # ---- save ----------------------------------------------------------------------------
@@ -481,14 +622,15 @@ tot = 0
 for (i, j), m in G.items(): tot += m.save(f"{OUT}/mesh/ground_{i}_{j}.bin", ((i+.5)*CHUNK, 0, (j+.5)*CHUNK))
 nf = sum(m.save(f"{OUT}/mesh/groundf_{i}_{j}.bin", ((i+.5)*CHUNK, 0, (j+.5)*CHUNK)) for (i, j), m in GF.items()); print("far ground", nf)
 for (i, j), m in MK.items(): tot += m.save(f"{OUT}/mesh/marks_{i}_{j}.bin", ((i+.5)*CHUNK, 0, (j+.5)*CHUNK))
-for (i, j), m in elev.items(): tot += m.save(f"{OUT}/mesh/elev_{i}_{j}.bin", ((i+.5)*CHUNK, 0, (j+.5)*CHUNK))
+for d, n_ in ((elev, "elev"), (EDK, "edeck"), (GT, "groundt")):
+    for (i, j), m in d.items(): tot += m.save(f"{OUT}/mesh/{n_}_{i}_{j}.bin", ((i+.5)*TILE, 0, (j+.5)*TILE))
 print("ground tris", tot)
 r2 = lambda a: [round(float(v), 2) for v in np.asarray(a).ravel()]
 net = dict(nodes=[r2(n) for n in nodes], signals=sigs, bus=bus,
   node_signal=[sgn.get(n, -1) if sgn.get(n) is not None else -1 for n in range(len(nodes))], node_junction=[int(n in junc) for n in range(len(nodes))],
   edges=[dict(a=e["a"], b=e["b"], p=r2(np.column_stack([e["xy"][:, 0], Y+e["y"], e["xy"][:, 1]])), ow=e["ow"], n=e["lanes"], w=round(e["lw"], 2), o=round(e["base"], 2), t=r2(e["trim"]), ph=e.get("ph", [-1, -1]), c=list(CAP).index(e["c"]), pk=e["pk"], lv=int(e["lv"] > 0 or isbr(e)), hw=round(e["hw"], 2)) for e in edges],
-  ped_nodes=[r2(p) for p in pn], ped_edges=[[p[0], p[1], p[2], p[3], p[4], r2(p[5])] for p in pe])
+  ped_nodes=[r2(p) for p in pn], ped_edges=[[p[0], p[1], p[2], p[3], p[4], r2(p[5]), r2(p[6])] for p in pe])
 json.dump(net, open(f"{OUT}/network.json", "w"), separators=(",", ":"), default=lambda v: v.item())
 json.dump({k: [[round(x, 2) for x in q] for q in v] for k, v in props.items()}, open(f"{OUT}/props.json", "w"), separators=(",", ":"), default=lambda v: v.item())
-pickle.dump(dict(land=land, pier=pier, road=roadpoly, green=pg, parks=parksAll, ctxroads=ctxroads, water=water_in, construct=construct, paths=paths, plaza=plz, walk=walk), open(f"{OUT}/geo.pkl", "wb"))
+pickle.dump(dict(land=land, pier=pier, road=roadpoly, green=pg, parks=parksAll, ctxroads=ctxroads, water=water_in, construct=construct, paths=paths, plaza=plz, walk=walk, through=through, corridors=clear.corridors, placed=clear.placed), open(f"{OUT}/geo.pkl", "wb"))
 json.dump(dict(dist=DIST, ctx=CTX, chunk=CHUNK), open(f"{OUT}/bounds.json", "w"))
