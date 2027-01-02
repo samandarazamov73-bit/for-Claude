@@ -38,3 +38,7 @@ The textures are packed into `assets/textures/walls_*`, `ground_*` and `leaves.p
 | All sounds in `assets/audio/` | Synthesised by `tools/pipeline/sounds.py`; no recordings |
 
 Building names and bridge names identify real places. There are no company logos.
+
+## AI-generated models (not used in the game yet)
+
+`game_assets/meshy/`: taxi, SUV, bus, man, woman (GLB). Name: as listed. Creator: generated with Meshy AI (https://www.meshy.ai) from our own text prompts. Licence, attribution, commercial use and modification: set by the plan of the Meshy account that generated them; **not verified**, check before release. The taxi and SUV grilles carry badge-like shapes that resemble car makers' emblems and should be painted out before release.
