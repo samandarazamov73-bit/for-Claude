@@ -28,7 +28,6 @@ export function DownloadDialog({ open, onClose, token, filename, isExample, size
   const [bounds, setBounds] = useState('auto')
   const [color, setColor] = useState('rgb')
   const [style, setStyle] = useState('fill_shapes')
-  const [gap, setGap] = useState(false)
   const [prims, setPrims] = useState(true)
   const [unit, setUnit] = useState('px')
   const [scale, setScale] = useState(1)
@@ -50,8 +49,8 @@ export function DownloadDialog({ open, onClose, token, filename, isExample, size
     if (fmt !== 'png') {
       q.set('output.shape_stacking', stacking)
       q.set('output.group_by', groupBy)
-      q.set('output.draw_style', style)
-      q.set('output.gap_filler.enabled', String(gap && stacking === 'cutouts'))
+      // outlines are only for cutters and CorelDRAW; other formats hold fills alone
+      if (fmt === 'dxf' || fmt === 'cmx') q.set('output.draw_style', style)
       q.set('output.background', background)
       q.set('output.bounds', bounds)
     }
@@ -62,7 +61,7 @@ export function DownloadDialog({ open, onClose, token, filename, isExample, size
     }
     if (fmt === 'dxf') q.set('output.dxf.compatibility_level', dxf)
     return q
-  }, [fmt, scale, unit, dpi, svgVersion, prims, stacking, groupBy, style, gap, background, bounds, color, aa, pngScale, dxf])
+  }, [fmt, scale, unit, dpi, svgVersion, prims, stacking, groupBy, style, background, bounds, color, aa, pngScale, dxf])
 
   const pngPixels = Math.round(size[0] * pngScale) * Math.round(size[1] * pngScale)
 
@@ -113,9 +112,12 @@ export function DownloadDialog({ open, onClose, token, filename, isExample, size
               <Segmented value={stacking} onChange={setStacking} size="sm" options={[{ value: 'cutouts', label: 'Cut-outs' }, { value: 'stacked', label: 'Stacked' }]} />
               <div className="label">Group by</div>
               <Segmented value={groupBy} onChange={setGroupBy} size="sm" options={[{ value: 'none', label: 'None' }, { value: 'color', label: 'Colour' }, { value: 'parent', label: 'Parent' }, { value: 'layer', label: 'Layer' }]} />
-              <div className="label">Draw style</div>
-              <Segmented value={style} onChange={setStyle} size="sm" options={[{ value: 'fill_shapes', label: 'Fill' }, { value: 'stroke_shapes', label: 'Outline shapes' }, { value: 'stroke_edges', label: 'Edges' }]} />
-              {stacking === 'cutouts' && style === 'fill_shapes' && <Switch checked={gap} onChange={setGap} label="Gap filler (hide anti-aliasing seams)" />}
+              {(fmt === 'dxf' || fmt === 'cmx') && (
+                <>
+                  <div className="label">Draw style</div>
+                  <Segmented value={style} onChange={setStyle} size="sm" options={[{ value: 'fill_shapes', label: 'Fill' }, { value: 'stroke_shapes', label: 'Outline shapes' }, { value: 'stroke_edges', label: 'Edges' }]} />
+                </>
+              )}
             </div>
           </Section>
         )}

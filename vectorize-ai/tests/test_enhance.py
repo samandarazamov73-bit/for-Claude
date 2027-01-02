@@ -103,23 +103,38 @@ def test_large_shapes_are_not_deblurred():
 
 
 def test_blurry_lettering_is_deblurred_before_tracing(monkeypatch):
-    big, size = _lettering()
-    data = _blurry_jpeg(big, size)
     from vectorization_engine import ProcessingOptions
 
+    big, size = _lettering()
+    pictures = [_blurry_jpeg(big, size, sigma) for sigma in (0.8, 0.9, 1.0)]
     # without the later fit to the picture, which copes with blur on its own
     unfitted = ProcessingOptions(refine=False)
-    res = vectorize(data, unfitted)
-    g = res.graph
-    assert g.stats["enhancement"] == "deblur" and g.scale == 2.0
-    assert tuple(g.original_size) == size and res.prepared.rgba.shape[:2] == (size[1], size[0])
-    err = _error(g, big, size)
-    fitted = vectorize(data).graph
-    assert _error(fitted, big, size) < err
+    err = []
+    for data in pictures:
+        res = vectorize(data, unfitted)
+        g = res.graph
+        assert g.stats["enhancement"] == "deblur" and g.scale == 2.0
+        assert tuple(g.original_size) == size and res.prepared.rgba.shape[:2] == (size[1], size[0])
+        err.append(_error(g, big, size))
+    fitted = [_error(vectorize(data).graph, big, size) for data in pictures]
+    assert np.mean(fitted) < 0.8 * np.mean(err)
     monkeypatch.setattr(pipeline, "ENHANCE_MIN_SIGMA", 99.0)  # no deblurring
-    plain = vectorize(data, unfitted).graph
-    assert plain.stats["enhancement"] != "deblur"
-    assert err < 0.9 * _error(plain, big, size)
+    plain = [vectorize(data, unfitted).graph for data in pictures]
+    assert all(g.stats["enhancement"] != "deblur" for g in plain)
+    assert np.mean(err) < 0.9 * np.mean([_error(g, big, size) for g in plain])
+
+
+def test_block_letters_keep_only_their_corners():
+    # a foot cut by the axis of symmetry got a notch, the corner of the large
+    # box a bevel of one pixel
+    from export_engine import ExportOptions, export
+    from vector_check import parse
+
+    big, size = _lettering()
+    f = parse(export(vectorize(_blurry_jpeg(big, size)).graph, ExportOptions(file_format="eps")))
+    nodes = sorted(len(c.nodes()) for o in f.objects for c in o.contours)
+    assert nodes == [4, 4, 6, 8, 12, 12]  # bar, box, L, T, E, H
+    assert all(s[0] == "L" for o in f.objects for c in o.contours for s in c.segs)
 
 
 @pytest.mark.parametrize("sigma", [0.3, 0.5, 0.8, 1.0])

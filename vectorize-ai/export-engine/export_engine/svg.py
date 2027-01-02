@@ -130,16 +130,11 @@ def path_data(loops: list[list[Segment]], allow_arcs: bool = True, close: bool =
     return "".join(w.parts)
 
 
-def _paint(item: DrawItem, style: str, stroke_w: float) -> str:
+def _paint(item: DrawItem) -> str:
     c = item.color
     op = c[3] / 255.0
-    if style == "fill_shapes" and getattr(item, "paint", None) is not None:
+    if getattr(item, "paint", None) is not None:
         return f'fill="url(#g{item.shape_id})"'.replace("#g-", "#gm")
-    if style == "stroke_shapes":
-        a = f'fill="none" stroke="{_hex(c)}" stroke-width="{fmt(stroke_w)}" stroke-linejoin="round"'
-        if op < 1:
-            a += f' stroke-opacity="{fmt(op)}"'
-        return a
     a = f'fill="{_hex(c)}"'
     if op < 1:
         a += f' fill-opacity="{fmt(op)}"'
@@ -183,12 +178,12 @@ def _primitive_element(item: DrawItem, paint: str) -> str | None:
 
 
 def _element(item: DrawItem, opts: ExportOptions, allow_arcs: bool, decimals: int = 2) -> str:
-    paint = _paint(item, opts.draw_style, opts.stroke_width)
+    paint = _paint(item)
     if opts.use_primitives and not item.has_holes:
         el = _primitive_element(item, paint)
         if el:
             return el
-    rule = ' fill-rule="evenodd"' if item.has_holes and opts.draw_style == "fill_shapes" else ""
+    rule = ' fill-rule="evenodd"' if item.has_holes else ""
     return f'<path d="{path_data(item.loops, allow_arcs, decimals=decimals)}"{rule} {paint}/>'
 
 
@@ -234,28 +229,12 @@ def render_svg(d: Drawing, opts: ExportOptions) -> str:
         f'viewBox="{fmt(x0)} {fmt(y0)} {fmt(vw)} {fmt(vh)}">\n'
     )
     out.append("<title>Vectorize AI result</title>\n" if opts.svg_version != "svg_1_0" else "")
-    style = opts.draw_style
-    painted = [it for it in d.items if getattr(it, "paint", None) is not None] if style == "fill_shapes" else []
+    painted = [it for it in d.items if getattr(it, "paint", None) is not None]
     if painted:
         out.append("<defs>\n")
         out.extend(_gradient_def(it, opts.svg_version == "svg_tiny_1_2") + "\n" for it in painted)
         out.append("</defs>\n")
-    if style == "stroke_edges":
-        out.append(f'<g fill="none" stroke-width="{fmt(opts.stroke_width)}" stroke-linecap="round" stroke-linejoin="round">\n')
-        for e in d.edges:
-            op = e.color[3] / 255.0
-            extra = f' stroke-opacity="{fmt(op)}"' if op < 1 else ""
-            out.append(f'<path d="{path_data([e.segments], allow_arcs, False, decimals)}" stroke="{_hex(e.color)}"{extra}/>\n')
-        out.append("</g>\n")
-    else:
-        if style == "fill_shapes" and opts.gap_filler and opts.shape_stacking == "cutouts" and d.items:
-            out.append(f'<g fill="none" stroke-width="{fmt(opts.gap_filler_width)}" stroke-linejoin="round">\n')
-            for it in d.items:
-                if it.color[3] < 255:
-                    continue
-                out.append(f'<path d="{path_data(it.loops, allow_arcs, decimals=decimals)}" stroke="{_hex(it.color)}"/>\n')
-            out.append("</g>\n")
-        out.extend(_grouped(d.items, opts, allow_arcs, decimals))
+    out.extend(_grouped(d.items, opts, allow_arcs, decimals))
     for it in d.overlay:
         out.append(_element(it, opts, allow_arcs, decimals) + "\n")
     out.append("</svg>\n")

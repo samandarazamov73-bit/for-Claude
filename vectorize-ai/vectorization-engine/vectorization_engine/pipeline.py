@@ -184,7 +184,7 @@ def prepare(data: bytes, opts: ProcessingOptions, crop: tuple[int, int, int, int
     restored = False
     if dec.chroma_subsampling is not None:
         # sharp colour for thin strokes (small text) of subsampled JPEGs
-        rgba = restore_subsampled_chroma(rgba, dec.chroma_subsampling)
+        rgba = restore_subsampled_chroma(rgba, dec.chroma_subsampling, luma=dec.luma)
         restored = True
     if crop:
         x, y, w, h = crop
@@ -338,7 +338,7 @@ def opts_psf(a) -> float:
 
 def outline_noise(a) -> float:
     """Expected error of a pixel, as a fraction of full contrast."""
-    return max(0.02, 2.0 * float(a.noise_sigma) / 255.0) + (0.03 if a.compressed else 0.0)
+    return max(0.02, 2.0 * float(a.noise_sigma) / 255.0) + (0.01 if a.compressed else 0.0)
 
 
 def vectorize(
@@ -546,7 +546,7 @@ def vectorize(
         keep_scale = graph.scale
         graph.scale = graph.width / source_prepared.rgba.shape[1]
         try:
-            refined = refine_graph(graph, source_prepared.rgba, small=8.0 if opts.corners_mode == "auto" else 0.0, psf=opts_psf(sa), noise=outline_noise(sa), tol=opts.straighten_tolerance, symmetry=0.5 * opts.symmetry_tolerance if opts.symmetry_mirror else 0.0, adapt=sa.compressed, progress=rep.sub("refine"))
+            refined = refine_graph(graph, source_prepared.rgba, small=8.0 if opts.corners_mode == "auto" else 0.0, psf=opts_psf(sa), noise=outline_noise(sa), tol=opts.straighten_tolerance, symmetry=0.5 * opts.symmetry_tolerance if opts.symmetry_mirror else 0.0, adapt=sa.compressed or source_prepared.source_format == "JPEG", progress=rep.sub("refine"))
         finally:
             graph.scale = keep_scale
         timings["refine"] = time.perf_counter() - t

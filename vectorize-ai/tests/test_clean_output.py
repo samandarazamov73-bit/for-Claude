@@ -1,14 +1,16 @@
 """The finished files, read back by a parser that shares no code with the
 exporters, must be clean drawings of the source (see scripts/vector_check.py)."""
 import functools
+import io
 import os
 
 import numpy as np
 import pytest
+from PIL import Image
 
 from clean_corpus import CASES, FONTS, measure
-from export_engine import ExportOptions, export
-from vector_check import Contour, Obj, VectorFile, check, parse, render_labels
+from export_engine import ExportOptions, export, parse_export_public
+from vector_check import Contour, Obj, VectorFile, areas, check, ghostscript, parse, raw_strokes, render_labels
 from vectorization_engine import ProcessingOptions, vectorize
 
 # IoU and largest edge deviation (source px) of the version before the clean
@@ -154,6 +156,98 @@ def _found(f):
     return {k for k, v in check(f).items() if v}
 
 
+# what web pages and API clients have sent over time
+REQUESTS = [
+    {},
+    {"output.shape_stacking": "stacked"},
+    {"output.shape_stacking": "cutouts"},
+    {"output.shape_stacking": "cutouts", "output.gap_filler.enabled": "true"},
+    {"output.shape_stacking": "cutouts", "output.gap_filler.enabled": "true", "output.gap_filler.stroke_width": "1.5"},
+    {"output.shape_stacking": "stacked", "output.gap_filler.enabled": "true", "output.background": "keep"},
+]
+
+
+@pytest.mark.parametrize("fmt", ["eps", "svg", "pdf"])
+@pytest.mark.parametrize("request_", REQUESTS, ids=lambda r: "+".join(v for v in r.values()) or "default")
+def test_no_request_brings_outlines_into_the_file(fmt, request_):
+    case, g = traced("touching")
+    data = export(g, parse_export_public({"output.file_format": fmt, **request_}))
+    assert raw_strokes(data) == []
+    f = parse(data)
+    assert f.objects and not any(o.stroke for o in f.objects)
+    if fmt != "svg" and request_.get("output.background") != "keep":
+        pts = np.concatenate([c.flat(64) for o in f.objects for c in o.contours])
+        assert np.abs(np.array(f.bbox) - [*pts.min(0), *pts.max(0)]).max() < 0.02
+
+
+def source(case):
+    return np.asarray(Image.open(io.BytesIO(case.data)).convert("RGB"))
+
+
+def worst(rows, least=20.0):
+    return max(abs(r["error"]) for r in rows if r["area"] >= least)
+
+
+# (light letters in a dark JPEG: the picture itself is off, whites are clipped)
+@pytest.mark.parametrize("name,limit", [("logo", 0.03), ("text", 0.03), ("circles", 0.01), ("touching", 0.03), ("slanted", 0.01), ("inverse", 0.06)])
+def test_every_shape_has_the_area_it_has_in_the_picture(name, limit):
+    case, f = written(name, "eps")
+    rows = areas(f, source(case))
+    assert len(rows) >= 5
+    assert worst(rows) <= limit
+
+
+@pytest.mark.parametrize("name", ["circles", "touching", "slanted"])
+def test_area_as_drawn_by_ghostscript(name):
+    case, g = traced(name)
+    src = source(case)
+    data = export(g, ExportOptions(file_format="eps"))
+    drawn = ghostscript(data, src)
+    if drawn is None:
+        pytest.skip("Ghostscript is not installed")
+    assert worst(areas(parse(data), src, drawn)) <= 0.03
+    # the same file with outlines of 1.5 under the fills must not pass
+    fat = data.replace(b"/f {eofill} bind def", b"/f {gsave 1.5 setlinewidth stroke grestore eofill} bind def")
+    assert fat != data and raw_strokes(fat)
+    assert worst(areas(parse(fat), src, ghostscript(fat, src))) > 0.03
+
+
+def test_block_letters_consist_of_their_corners():
+    """NEW TEX ALLIANCE, 22 px: straight letters have straight sides and no
+    node but the corners of the font."""
+    case, f = written("logo", "eps")
+    u = case.size[0] / f.width
+    line = []
+    for o in f.objects:
+        p = np.concatenate([c.flat() for c in o.contours]) * u
+        if 764 < p[:, 1].min() < 772 and 786 < p[:, 1].max() < 794 and np.ptp(p[:, 0]) < 40:
+            line.append((p[:, 0].min(), sum(len(c.nodes()) for c in o.contours), all(s[0] == "L" for c in o.contours for s in c.segs)))
+    line.sort()
+    assert len(line) == len("NEWTEXALLIANCE")
+    corners = dict(N=10, E=12, W=13, T=8, X=12, A=11, L=6, I=4)
+    for ch, (_, n, straight) in zip("NEWTEXALLIANCE", line):
+        if ch != "C":
+            assert (n, straight) == (corners[ch], True), ch
+
+
+def test_checker_sees_strokes_in_raw_text():
+    assert raw_strokes(b"%!PS-Adobe-3.0 EPSF-3.0\n%%Title: (strokes)\n0 0 m 5 5 l h 1.5 w s\n") == ["s"]
+    assert raw_strokes(b"%!PS\n/s {stroke} bind def\n")
+    assert raw_strokes(b'<svg xmlns="http://www.w3.org/2000/svg"><path d="M0 0h5v5z" stroke="#fff" stroke-width="1.5"/></svg>')
+    assert raw_strokes(b'<svg xmlns="http://www.w3.org/2000/svg"><path d="M0 0h5v5z" style="stroke:red"/></svg>')
+    assert not raw_strokes(b'<svg xmlns="http://www.w3.org/2000/svg"><path d="M0 0h5v5z" stroke="none"/></svg>')
+    assert raw_strokes(b"%PDF-1.4\n1 0 obj\n<<>>\nstream\n0 0 m 5 5 l h B\nendstream\n")
+
+
+def test_process_colours_are_declared_only_for_cmyk():
+    _, g = traced("touching")
+    rgb = export(g, ExportOptions(file_format="eps"))
+    assert b"DocumentProcessColors" not in rgb
+    cmyk = export(g, ExportOptions(file_format="eps", color_space="cmyk"))
+    line = next(l for l in cmyk.splitlines() if l.startswith(b"%%DocumentProcessColors:"))
+    assert set(line.split(b":")[1].split()) <= {b"Cyan", b"Magenta", b"Yellow", b"Black"}
+
+
 def test_checker_finds_each_defect():
     red = (200, 0, 0)
     good = Obj([_square(10, 10, 40)], red)
@@ -165,6 +259,8 @@ def test_checker_finds_each_defect():
     c = _square(10, 10, 40)
     c.segs.append(("L", (10, 10)))
     assert "repeated_end" in _found(_file(Obj([c], red)))
+    arc = ("C", (5, 40), (5, 20), (10, 10))  # a curve back to the start, lines elsewhere
+    assert "repeated_end" in _found(_file(Obj([Contour((10, 10), [("L", (50, 10)), ("L", (50, 50)), ("L", (10, 50)), arc], True)], red)))
     c = _square(10, 10, 40)
     c.segs.insert(0, ("L", (30, 10)))
     assert "collinear" in _found(_file(Obj([c], red)))

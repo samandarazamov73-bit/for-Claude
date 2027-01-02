@@ -49,6 +49,8 @@ class DecodedImage:
     frame_count: int
     # JPEG chroma subsampling (horizontal, vertical), e.g. (2, 2) for 4:2:0
     chroma_subsampling: tuple[int, int] | None = None
+    # brightness as stored in a JPEG with subsampled chroma, (H, W) uint8
+    luma: np.ndarray | None = None
 
     @property
     def width(self) -> int:
@@ -219,7 +221,31 @@ def decode_image(
         icc_converted=icc_converted,
         frame_count=frame_count,
         chroma_subsampling=subsampling,
+        luma=_jpeg_luma(data, rgba) if subsampling is not None and not icc_converted else None,
     )
+
+
+def _jpeg_luma(data: bytes, rgba: np.ndarray) -> np.ndarray | None:
+    """The brightness plane itself. Computed back from RGB it is wrong next
+    to saturated shapes: their colour spills over the white around them,
+    the conversion clips at 255, and thin strokes come out fatter."""
+    try:
+        with Image.open(io.BytesIO(data)) as img:
+            img.draft("YCbCr", img.size)
+            if img.mode != "YCbCr":
+                return None
+            y = np.asarray(ImageOps.exif_transpose(img))[..., 0]
+    except Exception:  # noqa: BLE001 - optional information
+        return None
+    if y.shape != rgba.shape[:2]:
+        return None
+    rgb = rgba[..., :3]
+    free = ((rgb > 2) & (rgb < 253)).all(-1)
+    if free.any():
+        d = np.abs(rgb[free] @ np.array([0.299, 0.587, 0.114]) - y[free])
+        if np.median(d) > 2.0:  # not the brightness of this picture
+            return None
+    return np.ascontiguousarray(y)
 
 
 def _jpeg_subsampling(img: Image.Image) -> tuple[int, int] | None:

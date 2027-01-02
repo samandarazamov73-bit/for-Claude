@@ -8,15 +8,20 @@ when a rule is broken."""
 from __future__ import annotations
 
 import argparse
+import io
 import math
 import re
+import shutil
+import subprocess
 import sys
+import tempfile
 import zlib
 from dataclasses import dataclass, field
 from xml.etree import ElementTree as ET
 
 import cv2
 import numpy as np
+from PIL import Image
 from shapely.geometry import LinearRing
 
 AXIS_DRIFT = 0.5  # px: a line leaning less than this from end to end is an accident
@@ -211,7 +216,14 @@ def parse_svg(data: bytes) -> VectorFile:
             x, y, w, h, r = g("x"), g("y"), g("width"), g("height"), g("rx")
             if r:
                 r = min(r, w / 2, h / 2)
-                cons = _svg_path(f"M{x + r} {y}L{x + w - r} {y}A{r} {r} 0 0 1 {x + w} {y + r}L{x + w} {y + h - r}A{r} {r} 0 0 1 {x + w - r} {y + h}L{x + r} {y + h}A{r} {r} 0 0 1 {x} {y + h - r}L{x} {y + r}A{r} {r} 0 0 1 {x + r} {y}Z")
+                X, Y = x + w, y + h
+                corner = lambda u, v: f"A{r} {r} 0 0 1 {u} {v}"  # noqa: E731
+                # begun so that closepath draws one of the longer sides
+                top = f"{corner(X, y + r)}L{X} {Y - r}{corner(X - r, Y)}L{x + r} {Y}{corner(x, Y - r)}"
+                if w >= h:
+                    cons = _svg_path(f"M{X - r} {y}{top}L{x} {y + r}{corner(x + r, y)}Z")
+                else:
+                    cons = _svg_path(f"M{x} {y + r}{corner(x + r, y)}L{X - r} {y}{top}Z")
             else:
                 cons = [Contour((x, y), [("L", (x + w, y)), ("L", (x + w, y + h)), ("L", (x, y + h))], True)]
             for c in cons:  # a side of no length, when the ends are half circles
@@ -342,17 +354,24 @@ def winding(polys, shape, k: float) -> np.ndarray:
     return np.cumsum(acc.reshape(h, w + 1), axis=1)[:, :w]
 
 
-def render_labels(f: VectorFile, k: float = 4.0, rule: str | None = None) -> np.ndarray:
-    """(h, w, 3) float image, NaN where nothing is painted."""
-    shape = (int(round(f.height * k)), int(round(f.width * k)))
+def render_labels(f: VectorFile, k: float = 4.0, rule: str | None = None, window=None) -> np.ndarray:
+    """(h, w, 3) float image, NaN where nothing is painted. ``window``:
+    (left, top, width, height) in file units instead of the whole page."""
+    x0, y0, w_, h_ = window or (0.0, 0.0, f.width, f.height)
+    shape = (int(round(h_ * k)), int(round(w_ * k)))
     out = np.full(shape + (3,), np.nan, np.float32)
     for o in f.objects:
         if o.stroke:
             continue
-        polys = [c.flat() for c in o.contours]
-        wn = winding(polys, shape, k)
+        polys = [c.flat() - (x0, y0) for c in o.contours]
+        # only the window the object covers
+        lo = np.maximum(np.floor(np.min([p.min(0) for p in polys], 0) * k).astype(int) - 1, 0)
+        hi = np.minimum(np.ceil(np.max([p.max(0) for p in polys], 0) * k).astype(int) + 1, shape[::-1])
+        if (hi <= lo).any():
+            continue
+        wn = winding([p - lo / k for p in polys], (hi[1] - lo[1], hi[0] - lo[0]), k)
         m = wn % 2 != 0 if (rule or o.rule) == "evenodd" else wn != 0
-        out[m] = o.color if o.color is not None else (128, 128, 128)
+        out[lo[1] : hi[1], lo[0] : hi[0]][m] = o.color if o.color is not None else (128, 128, 128)
     return out
 
 
@@ -380,7 +399,9 @@ def check(f: VectorFile, background: str = "transparent", bg=(255, 255, 255), un
             seen.setdefault(key, (oi, ci))
             if not c.closed:
                 v["open"].append((oi, ci))
-            if c.segs and c.segs[-1][0] == "L" and math.dist(c.segs[-1][1], c.start) < 1e-6:
+            # a contour with any straight side can begin after it and leave the
+            # side to closepath; only one made of curves alone has to return
+            if c.segs and any(q[0] == "L" for q in c.segs) and math.dist(c.segs[-1][-1], c.start) < 1e-6:
                 v["repeated_end"].append((oi, ci))
             if p.shape[0] >= 4 and not LinearRing(p).is_simple:
                 v["self_intersection"].append((oi, ci, tuple(p.mean(0).round(1))))
@@ -416,6 +437,107 @@ def check(f: VectorFile, background: str = "transparent", bg=(255, 255, 255), un
     return v
 
 
+def raw_strokes(data: bytes) -> list[str]:
+    """Anything in the text of a file that could draw an outline, whether or
+    not the drawing model of this checker knows it."""
+    if b"<svg" in data[:2000]:
+        text = data.decode("utf-8", "replace")
+        return [m for m in re.findall(r"stroke[\w-]*\s*[=:]\s*[\"']?\s*[^\"';>]*", text) if not re.search(r"[=:]\s*[\"']?\s*none", m)]
+    if data.startswith(b"%PDF"):
+        bodies = []
+        for m in re.finditer(rb"stream\r?\n(.*?)\r?\nendstream", data, re.S):
+            try:
+                bodies.append(zlib.decompress(m.group(1)))
+            except zlib.error:
+                bodies.append(m.group(1))
+        text = b"\n".join(b for b in bodies if b.isascii()).decode("latin-1")
+        return re.findall(r"(?<![\w/*])(?:S|s|B\*?|b\*?|w)(?![\w*])", text)
+    text = "\n".join(l for l in data.decode("latin-1").splitlines() if not l.startswith("%"))
+    return re.findall(r"(?<![\w/])(?:stroke|strokepath|setlinewidth|S|s|B|b)(?!\w)|/\w+\s*\{[^}]*stroke[^}]*\}", text)
+
+
+def _paper(source: np.ndarray) -> np.ndarray:
+    return np.median(np.concatenate([source[0], source[-1], source[:, 0], source[:, -1]]), 0)
+
+
+def ghostscript(data: bytes, source: np.ndarray, k: int = 8) -> np.ndarray | None:
+    """An EPS file as another program draws it: RGB, ``k`` pixels per pixel of
+    ``source``, on paper of the source's background colour. None where
+    Ghostscript is missing."""
+    gs = shutil.which("gs")
+    if gs is None:
+        return None
+    h, w = source.shape[:2]
+    f = parse(data)
+    paper = " ".join(f"{v / 255:.4f}" for v in _paper(source))
+    # (by default every pixel an outline touches is filled, half a pixel too much)
+    setup = f"0 0 .setfilladjust2 gsave {paper} setrgbcolor clippath fill grestore"
+    args = [gs, "-q", "-dSAFER", "-dBATCH", "-dNOPAUSE", "-sDEVICE=ppmraw", f"-r{72 * k * w / f.width}", f"-g{w * k}x{h * k}", "-sOutputFile=-"]
+    with tempfile.NamedTemporaryFile(suffix=".eps") as t:
+        t.write(data)
+        t.flush()
+        raw = subprocess.run([*args, "-c", setup, "-f", t.name], capture_output=True, check=True).stdout
+    return np.asarray(Image.open(io.BytesIO(raw)).convert("RGB"))
+
+
+def areas(f: VectorFile, source: np.ndarray, painted: np.ndarray | None = None) -> list[dict]:
+    """Painted area of every visible shape against the source picture.
+
+    The finished file is drawn (or given, drawn by another program, as
+    ``painted``: RGB, a whole number of pixels per source pixel) and laid
+    over ``source`` (h, w, 3). Around every patch of one colour the
+    difference of the two, measured along the step from that colour to its
+    neighbour's, is the area the drawing has too much or too little. Works on
+    any flat picture, no knowledge of the true shapes is needed."""
+    h, w = source.shape[:2]
+    u = f.width / w  # file units per source pixel
+    src = source.astype(np.float32)
+    paper = _paper(source)  # what shows where nothing is painted
+
+    def draw(window, k):
+        x, y, a, b = window
+        q = render_labels(f, k / u, window=(x * u, y * u, a * u, b * u))
+        return np.where(np.isnan(q), paper, q).astype(np.float32)
+
+    lab = draw((0, 0, w, h), 2)
+    code = (lab[..., 0] * 65536 + lab[..., 1] * 256 + lab[..., 2]).astype(np.int64)
+    small = code[1::2, 1::2]
+    out = []
+    for v in np.unique(code):
+        col = np.array([v >> 16, (v >> 8) & 255, v & 255], np.float32)
+        n, comp, stats, _ = cv2.connectedComponentsWithStats((code == v).astype(np.uint8), connectivity=4)
+        for i in range(1, n):
+            x, y, bw, bh, area = stats[i]
+            if area < 16:
+                continue
+            X0, Y0, X1, Y1 = max(x // 2 - 3, 0), max(y // 2 - 3, 0), min((x + bw) // 2 + 4, w), min((y + bh) // 2 + 4, h)
+            win = (slice(Y0, Y1), slice(X0, X1))
+            size = (X1 - X0, Y1 - Y0)
+            if painted is None:
+                k = int(np.clip(math.sqrt(4e6 / (size[0] * size[1])), 4, 16))
+                fine = draw((X0, Y0, *size), k)
+            else:
+                k = painted.shape[1] // w
+                fine = painted[Y0 * k : Y1 * k, X0 * k : X1 * k].astype(np.float32)
+            diff = cv2.resize(fine, size, interpolation=cv2.INTER_AREA) - src[win]
+            mine = cv2.resize((comp[Y0 * 2 : Y1 * 2, X0 * 2 : X1 * 2] == i).astype(np.float32), size, interpolation=cv2.INTER_AREA)
+            zone = cv2.dilate((mine > 0).astype(np.uint8), np.ones((3, 3), np.uint8)) > 0
+            inner = cv2.erode((mine >= 1).astype(np.uint8), np.ones((3, 3), np.uint8)) > 0
+            other = small[win] != v
+            if not other.any():
+                continue
+            # colour on the far side: of the nearest pixel that is not this one
+            _, near = cv2.distanceTransformWithLabels((~other).astype(np.uint8), cv2.DIST_L2, 5, labelType=cv2.DIST_LABEL_PIXEL)
+            of = np.zeros(near.max() + 1, np.int64)
+            of[near[other]] = small[win][other]
+            far = of[near]
+            step = col - np.stack([far >> 16, (far >> 8) & 255, far & 255], -1).astype(np.float32)
+            share = (diff * step).sum(-1) / np.maximum((step * step).sum(-1), 1.0)
+            excess, px = float(share[zone & ~inner].sum()), area / 4
+            out.append({"colour": tuple(int(c) for c in col), "at": (int(x // 2), int(y // 2)), "area": float(px), "error": excess / max(px - excess, 1e-6)})
+    return out
+
+
 def _boundary(m):
     return m ^ cv2.erode(m, np.ones((3, 3), np.uint8), borderType=cv2.BORDER_REPLICATE)
 
@@ -438,11 +560,23 @@ def main() -> int:
     ap.add_argument("files", nargs="+")
     ap.add_argument("--background", default="transparent", choices=("transparent", "keep"))
     ap.add_argument("--bg", default="255,255,255", help="background colour of the source")
+    ap.add_argument("--source", help="the picture the files were made from: compare the painted area of every shape (flat pictures, page = whole picture)")
+    ap.add_argument("--area", type=float, default=3.0, help="largest allowed difference of area, percent")
     a = ap.parse_args()
     bad = 0
     for path in a.files:
-        f = parse(open(path, "rb").read())
+        data = open(path, "rb").read()
+        f = parse(data)
         v = {k: x for k, x in check(f, a.background, tuple(int(x) for x in a.bg.split(","))).items() if x}
+        raw = raw_strokes(data)
+        if raw:
+            v["stroke operators"] = raw
+        if a.source:
+            with Image.open(a.source) as im:
+                src = np.asarray(im.convert("RGB"))
+            wrong = [r for r in areas(f, src) if abs(r["error"]) > a.area / 100]
+            if wrong:
+                v["area"] = sorted(wrong, key=lambda r: -abs(r["error"]))
         cons = [c for o in f.objects for c in o.contours]
         print(f"{'FAIL' if v else 'ok  '} {path}: {len(f.objects)} objects, {len(cons)} contours, {sum(len(c.nodes()) for c in cons)} nodes")
         for k, x in v.items():

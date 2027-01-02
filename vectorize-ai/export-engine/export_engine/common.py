@@ -33,10 +33,8 @@ class ExportOptions:
     shape_stacking: str = "stacked"  # cutouts | stacked
     overlap: float = 0.6  # how far a colour reaches under its neighbour (source px)
     group_by: str = "color"  # none | color | parent | layer
-    draw_style: str = "fill_shapes"  # fill_shapes | stroke_shapes | stroke_edges
+    draw_style: str = "fill_shapes"  # fill_shapes | stroke_shapes | stroke_edges (CMX, DXF)
     stroke_width: float = 1.0
-    gap_filler: bool = False
-    gap_filler_width: float = 1.5
     size_scale: float = 1.0
     size_width: float = 0.0
     size_height: float = 0.0
@@ -71,12 +69,10 @@ EXPORT_SPECS = (
     ("output.shape_primitives", "use_primitives", "boolean", None, "Emit native circle/ellipse/rect/polygon elements for recognised shapes."),
     ("output.background", "background", "enum", ("transparent", "keep"), "transparent: the background colour (found from the image border) is left out, also inside shapes; keep: it is drawn."),
     ("output.shape_stacking", "shape_stacking", "enum", ("cutouts", "stacked"), "cutouts: shapes are cut out of each other; stacked: shapes are layered on top of each other."),
-    ("output.overlap", "overlap", "number", (0, 5), "Stacked shapes: how far a colour continues under a touching colour painted later (source pixels)."),
+    ("output.overlap", "overlap", "number", (0, 5), "Closes the seams between touching colours: how far a colour continues under the one painted later (source pixels)."),
     ("output.group_by", "group_by", "enum", ("none", "color", "parent", "layer"), "Grouping of shapes in SVG/DXF output."),
-    ("output.draw_style", "draw_style", "enum", ("fill_shapes", "stroke_shapes", "stroke_edges"), "Fill shapes, outline shapes, or stroke each shared edge once."),
+    ("output.draw_style", "draw_style", "enum", ("fill_shapes", "stroke_shapes", "stroke_edges"), "Fill shapes, outline shapes, or stroke each shared edge once. SVG, EPS and PDF are always filled."),
     ("output.strokes.width", "stroke_width", "number", (0.01, 100), "Stroke width for stroke draw styles (output units)."),
-    ("output.gap_filler.enabled", "gap_filler", "boolean", None, "Cut-out shapes: hide anti-aliasing seams with an outline under every shape (off by default: it doubles every object)."),
-    ("output.gap_filler.stroke_width", "gap_filler_width", "number", (0.1, 5), "Gap filler stroke width."),
     ("output.size.scale", "size_scale", "number", (0.001, 1000), "Uniform scale applied to the result."),
     ("output.size.width", "size_width", "number", (0, 1e6), "Target width (0 = automatic, aspect ratio is preserved)."),
     ("output.size.height", "size_height", "number", (0, 1e6), "Target height (0 = automatic)."),
@@ -114,6 +110,8 @@ def validate_export(o: ExportOptions) -> ExportOptions:
             if not (lo <= v <= hi):
                 raise ExportError(name, f"must be between {lo:g} and {hi:g}")
             setattr(o, attr, v)
+    if o.draw_style != "fill_shapes" and o.file_format in ("svg", "eps", "pdf"):
+        raise ExportError("output.draw_style", f"{o.file_format.upper()} files hold filled shapes only; outlines are available in DXF and CMX")
     if o.watermark not in ("none", "test", "preview"):
         raise ExportError("watermark", "invalid watermark")
     return o
@@ -209,16 +207,14 @@ class Drawing:
         if mode == "canvas":
             return canvas
         pts = [path_flatten(lp, 0.02) for it in self.items + self.overlay for lp in it.loops]
-        pts += [path_flatten(e.segments, 0.02) for e in self.edges]
         if not pts:
             return canvas
         allp = np.concatenate(pts)
-        pad = {"stroke_shapes": opts.stroke_width, "stroke_edges": opts.stroke_width}.get(opts.draw_style, opts.gap_filler_width if opts.gap_filler and opts.shape_stacking == "cutouts" else 0.0) / 2
         q = 10.0**-self.decimals
-        x0, y0 = allp.min(0) - pad
-        x1, y1 = allp.max(0) + pad
+        x0, y0 = allp.min(0)
+        x1, y1 = allp.max(0)
         # a picture cut by its frame: nothing outside the canvas belongs to it
-        x0, y0, x1, y1 = max(x0, -pad), max(y0, -pad), min(x1, self.width + pad), min(y1, self.height + pad)
+        x0, y0, x1, y1 = max(x0, 0.0), max(y0, 0.0), min(x1, self.width), min(y1, self.height)
         return (math.floor(x0 / q) * q, math.floor(y0 / q) * q, math.ceil(x1 / q) * q, math.ceil(y1 / q) * q)
 
 
@@ -251,7 +247,7 @@ def build_drawing(graph, opts: ExportOptions) -> Drawing:
         col = graph.color_of(s)
         paint = GradientPaint.from_json(s.fill).transformed(m) if s.fill else None
         if paint is not None:
-            col = paint.mean_color()  # fallback colour (DXF, gap filler)
+            col = paint.mean_color()  # fallback colour (DXF, CMX)
         prim = None if changed else _tx_primitive(s.primitive, m)
         d.items.append(DrawItem(s.id, col, s.color, loops, s.parent, s.depth, prim, has_holes=len(loops) > 1, paint=paint))
     if opts.draw_style == "stroke_edges":
@@ -285,7 +281,7 @@ def polyline_segments(points: list[tuple[float, float]], closed: bool = True) ->
 
 @dataclass
 class PaintOp:
-    """A format-neutral painting instruction (used by PDF and EPS)."""
+    """A format-neutral painting instruction (used by PDF, EPS and CMX)."""
 
     kind: str  # fill | stroke
     loops: list[list[Segment]]
@@ -301,10 +297,6 @@ def paint_ops(d: Drawing, opts: ExportOptions) -> list[PaintOp]:
         for e in d.edges:
             ops.append(PaintOp("stroke", [e.segments], e.color, opts.stroke_width, close=False))
     else:
-        if opts.draw_style == "fill_shapes" and opts.gap_filler and opts.shape_stacking == "cutouts":
-            for it in d.items:
-                if it.color[3] == 255:
-                    ops.append(PaintOp("stroke", it.loops, it.color, opts.gap_filler_width))
         for it in d.items:
             if opts.draw_style == "stroke_shapes":
                 ops.append(PaintOp("stroke", it.loops, it.color, opts.stroke_width))

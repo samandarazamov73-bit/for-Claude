@@ -36,9 +36,10 @@ def vector(c) -> np.ndarray:
     return np.array(list(c.p) + [q for h in c.h if h is not None for q in h])
 
 
-def distance(p: np.ndarray, c) -> np.ndarray:
-    """Distance of points to the outline of ``c``."""
-    a = outline(c)
+def distance(p: np.ndarray, c, every: int = 1) -> np.ndarray:
+    """Distance of points to the outline of ``c`` (curves drawn with
+    24/``every`` sides)."""
+    a = outline(c) if every == 1 else np.concatenate([sample(c, i)[: -1 if c.h[i] is not None else 1 : every] for i in range(c.n_seg())])
     b = np.roll(a, -1, 0) if c.closed else np.concatenate([a[1:], [c.p[-1]]])
     d = b - a
     t = np.clip(((p[:, None] - a) * d).sum(-1) / np.maximum((d * d).sum(-1), 1e-12), 0, 1)
@@ -53,8 +54,12 @@ def _extremes(c, i: int) -> list[float]:
     out = []
     for k in (0, 1):
         q = [d[0, k] - 2 * d[1, k] + d[2, k], 2 * (d[1, k] - d[0, k]), d[0, k]]
-        r = np.roots(q) if abs(q[0]) > 1e-9 else np.array([-q[2] / q[1]] if abs(q[1]) > 1e-9 else [])
-        out += [float(x.real) for x in np.atleast_1d(r) if abs(x.imag) < 1e-9 and -0.02 <= x.real <= 1.02]
+        if abs(q[0]) > 1e-9:
+            s = q[1] * q[1] - 4 * q[0] * q[2]
+            r = [(-q[1] - math.sqrt(s)) / (2 * q[0]), (-q[1] + math.sqrt(s)) / (2 * q[0])] if s >= 0 else []
+        else:
+            r = [-q[2] / q[1]] if abs(q[1]) > 1e-9 else []
+        out += [float(x) for x in r if -0.02 <= x <= 1.02]
     return sorted(min(max(t, 0.0), 1.0) for t in out)
 
 
@@ -149,7 +154,7 @@ def canonical(c, tol: float):
         new_p.append(c.p[-1])
         new_s.append(False)
     out.p, out.h, out.smooth = new_p, new_h, new_s
-    if len(new_p) < 2 or distance(outline(out), c).max() > 2.5 * tol:
+    if len(new_p) < 2 or distance(outline(out)[::3], c, 2).max() > 2.5 * tol:
         return c
     return out
 
@@ -182,6 +187,221 @@ def straighten(c, tol: float):
             q.smooth[i] = False
         i += 1
     return q
+
+
+def plain_sides(c, tol: float, least: float = 6.0):
+    """Stretches between two corners (or tight roundings) that are straight
+    within ``tol``, or bend one way and back although hardly bent at all:
+    ``[(first arc length, last arc length, "line" | "arc")]``. A long arc is
+    no such stretch: it has no tight bends at its ends."""
+    n = c.n_seg()
+    P, S = [], []
+    for i in range(n):
+        q = sample(c, i)
+        m = max(1, int(_arc(q) / 0.3))
+        t = np.linspace(0, 1, m + 1)[:-1]
+        if c.h[i] is None:
+            P.append(q[0] + (q[1] - q[0]) * t[:, None])
+        else:
+            l = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(q, axis=0).T))])
+            P.append(np.stack([np.interp(t * l[-1], l, q[:, k]) for k in (0, 1)], 1))
+        S += [c.h[i] is None] * m
+    if not c.closed:
+        P.append(c.p[-1][None])
+        S.append(S[-1])
+    p, straight = np.concatenate(P), np.array(S)
+    N = len(p)
+    if N < 20:
+        return []
+    d = np.diff(np.concatenate([p, p[:1]]) if c.closed else p, axis=0)
+    ln = np.hypot(*d.T)
+    s = np.concatenate([[0], np.cumsum(ln)])
+    total = float(s[-1])
+    th = np.arctan2(d[:, 1], d[:, 0])
+    w = 5  # samples to each side: some 3 px
+    if c.closed:
+        turn = np.angle(np.exp(1j * (np.roll(th, -w) - np.roll(th, w + 1))))
+        bent = np.nonzero(np.abs(turn) > math.radians(15))[0]
+        ends = list(zip(bent, np.append(bent[1:], bent[:1] + N))) if len(bent) else []
+    else:
+        turn = np.zeros(N)
+        k = np.arange(w + 1, N - 1 - w)
+        turn[k] = np.angle(np.exp(1j * (th[k + w - 1] - th[k - w])))
+        bent = np.concatenate([[0], np.nonzero(np.abs(turn) > math.radians(15))[0], [N - 1]])
+        ends = list(zip(bent[:-1], bent[1:]))
+    out = []
+    for a, b in ends:
+        if (b - a) * 0.3 < least or (b - a) * 0.3 > 400:
+            continue
+        # a corner reaches into the window for its whole width
+        a2, b2 = a, b
+        if np.abs(turn[a % len(turn)]) > math.radians(15):
+            while a2 > a - w and abs(np.angle(np.exp(1j * (th[(a2) % len(th)] - th[(a + 1) % len(th)])))) < math.radians(6):
+                a2 -= 1
+            while b2 < b + w and abs(np.angle(np.exp(1j * (th[(b2) % len(th)] - th[(b - 1) % len(th)])))) < math.radians(6):
+                b2 += 1
+            a2, b2 = a2 + 1, b2
+        if not c.closed:
+            a2, b2 = max(a2, 0), min(b2, N - 1)
+        ix = np.arange(a2, b2 + 1) % N
+        q = p[ix]
+        ch = q[-1] - q[0]
+        L = float(np.hypot(*ch))
+        if L < least or straight[ix].mean() > 0.9 and _pieces(straight[ix]) == 1:
+            continue
+        off = ((q - q[0]) @ np.array([-ch[1], ch[0]])) / L
+        s0, s1 = float(s[a2 % N] + (total if a2 < 0 else 0)), float(s[b2 % N] if b2 < N else s[b2 - N] + total)
+        if np.abs(off - 0.5 * (off.max() + off.min())).max() <= min(tol, 0.03 * L):
+            out.append((s0, s1, "line"))
+        elif min(off.max(), -off.min()) > 0.03 and np.ptp(off) < 0.06 * L:
+            out.append((s0, s1, "arc"))
+    return out
+
+
+def unbevel(c, least: float = 1.6):
+    """Crumbs of straight line that cut off the corner of two long straight
+    sides: the sides go on to where they meet. None if there are none."""
+    q, done, i = c.copy(), False, 0
+    while c.closed and i < q.n_seg() and q.n_seg() > 3:
+        n = q.n_seg()
+        l, r = (i - 1) % n, (i + 1) % n
+        if q.h[l] is None and q.h[i] is None and q.h[r] is None:
+            a, b, d, e = q.p[l], q.p[i], q.p[r], q.p[(r + 1) % n]
+            u, v, w = b - a, e - d, d - b
+            lu, lv, lw = np.hypot(*u), np.hypot(*v), np.hypot(*w)
+            cr = u[0] * v[1] - u[1] * v[0]
+            if lw < least and min(lu, lv) > 5 * lw:
+                x = None
+                if abs(cr) > 0.5 * lu * lv:
+                    t = (w[0] * v[1] - w[1] * v[0]) / cr
+                    if 0 <= t * lu <= 1.5 * least:
+                        x = b + u * t
+                elif u @ v > 0 and abs(u[0] * w[1] - u[1] * w[0]) / lu < 0.3:
+                    x = 0.5 * (b + d)  # no corner at all: one side in two pieces
+                if x is not None:
+                    q.p[r], q.smooth[r] = x, False
+                    del q.p[i], q.h[i], q.smooth[i]
+                    done = True
+                    continue
+        i += 1
+    return q if done else None
+
+
+def _arc(q) -> float:
+    return float(np.hypot(*np.diff(q, axis=0).T).sum())
+
+
+def _pieces(m) -> int:
+    return int((np.diff(m.astype(int)) == 1).sum()) + int(m[0])
+
+
+def put_side(c, s0: float, s1: float, kind: str):
+    """``c`` with the stretch between two arc lengths replaced by one line
+    or one arc bending one way; None if that cannot be done."""
+    from .refine import _split
+
+    n = c.n_seg()
+    L = [_arc(sample(c, i)) for i in range(n)]
+    cum = np.concatenate([[0], np.cumsum(L)])
+    # up to the corner itself where one is next to the stretch
+    hard = [float(cum[i]) for i in range(len(c.p)) if not c.smooth[i]]
+    for v in hard + ([h + cum[-1] for h in hard] if c.closed else []):
+        if 0 < s0 - v < 2.5:
+            s0 = v
+        if 0 < v - s1 < 2.5:
+            s1 = v
+    q = c.copy()
+    nodes = []
+    for x in sorted((s0 % cum[-1] if c.closed else s0, s1 % cum[-1] if c.closed else s1), reverse=True):
+        i = min(int(np.searchsorted(cum, x, "right") - 1), n - 1)
+        r = x - cum[i]
+        if r < 0.7:
+            nodes.append([i, 0])
+        elif L[i] - r < 0.7:
+            nodes.append([i + 1, 0])
+        else:
+            if q.h[i] is None:
+                t = r / L[i]
+            else:
+                l = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(sample(q, i), axis=0).T))])
+                t = float(np.interp(r, l * L[i] / l[-1], _T))
+            q = _split(q, i, t)
+            q.smooth[i + 1] = True
+            for v in nodes:
+                v[0] += 1
+            nodes.append([i + 1, 0])
+    hi, lo = nodes[0][0], nodes[1][0]
+    wrap = c.closed and s1 % cum[-1] < s0 % cum[-1]
+    m = len(q.p)
+    a, b = (hi, lo + m) if wrap else (lo, hi)
+    if b - a < 1 or b - a >= q.n_seg() or (not c.closed and b > m - 1):
+        return None
+    A, B = q.p[a % m], q.p[b % m]
+    seg = None
+    if kind == "arc":
+        pts = np.concatenate([sample(q, j % q.n_seg())[:-1] for j in range(a, b)] + [B[None]])
+        ch = B - A
+        nrm = np.array([-ch[1], ch[0]])
+        x = ((pts - A) @ ch) / (ch @ ch)
+        o = ((pts - A) @ nrm) / (ch @ ch)
+        sag = float((o * x * (1 - x)).sum() / max(((x * (1 - x)) ** 2).sum(), 1e-9))  # parabola
+        seg = np.array([A + ch / 3 + nrm * sag / 3, B - ch / 3 + nrm * sag / 3])
+    keep = [j % m for j in range(b, a + m)] if c.closed else None
+    if c.closed:
+        pts_ = [q.p[j] for j in keep] + [A]
+        hs = [q.h[j] for j in keep] + [seg]
+        sm = [q.smooth[j] for j in keep] + [q.smooth[a % m]]
+        q.p, q.h, q.smooth = pts_, hs, sm
+        _absorb(q, len(hs) - 1)
+    else:
+        q.p, q.h, q.smooth = q.p[: a + 1] + q.p[b:], q.h[:a] + [seg] + q.h[b:], q.smooth[: a + 1] + q.smooth[b:]
+    k = len(q.p)
+    for j in range(k):  # a joint of two lines is a corner
+        if (c.closed or 0 < j < k - 1) and q.h[j - 1] is None and q.h[j % len(q.h)] is None:
+            q.smooth[j] = False
+    return q
+
+
+def _absorb(q, i: int, crumb: float = 2.2) -> None:
+    """Crumbs of curves beside side ``i`` of a closed outline join the
+    rounding next to them, or go where the side meets a corner."""
+    from .refine import _length
+
+    for back in (False, True):
+        for _ in range(3):
+            n = q.n_seg()
+            if n < 5:
+                return
+            j = (i - 1) % n if back else (i + 1) % n  # the crumb
+            if q.h[j] is None or _length(*q.seg(j)) > crumb:
+                break
+            far = j if back else (j + 1) % n  # its other node
+            near = (j + 1) % n if back else j
+            if q.smooth[far]:
+                l = (j - 1) % n if back else (j + 1) % n
+                if q.h[l] is None or l == i:
+                    break
+                a, b = (q.p[l], q.p[near]) if back else (q.p[near], q.p[(l + 1) % n])
+                t0 = q.tangent(l, False) if back else q.tangent(i, True)
+                t1 = q.tangent(i, False) if back else q.tangent(l, True)
+                ln = _length(*q.seg(l)) + _length(*q.seg(j))
+                q.h[l if back else j] = np.array([a + t0 * ln / 3, b - t1 * ln / 3])
+                drop_node, drop_seg = far, j if back else l
+            else:
+                # the side runs on to the corner
+                drop_node, drop_seg = near, j
+            # segment k starts at node k: remove both, keep the rest in order
+            nodes = [v for v in range(n) if v != drop_node]
+            segs = [v for v in range(n) if v != drop_seg]
+            start = {}
+            for v in segs:  # the node a remaining segment now starts at
+                start[v] = v if v != drop_node else (drop_node - 1) % n if (drop_node - 1) % n == drop_seg else (drop_node + 1) % n
+            order = [start[v] for v in segs]
+            if sorted(order) != nodes:
+                return
+            new = segs.index(i)
+            q.p, q.smooth, q.h = [q.p[v] for v in order], [q.smooth[v] for v in order], [q.h[v] for v in segs]
+            i = new
 
 
 # ---------------------------------------------------------- circles and boxes
@@ -342,6 +562,7 @@ def mirrored(c, k: int, a: float, upper: bool):
     from .refine import _split
 
     q = c.copy()
+    across = []  # where the axis cuts a straight side
     i = 0
     while i < q.n_seg():  # a node wherever the outline meets the axis
         p = sample(q, i)[:, k] - a
@@ -355,6 +576,8 @@ def mirrored(c, k: int, a: float, upper: bool):
             line = q.h[i] is None
             q = _split(q, i, t)
             q.smooth[i + 1] = not line
+            if line:
+                across.append(q.p[i + 1].copy())
             i += 1
         i += 1
     on = [i for i in range(len(q.p)) if abs(q.p[i][k] - a) <= 0.3]
@@ -380,10 +603,15 @@ def mirrored(c, k: int, a: float, upper: bool):
     h = hh + [None if v is None else mir(v[::-1]) for v in hh[::-1]]
     s = hs + hs[-2:0:-1]
     out = c.copy()
-    # a line running straight across the axis needs no node there
+    # a straight side across the axis is its own mirror image: it meets the
+    # axis squarely and needs no node there
     for e in (len(hp) - 1, 0):
-        u = h[e - 1] is None and h[e % len(h)] is None
-        if u and abs(hp[-1 if e else 0][1 - k] - p[e - 1][1 - k]) < 1e-6 + 0.25 * 0:
+        if h[e - 1] is not None or h[e % len(h)] is not None or len(p) < 4:
+            continue
+        b, d = p[e - 1], p[(e + 1) % len(p)]
+        if any(np.hypot(*(p[e] - v)) < 0.5 for v in across):
+            b[1 - k] = d[1 - k] = p[e][1 - k]
+        if abs(p[e][1 - k] - b[1 - k]) < 1e-6:
             del p[e], s[e], h[e]
     out.p, out.h, out.smooth = p, h, s
     return out if len(p) >= 3 else None
@@ -418,9 +646,10 @@ def symmetry_tie(c, axes) -> np.ndarray | None:
     return q[:, s > 1e-9]
 
 
-def symmetric(c, tol: float):
+def symmetric(c, tol: float, worth=None):
     """(chain, tie) for outlines that are mirror-symmetric about a vertical
-    or horizontal axis within ``tol``; None otherwise."""
+    or horizontal axis within ``tol``; None otherwise. ``worth``: cost of an
+    outline, to choose the half that is kept."""
     axes, cur = [], c
     for k in (0, 1):
         a = _axis(cur, k, tol)
@@ -431,7 +660,7 @@ def symmetric(c, tol: float):
             m = mirrored(cur, k, a, up)
             if m is None:
                 continue
-            e = float(distance(outline(m), c).mean()) + 0.01 * len(m.p)
+            e = worth(m) if worth else float(distance(outline(m), c).mean()) + 0.01 * len(m.p)
             if distance(outline(m), c).max() <= 1.5 * tol and (best is None or e < best[0]):
                 best = (e, m)
         if best:

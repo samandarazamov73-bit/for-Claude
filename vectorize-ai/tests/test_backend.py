@@ -39,6 +39,13 @@ def test_downloads_are_free_by_default(tmp_path, monkeypatch):
         for fmt in ("svg", "pdf", "png"):
             d = c.get(f"/api/images/{up['token']}/download?format={fmt}")
             assert d.status_code == 200, d.text
+        # what a page loaded before an update still asks for: no outlines
+        from vector_check import raw_strokes
+
+        for fmt in ("eps", "svg", "pdf"):
+            d = c.get(f"/api/images/{up['token']}/download?format={fmt}&output.shape_stacking=cutouts&output.draw_style=fill_shapes&output.gap_filler.enabled=true")
+            assert d.status_code == 200, d.text
+            assert raw_strokes(d.content) == []
     monkeypatch.setenv("VZ_FREE_DOWNLOADS", "0")
     assert not Settings.from_env(data_dir=tmp_path, secret_key="x").free_downloads
 

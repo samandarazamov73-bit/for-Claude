@@ -40,12 +40,12 @@ def write_pdf(graph, opts: ExportOptions) -> bytes:
     page = f"{_n(x0 * k)} {_n(h_pt - y1 * k)} {_n(x1 * k)} {_n(h_pt - y0 * k)}"
     alphas: dict[int, str] = {}
     shadings: list[str] = []
-    content = [f"q {_n(k)} 0 0 {_n(-k)} 0 {_n(h_pt)} cm", "1 J 1 j"]
-    fill_op, stroke_op = ("k", "K") if opts.color_space == "cmyk" else ("rg", "RG")
+    content = [f"q {_n(k)} 0 0 {_n(-k)} 0 {_n(h_pt)} cm"]
+    fill_op = "k" if opts.color_space == "cmyk" else "rg"
     current: tuple | None = None  # colour and opacity set by the last shape
     for op in paint_ops(d, opts):
         path = path_operators(op.loops, d.decimals, op.close)
-        if op.kind == "fill" and op.paint is not None:
+        if op.paint is not None:
             name = f"Sh{len(shadings)}"
             shadings.append(shading_dict(op.paint, opts.color_space))
             content += ["q", *path, "W* n"]
@@ -54,7 +54,7 @@ def write_pdf(graph, opts: ExportOptions) -> bytes:
             content += [f"/{name} sh", "Q"]
             continue
         rgb = color_numbers(tuple(c / 255.0 for c in op.color[:3]), opts.color_space)
-        state = (op.kind, rgb, op.color[3], op.width)
+        state = (rgb, op.color[3])
         if state != current:  # shapes of one colour follow one another
             if current is not None:
                 content.append("Q")
@@ -62,9 +62,9 @@ def write_pdf(graph, opts: ExportOptions) -> bytes:
             if op.color[3] < 255:
                 name = alphas.setdefault(op.color[3], f"GS{len(alphas)}")
                 content.append(f"/{name} gs")
-            content.append(f"{rgb} {fill_op}" if op.kind == "fill" else f"{rgb} {stroke_op} {_n(op.width)} w")
+            content.append(f"{rgb} {fill_op}")
             current = state
-        content += [*path, "f*" if op.kind == "fill" else "S"]
+        content += [*path, "f*"]
     if current is not None:
         content.append("Q")
     content.append("Q")

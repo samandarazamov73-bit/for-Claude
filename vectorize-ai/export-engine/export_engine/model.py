@@ -127,15 +127,17 @@ def normalise_loop(segs: list[Segment], outer: bool, tol: float = 0.02) -> list[
                 del segs[i]
                 changed = True
                 break
-    # start: a corner reached by a straight edge, else any corner, else the
-    # topmost node
+    # start: a corner reached by a straight edge, else any node reached by
+    # one, else a corner, else the topmost node
     best, best_key = 0, None
     for i in range(len(segs)):
         t0, t1 = _tangent(segs[i - 1], True), _tangent(segs[i], False)
         turn = abs(math.atan2(t0[0] * t1[1] - t0[1] * t1[0], float(t0 @ t1)))
         p = segs[i].start()
         line_in = isinstance(segs[i - 1], Line)
-        key = (0 if line_in and turn > 0.3 else 1 if turn > 0.3 else 2 if line_in else 3, round(p[1], 2), round(p[0], 2))
+        # (a straight last edge is left to closepath; a curve has to be written
+        # up to its end point, which is the first point again)
+        key = (0 if line_in and turn > 0.3 else 1 if line_in else 2 if turn > 0.3 else 3, round(p[1], 2), round(p[0], 2))
         if best_key is None or key < best_key:
             best, best_key = i, key
     return segs[best:] + segs[:best]
@@ -169,7 +171,7 @@ def clean_items(graph, opts, m: Affine):
     drawn.sort(key=lambda s: (s.depth, rank[s.color], -s.area))
     pos = {s.id: i for i, s in enumerate(drawn)}
 
-    overlap = opts.overlap * graph.scale if stacked and opts.draw_style == "fill_shapes" and opts.file_format != "dxf" else 0.0
+    overlap = opts.overlap * graph.scale if opts.draw_style == "fill_shapes" and opts.file_format != "dxf" else 0.0
     at_node: dict[int, list] = {}
     if overlap > 0:
         for f in graph.interfaces.values():

@@ -39,10 +39,12 @@ def test_svg_native_primitives_and_grouping(logo_result):
     assert "<circle" not in no_prims
 
 
-def test_svg_stroke_edges(logo_result):
-    root = ET.fromstring(export(logo_result.graph, opts(file_format="svg", draw_style="stroke_edges")))
-    paths = list(root.iter(SVG_NS + "path"))
-    assert len(paths) == len([f for f in logo_result.graph.interfaces.values()])
+@pytest.mark.parametrize("fmt", ["svg", "eps", "pdf"])
+@pytest.mark.parametrize("style", ["stroke_shapes", "stroke_edges"])
+def test_outlines_are_refused_where_files_hold_only_fills(logo_result, fmt, style):
+    with pytest.raises(ExportError) as e:
+        export(logo_result.graph, opts(file_format=fmt, draw_style=style))
+    assert e.value.name == "output.draw_style"
 
 
 def test_svg_physical_size(logo_result):

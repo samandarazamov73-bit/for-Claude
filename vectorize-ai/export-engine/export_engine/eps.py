@@ -13,6 +13,16 @@ def _flatten_alpha(c) -> tuple[float, float, float]:
     return tuple((v / 255.0) * a + (1.0 - a) for v in c[:3])  # type: ignore[return-value]
 
 
+def _process_colors(d, cmyk: bool) -> list[str]:
+    """The DSC comment names printing inks, so RGB artwork has none to name."""
+    if not cmyk:
+        return []
+    colors = [c for it in d.items + d.overlay for c in ([c for _, c in it.paint.stops] if it.paint else [it.color])]
+    inks = [[float(v) > 0 for v in color_numbers(_flatten_alpha(c), "cmyk").split()] for c in colors]
+    used = [n for n, on in zip(("Cyan", "Magenta", "Yellow", "Black"), zip(*inks)) if any(on)] if inks else []
+    return [f"%%DocumentProcessColors: {' '.join(used)}"] if used else []
+
+
 def write_eps(graph, opts: ExportOptions) -> bytes:
     d = build_drawing(graph, opts)
     k = d.geometry.points_per_px
@@ -30,26 +40,25 @@ def write_eps(graph, opts: ExportOptions) -> bytes:
         "%%LanguageLevel: 3",
         "%%Pages: 1",
         "%%DocumentData: Clean7Bit",
-        f"%%DocumentProcessColors: {'Cyan Magenta Yellow Black' if cmyk else 'Black'}",
+        *_process_colors(d, cmyk),
         "%%EndComments",
         "%%BeginProlog",
         "/vzdict 16 dict def vzdict begin",
         "/m {moveto} bind def /l {lineto} bind def /c {curveto} bind def /h {closepath} bind def",
-        "/f {eofill} bind def /s {stroke} bind def /rgb {setrgbcolor} bind def /cmyk {setcmykcolor} bind def /w {setlinewidth} bind def",
+        "/f {eofill} bind def /rgb {setrgbcolor} bind def /cmyk {setcmykcolor} bind def",
         "end",
         "%%EndProlog",
         "%%Page: 1 1",
         "vzdict begin",
         "gsave",
         f"0 {_n(h_pt)} translate {_n(k)} {_n(-k)} scale",
-        "1 setlinecap 1 setlinejoin",
     ]
     from .pdf import shading_dict
 
     current = None
     for op in paint_ops(d, opts):
         path = path_operators(op.loops, d.decimals, op.close)
-        if op.kind == "fill" and op.paint is not None:
+        if op.paint is not None:
             lines += ["gsave newpath", *_wrap(path), "eoclip newpath"]
             if op.paint.kind == "radial":
                 lines.append("[" + " ".join(_n(v) for v in op.paint.m) + "] concat")
@@ -60,7 +69,7 @@ def write_eps(graph, opts: ExportOptions) -> bytes:
         if color != current:  # shapes of one colour follow one another
             lines.append(color)
             current = color
-        lines += ["newpath", *_wrap(path), "f" if op.kind == "fill" else f"{_n(op.width)} w s"]
+        lines += ["newpath", *_wrap(path), "f"]
     lines += ["grestore", "end", "showpage", "%%Trailer", "%%EOF", ""]
     return "\n".join(lines).encode("ascii")
 

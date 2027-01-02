@@ -27,7 +27,7 @@ from scipy import ndimage, sparse
 
 from geometry_engine import CubicBezier, Line
 
-from . import forms
+from . import forms, strokes
 from .graph import VectorGraph
 
 TRACE: list | None = None  # rejected states, for diagnosis
@@ -651,6 +651,16 @@ def _freedom(c: Chain) -> float:
     return sum(2.0 - 1.0 * s for s in c.smooth) + sum(3.0 for h in c.h if h is not None)
 
 
+def _spare(c: Chain) -> float:
+    """Freedom of the nodes at extreme points: every curve gets those in the
+    end, so they say nothing about how complicated an outline is."""
+    k = 0
+    for i in range(len(c.p)):
+        if c.smooth[i] and c.h[i - 1] is not None and c.h[i % c.n_seg()] is not None:
+            k += np.abs(c.tangent(i, False)).min() < 0.1
+    return 3.0 * k
+
+
 def improve(comp: Component, reach: float, noise: float, thick: float) -> None:
     """Greedy search over node structures of the component's closed chains.
     Score: squared misfit in units of the noise plus the degrees of freedom."""
@@ -667,67 +677,102 @@ def improve(comp: Component, reach: float, noise: float, thick: float) -> None:
             ok, cost = False, 1e9
         out = comp.chains
         if ok:
+            floor[0] = min(floor[0], cost)
             cost += 5.0 * sum(_folded(c) for c in out)
         comp.chains = keep
-        return cost + pen * sum(_freedom(c) + 4 * _spikes(c) for c in out), out
+        return cost + pen * sum(map(price, out)), out
 
-    best, cur = run([c.copy() for c in comp.chains], 6)
-    budget = 60 + 14 * sum(c.n_seg() for c in cur)
-    tried = 0
-    for ci in range(len(cur)):
-        if not cur[ci].closed or cur[ci].fixed or cur[ci].iid in comp.ties:
-            continue
-        progress = True
-        while progress and tried < budget:
-            progress = False
-            cands = list(_variants(cur[ci], reach))
-            # where the picture disagrees most, offer a corner
-            comp.chains = cur
-            comp.compile()
-            r = np.abs(comp.residual()).sum(-1)
-            if cur[ci].n_seg() < 40:
-                spots = 0
-                while r.max() > 2.5 * noise and spots < 3:
-                    y, x = np.unravel_index(int(r.argmax()), r.shape)
-                    r[max(0, y - 2) : y + 3, max(0, x - 2) : x + 3] = 0
-                    spots += 1
-                    i, t, d = _nearest(cur[ci], np.array([x + 0.5 + comp.win[0], y + 0.5 + comp.win[1]]))
-                    if d > 2.0:
-                        continue
-                    new = [("chop", _chop(cur[ci], i, t, w * thick)) for w in (0.35, 0.55)]
-                    if 0.08 < t < 0.92:
-                        q = _split(cur[ci], i, t)
-                        new.insert(0, ("split", q))
-                        if cur[ci].h[i] is not None:
-                            q = q.copy()
-                            q.smooth[i + 1] = True
-                            new.append(("node", q))
-                    cands = [v for v in new if v[1] is not None] + cands
-            scored = []
-            for kind, v in cands:
-                tried += 1
-                s, out = run([v if j == ci else c.copy() for j, c in enumerate(cur)], 3)
-                if s < best - 0.5 * pen:
-                    scored.append((s, kind, out))
-                    if s < best - 12 * pen or len(scored) >= 4:
-                        break
-            if scored:
-                s, kind, out = min(scored, key=lambda q: q[0])
-                best, cur = s, out
-                progress = True
-    final = run([c.copy() for c in cur], 6)
-    comp.chains = final[1] if final[0] <= best else cur
+    def price(c):
+        return 0.5 * (_freedom(c) - _spare(c)) + strokes.oddities(c, thick)
+
+    floor = [1e9]  # the least misfit seen so far
+
+    def search(start):
+        best, cur = run(start, 6)
+        budget = 80 + 20 * sum(c.n_seg() for c in cur)
+        tried = 0
+        for ci in range(len(cur)):
+            if not cur[ci].closed or cur[ci].fixed or cur[ci].iid in comp.ties:
+                continue
+            progress = True
+            while progress and tried < budget:
+                progress = False
+                tidy = forms.canonical(cur[ci], 0.1)
+                cands = [("tidy", tidy)] if len(tidy.p) < len(cur[ci].p) else []
+                cands += [*strokes.arcs(cur[ci], thick), *strokes.cuts(cur[ci], thick), *strokes.mirrors(cur[ci], thick), *_variants(cur[ci], reach)]
+                # where the picture disagrees most, offer a corner
+                comp.chains = cur
+                comp.compile()
+                r = np.abs(comp.residual()).sum(-1)
+                if cur[ci].n_seg() < 40:
+                    spots = 0
+                    while r.max() > 2.5 * noise and spots < 3:
+                        y, x = np.unravel_index(int(r.argmax()), r.shape)
+                        r[max(0, y - 2) : y + 3, max(0, x - 2) : x + 3] = 0
+                        spots += 1
+                        i, t, d = _nearest(cur[ci], np.array([x + 0.5 + comp.win[0], y + 0.5 + comp.win[1]]))
+                        if d > 2.0:
+                            continue
+                        new = [("chop", _chop(cur[ci], i, t, w * thick)) for w in (0.35, 0.55)]
+                        if 0.08 < t < 0.92:
+                            q = _split(cur[ci], i, t)
+                            new.insert(0, ("split", q))
+                            if cur[ci].h[i] is not None:
+                                q = q.copy()
+                                q.smooth[i + 1] = True
+                                new.append(("node", q))
+                        cands = [v for v in new if v[1] is not None] + cands
+                scored = []
+                others = sum(price(c) for j, c in enumerate(cur) if j != ci)
+                for kind, v in cands:
+                    if 0.9 * floor[0] + pen * (others + price(v)) > best:
+                        continue  # too complicated even if it fitted best of all
+                    tried += 1
+                    s, out = run([v if j == ci else c.copy() for j, c in enumerate(cur)], 3)
+                    if s < best - 0.5 * pen:
+                        scored.append((s, kind, out))
+                        if s < best - 12 * pen or len(scored) >= 4:
+                            break
+                if scored:
+                    s, kind, out = min(scored, key=lambda q: q[0])
+                    best, cur = s, out
+                    progress = True
+        last = run([c.copy() for c in cur], 6)
+        return last if last[0] <= best else (best, cur)
+
+    begin = [c.copy() for c in comp.chains]
+    found = search([c.copy() for c in begin])
+    # An outline that still breaks the rules may be a dead end of the search:
+    # start once more from its plain polygon.
+    for tol in (0.22, 0.45):
+        fine = [not c.closed or c.fixed or c.iid in comp.ties or strokes.oddities(c, thick) < 2.5 for c in found[1]]
+        if all(fine):
+            break
+        again = search([c.copy() if ok else strokes.polygon(q, max(tol * thick, 1.5 * tol)) for c, q, ok in zip(found[1], begin, fine)])
+        if again[0] < found[0]:
+            found = again
+    # Or is it a letter of straight strokes (N, X, W)? Compression wears down
+    # the tips of its wedges, and the search explains that by extra bends. As
+    # long as the straight letter is off by no more than the error of an edge
+    # and all its corners are true ones, it is the better reading.
+    e = comp.at(comp.w1) - comp.at(comp.w0)
+    slack = 0.5 * (0.04 + min(noise, 0.06)) ** 2 * float(np.hypot(*e.T).sum())
+    for ci in range(len(begin)):
+        for src, tol in ((found[1][ci], 0.25), (found[1][ci], 0.45), (begin[ci], 0.1), (begin[ci], 0.25)):
+            c = found[1][ci]
+            odd = strokes.oddities(c, thick)
+            if not c.closed or c.fixed or c.iid in comp.ties or (all(h is None for h in c.h) and odd == 0):
+                break
+            v = strokes.polygon(src, max(tol * thick, 0.35))
+            if len(v.p) > 24:
+                continue
+            s, out = run([v if j == ci else q.copy() for j, q in enumerate(found[1])], 6)
+            q = out[ci]
+            true = all(h is None for h in q.h) and min(abs(q.turn(i)) for i in range(len(q.p))) > math.radians(35)
+            if s < found[0] or (true and strokes.oddities(q, thick) < odd and s <= found[0] + slack):
+                found = s, out
+    comp.chains = found[1]
     comp.compile()
-
-
-def _spikes(c: Chain) -> int:
-    """Needle-sharp corners next to a curve: noise makes them, designers
-    hardly ever do."""
-    k = 0
-    for i in range(len(c.p)):
-        if (c.closed or 0 < i < len(c.p) - 1) and not c.smooth[i] and (c.h[i - 1] is not None or c.h[i % c.n_seg()] is not None):
-            k += abs(c.turn(i)) > math.radians(125)
-    return k
 
 
 def _nearest(c: Chain, q):
@@ -766,6 +811,43 @@ def _folded(c: Chain) -> bool:
     if not c.closed:
         pts.append(c.p[-1][None])
     return crosses_itself(np.concatenate(pts), c.closed)
+
+
+def _unflip(c: Chain) -> bool:
+    """Short handles that came out of a fit pointing backwards point along
+    the outline again. The outline itself moves by next to nothing."""
+    n, done = len(c.p), False
+    for i in range(n):
+        if not c.smooth[i] or (not c.closed and i in (0, n - 1)) or abs(c.turn(i)) < math.radians(120):
+            continue
+        j = (i - 1) % n  # the segment before the node
+        hb, ha = c.h[j], c.h[i]
+        back = c.p[i] - (hb[1] if hb is not None else c.p[j])
+        fore = (ha[0] if ha is not None else c.p[(i + 1) % n]) - c.p[i]
+        lb, lf = float(np.hypot(*back)), float(np.hypot(*fore))
+        if ha is not None and (hb is None or lf < lb) and lf < 2.0:
+            a, b = c.seg(i)[0], c.seg(i)[2]
+            h = ha.copy()
+            h[0] = a + back / max(lb, 1e-9) * min(0.3 * float(np.hypot(*(b - a))), max(lf, 0.3))
+            c.h[i] = h
+        elif hb is not None and lb < 2.0:
+            a, b = c.seg(j)[0], c.seg(j)[2]
+            h = hb.copy()
+            h[1] = b - fore / max(lf, 1e-9) * min(0.3 * float(np.hypot(*(b - a))), max(lb, 0.3))
+            c.h[j] = h
+        else:
+            continue
+        done = True
+    for i in range(c.n_seg()):  # a crumb whose own handle runs back
+        a, h, b = c.seg(i)
+        ln = float(np.hypot(*(b - a)))
+        if h is None or not 0.3 < ln < 2.5:
+            continue
+        u = (b - a) / ln
+        if (h[0] - a) @ u < -0.35 * ln or (b - h[1]) @ u < -0.35 * ln:
+            c.h[i] = np.array([a + (b - a) / 3, b - (b - a) / 3])
+            done = True
+    return done
 
 
 def crosses_itself(p: np.ndarray, closed: bool) -> bool:
@@ -1167,6 +1249,14 @@ def _polygon(prim: dict, c: Chain, k: float) -> dict | None:
     return None
 
 
+# Lossy pictures keep colour at half the resolution and more coarsely than
+# brightness: their edges are where the brightness says. Colours as rows
+# times this matrix: brightness in full, colour differences at a quarter.
+_Y, _CB, _CR = (0.299, 0.587, 0.114), (-0.1687, -0.3313, 0.5), (0.5, -0.4187, -0.0813)
+LUMA = np.zeros((4, 4))
+LUMA[:3, 0], LUMA[:3, 1], LUMA[:3, 2], LUMA[3, 3] = np.multiply(_Y, math.sqrt(3)), np.multiply(_CB, 0.25), np.multiply(_CR, 0.25), 1.0
+
+
 def measure_blur(full: np.ndarray, img: np.ndarray, guess: float) -> float:
     """Blur of the picture (Gaussian sigma, px) beyond plain anti-aliasing:
     the one that turns the rendered outlines into what the picture shows.
@@ -1249,6 +1339,11 @@ def refine_graph(graph: VectorGraph, rgba: np.ndarray, *, psf: float, noise: flo
         for c in chains.values():
             c.delta = -c.delta
         full = -full
+    contrast = {i: float(np.abs(c.delta).max()) for i, c in chains.items()}
+    if adapt:
+        full, img = full @ LUMA, img @ LUMA
+        for c in chains.values():
+            c.delta = c.delta @ LUMA
     prims, owner = {}, {}
     for s in graph.shapes.values():
         if s.primitive and s.loops and len(s.loops[0]) == 1:
@@ -1268,8 +1363,7 @@ def refine_graph(graph: VectorGraph, rgba: np.ndarray, *, psf: float, noise: flo
         cs = [chains[i].copy() for i in ids]
         if all(c.fixed for c in cs):
             continue
-        sc = 1.0 / max(np.abs(c.delta).max() for c in cs) if any(np.abs(c.delta).max() > 0 for c in cs) else 0.0
-        if sc == 0.0 or 1.0 / sc < 12:
+        if max(contrast[c.iid] for c in cs) < 12:
             continue
         sc = 1.0 / max(float(np.linalg.norm(c.delta)) for c in cs)
         comp = Component(cs, img, full, psf, sc)
@@ -1337,9 +1431,11 @@ def _fit_component(comp: Component, noise: float, small: float, tol: float, symm
 
     def settle(limit):
         """Keep the present state unless it is worse than ``limit``."""
+        nonlocal folds
         c = comp.cost()
         fine = np.isfinite(comp.P).all() and sum(_folded(q) for q in comp.chains) <= folds
         if c <= limit and fine:
+            folds = sum(_folded(q) for q in comp.chains)
             states.append((c, [q.copy() for q in comp.chains], dict(comp.ties), dict(comp.desc)))
             return True
         if TRACE is not None:
@@ -1401,11 +1497,51 @@ def _fit_component(comp: Component, noise: float, small: float, tol: float, symm
             # (ellipses this thin are rare, bars are not)
             settle((1.5 if max(w, h) > 2.5 * min(w, h) else 1.02) * states[-1][0] + 5 * noise * noise * max(spare, 0))
 
+    def plain():
+        """Straight stretches between corners or roundings as one line, no
+        waves where the picture shows none."""
+
+        def put(todo):
+            old = [q.copy() for q in comp.chains]
+            length = 0.0
+            for ci, c in enumerate(comp.chains):
+                # from the far end, so that earlier positions stay valid
+                for s0, s1, kind in sorted((w for j, w in todo if j == ci), reverse=True):
+                    q = forms.put_side(comp.chains[ci], s0, s1, kind)
+                    if q is not None:
+                        comp.chains[ci] = q
+                        length += s1 - s0
+            if not length:
+                comp.chains = old
+                return True
+            comp.compile()
+            comp.solve(5, comp.joint_rows())
+            if any([_unflip(q) for j, q in enumerate(comp.chains) if loose[j]]):
+                comp.compile()
+            # an edge off by some hundredths of a pixel is the same edge
+            return settle(states[-1][0] + 0.06**2 * length + 15 * noise * noise * len(todo))
+
+        todo = [(ci, w) for ci, c in enumerate(comp.chains) if loose[ci] for w in forms.plain_sides(c, 0.35)]
+        if todo and not put(todo):
+            for ci in range(len(comp.chains)):
+                if not loose[ci]:
+                    continue
+                tried = 0
+                at = 0
+                while tried < 12:
+                    mine = forms.plain_sides(comp.chains[ci], 0.35)
+                    if at >= len(mine):
+                        break
+                    tried += 1
+                    before = len(mine)
+                    put([(ci, mine[at])])
+                    at += len(forms.plain_sides(comp.chains[ci], 0.35)) >= before
+
     if large:
         recognised()
     if not large and size < 120 and sum(c.n_seg() for c in comp.chains) < 90:
-        improve(comp, min(3.0, max(1.2, 0.9 * thick)), noise, thick)
-        settle(states[-1][0] + 20 * slack)
+        improve(comp, min(3.0, max(1.9, 0.9 * thick)), noise, thick)
+        settle(states[-1][0] + 20 * slack + 0.5 * shift)
     if not large:
         recognised()
         boxes()
@@ -1419,6 +1555,16 @@ def _fit_component(comp: Component, noise: float, small: float, tol: float, symm
             comp.compile()
             comp.solve(4, comp.joint_rows())
             settle(1.15 * states[-1][0] + shift)
+    if tol > 0 and large:
+        plain()
+        for ci, c in enumerate(comp.chains):
+            q = forms.unbevel(c) if loose[ci] else None
+            if q is not None:
+                crumbs = c.n_seg() - q.n_seg()
+                comp.chains[ci] = q
+                comp.compile()
+                comp.solve(5, comp.joint_rows())
+                settle(states[-1][0] + 0.15 * crumbs)
     # nodes at the extreme points, as few others as the shape allows
     for eps in (0.2, 0.1):
         comp.chains = [forms.canonical(c, eps) if ok else c for c, ok in zip(comp.chains, loose)]
@@ -1426,11 +1572,25 @@ def _fit_component(comp: Component, noise: float, small: float, tol: float, symm
         comp.solve(5, comp.joint_rows(regular_rows(find_regularity(comp, 0.0, False))))
         if settle(1.1 * states[-1][0] + 0.15 * shift):
             break
+    def worth(ci):
+        """Misfit of the picture and breaches of the rules of strokes, for
+        another outline in place of one."""
+        def f(q):
+            keep = comp.chains
+            comp.chains = [q if j == ci else v for j, v in enumerate(keep)]
+            comp.compile()
+            cost = comp.cost()
+            comp.chains = keep
+            comp.compile()
+            return cost + 5 * noise * noise * (_freedom(q) + strokes.oddities(q, thick))
+
+        return f
+
     if symmetry > 0:
         for ci, c in enumerate(comp.chains):
             if c.fixed or not c.closed or c.iid in comp.ties or c.n_seg() > 160:
                 continue
-            form = forms.symmetric(c, min(symmetry, 0.06 * size))
+            form = forms.symmetric(c, min(symmetry, 0.06 * size), None if large else worth(ci))
             if form is None:
                 continue
             comp.chains[ci], comp.ties[c.iid] = form[0], form[1]

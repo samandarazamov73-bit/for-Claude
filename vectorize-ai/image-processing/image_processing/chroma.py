@@ -41,15 +41,19 @@ def _to_rgb(y: np.ndarray, cb: np.ndarray, cr: np.ndarray) -> np.ndarray:
     return np.stack([r, g, b], -1)
 
 
-def restore_subsampled_chroma(rgba: np.ndarray, factors: tuple[int, int], radius: int = 2, eps: float = 30.0) -> np.ndarray:
+def restore_subsampled_chroma(rgba: np.ndarray, factors: tuple[int, int], radius: int = 2, eps: float = 30.0, luma: np.ndarray | None = None) -> np.ndarray:
     """``factors`` = (horizontal, vertical) chroma subsampling, e.g. (2, 2)
-    for 4:2:0 or (2, 1) for 4:2:2. Returns a new RGBA array."""
+    for 4:2:0 or (2, 1) for 4:2:2; ``luma``: the brightness stored in the
+    file, free of the clipping of the RGB conversion. Returns a new RGBA
+    array."""
     fx, fy = int(factors[0]), int(factors[1])
     h, w = rgba.shape[:2]
     if (fx <= 1 and fy <= 1) or h < 4 or w < 4:
         return rgba
     rgb = rgba[..., :3].astype(np.float32)
     y, cb, cr = _to_ycc(rgb)
+    if luma is not None:
+        y = luma.astype(np.float32)
     # luma through the same path as the chroma: averaged per block, then
     # interpolated back (as libjpeg's upsampling does)
     sw, sh = max(1, math.ceil(w / fx)), max(1, math.ceil(h / fy))

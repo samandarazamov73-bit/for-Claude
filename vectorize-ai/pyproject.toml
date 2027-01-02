@@ -22,7 +22,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=8", "pypdf>=4", "openapi-spec-validator>=0.7"]
+dev = ["pytest>=8", "pypdf>=4", "openapi-spec-validator>=0.7", "fonttools>=4.40"]
 # neural background removal (rembg, MIT; ONNX model downloaded on first use)
 ai = ["rembg[cpu]>=2.0"]
 # benchmark comparison against vtracer (MIT)

@@ -66,10 +66,10 @@ def _read_cmx(data: bytes):
 
 def test_cmx_structure_and_geometry(logo_result):
     g = logo_result.graph
-    data = export(g, ExportOptions(file_format="cmx", gap_filler=False))
+    data = export(g, ExportOptions(file_format="cmx"))
     colors, codes, curves = _read_cmx(data)
     assert codes[:2] == [9, 11] and codes[-3:] == [12, 10, 18]  # page, layer ... end layer, end page, end section
-    d = build_drawing(g, ExportOptions(file_format="cmx", gap_filler=False))
+    d = build_drawing(g, ExportOptions(file_format="cmx"))
     assert len(curves) == len(d.items)
     k = 254000 / 72.0  # 72 dpi user px -> tenths of a micrometre
     for (fill, pts, types), it in zip(curves, d.items):
@@ -93,11 +93,11 @@ def test_cmx_opens_in_libcdr(logo_result, tmp_path):
     # libcdr is the Corel file reader used by Inkscape and LibreOffice
     g = logo_result.graph
     path = tmp_path / "logo.cmx"
-    path.write_bytes(export(g, ExportOptions(file_format="cmx", gap_filler=False)))
+    path.write_bytes(export(g, ExportOptions(file_format="cmx")))
     out = subprocess.run(["cmx2xhtml", str(path)], capture_output=True, text=True, timeout=60)
     assert out.returncode == 0
     fills = re.findall(r"fill: (#[0-9a-f]{6})", out.stdout)
-    d = build_drawing(g, ExportOptions(file_format="cmx", gap_filler=False))
+    d = build_drawing(g, ExportOptions(file_format="cmx"))
     assert fills == ["#%02x%02x%02x" % it.color[:3] for it in d.items]
     w = float(re.search(r'viewBox="0 0 ([0-9.]+) ', out.stdout).group(1))
     assert abs(w - d.width) < 0.01
