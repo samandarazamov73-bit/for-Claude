@@ -42,7 +42,7 @@ func _nearest_sidewalk(p: Vector3) -> Vector3:
 	return r
 
 ## Number keys 5 to 9: a short flight to a well-known place.
-const PLACES := [["Brooklyn Bridge", Vector3(1500, 170, 290), -12.0, -18.0], ["Washington Square", Vector3(1420, 190, -2650), 20.0, -24.0], ["Empire State Building", Vector3(2050, 330, -4250), -38.0, -12.0], ["Times Square", Vector3(2230, 75, -5920), 22.0, -8.0], ["Central Park", Vector3(2950, 300, -6350), 8.0, -16.0]]
+const PLACES := [["Brooklyn Bridge", Vector3(1500, 170, 290), -12.0, -18.0], ["Washington Square", Vector3(1420, 190, -2650), 8.0, -24.0], ["Empire State Building", Vector3(2030, 330, -4260), -25.0, -12.0], ["Times Square", Vector3(2328, 20, -5975), -21.0, 1.0], ["Central Park", Vector3(2880, 230, -6900), -25.0, -14.0]]
 var _trip := {}
 
 func fly_to(i: int) -> void:

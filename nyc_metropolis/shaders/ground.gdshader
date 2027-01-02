@@ -36,7 +36,7 @@ void fragment() {
 	else if (s == 6) { c = vec3(0.56, 0.37, 0.065); lay = 0; }
 	else if (s == 7) { lay = 5; c = vec3(0.150, 0.128, 0.105) * mix(0.75, 1.15, nz.r); sc = 0.33; }
 	else if (s == 8) { lay = 6; c = vec3(0.30, 0.235, 0.16); }
-	else if (s == 9) { lay = 7; c = mix(vec3(0.085, 0.20, 0.105), vec3(0.13, 0.17, 0.10), nz.g); }
+	else if (s == 9) { lay = 7; c = mix(vec3(0.062, 0.112, 0.030), vec3(0.092, 0.122, 0.040), nz.g); }
 	else { c = 0.55 * decode(texture(far_ground, (wpos.xz - far_rect.xy) * far_rect.zw).rgb); vec2 q = (wpos.xz - far_rect.xy) * far_rect.zw; vec2 o = step(vec2(0.0), q) * step(q, vec2(1.0)); vec4 fn = texture(noise_tex, wpos.xz * 0.0016), ff = texture(noise_tex, wpos.xz * 0.011); c = mix(c * 0.75, vec3(0.026, 0.040, 0.018) * mix(0.5, 1.6, ff.a), smoothstep(0.34, 0.60, fn.g * 0.6 + ff.b * 0.4) * 0.85 * smoothstep(2500.0, 4500.0, d)); c = mix(vec3(0.060, 0.070, 0.058) * mix(0.35, 1.7, texture(noise_tex, wpos.xz * 0.004).a), c, o.x * o.y); }
 	vec3 t = decode(texture(g_albedo, vec3(tx * sc, float(lay))).rgb), nr = texture(g_nr, vec3(tx * sc, float(lay))).rgb;
 	float k = s >= 20 ? 0.0 : mix(0.35, 1.0, near) * grain * (s == 3 ? 0.55 : 1.0);

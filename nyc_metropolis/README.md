@@ -1,6 +1,6 @@
 # New York City: The Living Metropolis
 
-District 1: Lower Manhattan, both rivers, the Brooklyn waterfront and the two bridges, in native Godot 4 (GDScript).
+Manhattan from the Battery to the edge of Central Park, both rivers, the facing Brooklyn and Queens shore and four East River bridges, in native Godot 4 (GDScript).
 
 ![Reference view](docs/reference_view.jpg)
 
@@ -19,6 +19,7 @@ The project uses the Mobile renderer. To try the fallback, start Godot with `--r
 | W A S D, Q / E | Move, down / up |
 | Shift | Faster |
 | 1 2 3 4 | Reference aerial, exploration, building inspection, street level |
+| 5 6 7 8 9 | Fly to Brooklyn Bridge, Washington Square, Empire State Building, Times Square, Central Park |
 | R | Back to the reference view |
 | Space | Pause the simulation |
 | Tab | Settings |
@@ -37,7 +38,7 @@ No frame rate has been measured on an M1 yet. This flies a fixed route for a min
 
 ## Test it
 
-`tests/run.sh /path/to/Godot` runs four behaviour suites (traffic, people, streaming, systems) without a window in about 20 seconds.
+`tests/run.sh /path/to/Godot` runs six behaviour suites (walkways, city, systems, streaming, people, traffic) without a window in under a minute. `tools/pipeline/check.py <out>` compares every sidewalk and every piece of street furniture with the real building outlines; `tools/build.sh` runs it before baking.
 
 ## Layout
 

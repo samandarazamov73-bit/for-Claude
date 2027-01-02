@@ -22,6 +22,9 @@ var time := 0.0
 var paused := false
 var focus := Vector3.ZERO              ## point on the ground the viewer is interested in; simulation concentrates here
 var focus_radius := 800.0
+var rush := 0.0:                       ## seconds of quick refilling left after a fast flight
+	get: return rush if absf(time - _rush_at) < rush else 0.0
+var _rush_at := -99.0
 
 func _ready() -> void:
 	var t0 := Time.get_ticks_msec()
@@ -52,8 +55,9 @@ func _update_focus() -> void:
 	var reach := alt / maxf(0.08, -f.y) if f.y < 0.0 else 4000.0
 	reach = clampf(reach, 0.0, minf(2200.0, 60.0 + alt * 2.5))          # near the horizon, stay with the streets below the viewer
 	var q := p + f * reach
-	focus = Vector3(clampf(q.x, data.district.position.x, data.district.end.x), 2.6, clampf(q.z, data.district.position.y, data.district.end.y))
+	var was := focus; focus = Vector3(clampf(q.x, data.district.position.x, data.district.end.x), 2.6, clampf(q.z, data.district.position.y, data.district.end.y))
 	focus_radius = clampf(260.0 + alt * 1.9, 300.0, 2100.0)
+	if was.distance_to(focus) > maxf(4.0, focus_radius * 0.01): rush = 2.5; _rush_at = time          # flying fast: fill the streets ahead before the viewer gets there
 
 func set_night(n: float) -> void:
 	env.set_night(n)

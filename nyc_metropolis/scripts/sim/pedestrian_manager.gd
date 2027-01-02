@@ -188,6 +188,9 @@ func step(dt: float) -> void:
 			if alive < target: _spawn(i, false)
 			continue
 		var left := start[i] + dur[i] - _now
+		if world.rush > 0.0 and from[i].distance_squared_to(_centre) > _r * _r * 2.0:          # left behind by a fast flight
+			if mode[i] == Mode.WAIT: waiting -= 1
+			_spots.erase(spot[i]); spot[i] = -1; used[i] = 0; alive -= 1; _spawn(i, false); continue
 		if left > 2000.0: start[i] -= World.TIME_WRAP; left -= World.TIME_WRAP
 		if left <= 0.0: _arrive(i, start[i] + dur[i])
 	_look_out(); _draw()

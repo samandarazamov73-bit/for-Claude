@@ -46,6 +46,7 @@ func _traffic() -> void:
 	for k in n_steps:
 		var e0 := t.edge.duplicate(); var d0 := t.dir.duplicate(); var u0 := t.used.duplicate(); var p0 := t.s.duplicate()
 		_tick(); var a := Time.get_ticks_usec(); t.step(DT); spent += Time.get_ticks_usec() - a; lo = mini(lo, t.alive); hi = maxi(hi, t.alive)
+		if k == 150: lo = 9999; hi = 0          # the first seconds move the population here from the start view
 		for i in t.edge.size():
 			if not t.used[i] or not u0[i]: still[i] = 0.0; continue
 			if t.edge[i] == e0[i] and t.s0[i] < 0.0:                       # the moment the front bumper passes the stop line
@@ -197,6 +198,7 @@ func _city() -> void:
 				var oq := net.pts[o >> 1]; var y := oq[0].y if net.a[o >> 1] == n[0] else oq[-1].y
 				if absf(y - n[1].y) > 0.6: jump += 1
 	check(steep < 12, "ramps are drivable (%d segments steeper than 16 %%)" % steep); check(jump < 12, "road decks meet at the same height (%d steps)" % jump)
+	await _flight()
 	var gaps := []; var miss := 0; var tiles := {}; var idx: Dictionary = w.data.index.city
 	for n: String in idx: if n.begins_with("bld1_"): var k := n.split("_"); tiles[Vector2i(floori(int(k[1]) / 6.0), floori(int(k[2]) / 6.0))] = true; if not idx.has("bld0_%s_%s" % [k[1], k[2]]) or not idx.has("groundf_%s_%s" % [k[1], k[2]]): miss += 1; gaps.append(n)
 	for t: Vector2i in tiles: if not idx.has("bldt_%d_%d" % [t.x, t.y]) or not idx.has("groundt_%d_%d" % [t.x, t.y]): miss += 1
@@ -283,3 +285,16 @@ func _systems() -> void:
 	for i in 200: a._process(0.05)
 	var low := a.level.duplicate(); w.camera.reset(); for i in 300: w.camera._process(0.05); a._process(0.05)
 	check(low.street > a.level.street and low.steps >= a.level.steps, "street sound fades with altitude (%.2f to %.2f)" % [low.street, a.level.street]); check(a.level.wind > low.wind, "wind grows with altitude (%.2f to %.2f)" % [low.wind, a.level.wind])
+
+## The number keys: the streets must be alive, and the view free, when the camera gets there.
+func _flight() -> void:
+	w.traffic.prefill(); w.people.prefill()
+	for place in AerialCamera.PLACES.size():
+		w.camera.jump(AerialCamera.HERO_POS, -10.9, -25.9); w._update_focus(); w.traffic.step(DT); w.people.step(DT); w.camera.fly_to(place); var k := 0
+		while not w.camera._trip.is_empty() and k < 30 * 20: w.camera._process(DT); w._update_focus(); _tick(); w.traffic.step(DT); w.people.step(DT); k += 1
+		for j in 30: w.camera._process(DT); w._update_focus(); _tick(); w.traffic.step(DT); w.people.step(DT)
+		var n := 0; var m := 0; var far := 0
+		for i in w.traffic.edge.size(): if w.traffic.used[i]: n += 1; far += int(w.traffic.pos[i].distance_to(w.focus) > w.focus_radius * 1.65)
+		for i in w.people.edge.size(): if w.people.used[i] and w.people.from[i].distance_to(w.focus) < w.people._r * 1.4: m += 1
+		var goal: Vector3 = AerialCamera.PLACES[place][1]
+		check(far < n * 0.1 and n > 300 and m > 600 and w.camera.position.distance_to(goal) < 2.0, "flight to %s arrives in living streets: %d of %d vehicles there, %d of %d people, %.0f m off" % [AerialCamera.PLACES[place][0], n - far, n, m, w.people.alive, w.camera.position.distance_to(goal)])

@@ -76,7 +76,7 @@ func _spawn(anywhere: bool) -> bool:
 	var k := spawn_acc.bsearch(randf() * spawn_acc[-1]); k = mini(k, spawn_edges.size() - 1); var e := spawn_edges[k]; var d := 0
 	if net.n0[e] == 0: d = 1
 	elif net.n1[e] > 0: d = randi() & 1
-	var lo := net.trim_start(e, d) + 3.0; var hi := net.length[e] - net.trim_end(e, d) - 6.0
+	var lo := net.trim_start(e, d) + 3.0; var hi := net.length[e] - net.trim_end(e, d) - 16.0          # not on top of the stop line
 	if hi <= lo: return false
 	var at := randf_range(lo, hi); var r := randf(); var t := 0
 	while t < MIX.size() - 1 and r > MIX[t]: r -= MIX[t]; t += 1
@@ -88,7 +88,7 @@ func _spawn(anywhere: bool) -> bool:
 		if gap < (LEN[kind[o]] + LEN[t]) * 0.5 + 3.0: return false
 		if s[o] < at and at_i == q.size(): at_i = i
 	var p := net.pose(e, d, at, _offset(e, d, l))
-	if not anywhere and world.camera.global_position.distance_to(p) < minf(_spawn_r * 0.45, 420.0) and world.camera.is_position_in_frustum(p): return false       # never pop in beside the viewer
+	if not anywhere and world.camera.global_position.distance_to(p) < (110.0 if world.rush > 0.0 else minf(_spawn_r * 0.45, 420.0)) and world.camera.is_position_in_frustum(p): return false       # never pop in beside the viewer
 	var i: int = pool.pop_back(); q.insert(at_i, i); used[i] = 1; alive += 1
 	edge[i] = e; dir[i] = d; lane[i] = l; kind[i] = t; s[i] = at; s0[i] = -1.0; curve[i] = 0.0; v[i] = SPEED[net.cls[e]] * 0.5; dwell[i] = 0.0; side[i] = 0.0; served[i] = -1; acted[i] = randf_range(5, 60); pos[i] = p; yaw[i] = atan2(-net.fwd.x, -net.fwd.z)
 	paint[i] = 0 if t == TAXI else 1 + randi() % 11; _choose(i); return true
@@ -124,7 +124,7 @@ func step(dt: float) -> void:
 	_dt = dt
 	_plan_spawn()
 	if alive < target:
-		for k in 6: _spawn(false)
+		for k in (40 if world.rush > 0.0 else 6): _spawn(false)
 	stopped = 0; var empty: Array[int] = []; var R := world.focus_radius * 1.25; var fx := world.focus.x; var fz := world.focus.z
 	for lk: int in queues.keys():
 		var q: Array = queues[lk]
@@ -155,9 +155,10 @@ func step(dt: float) -> void:
 			if idx == 0 and s[i] >= end and s0[i] < 0.0:
 				if go and next[i] >= 0 and absf(pos[i].x - fx) + absf(pos[i].z - fz) < R * 1.9: _advance(i, q, e, d, node, junction); lead = 1.0e9; continue
 				elif next[i] < 0 or absf(pos[i].x - fx) + absf(pos[i].z - fz) >= R * 1.9: _release(i, q); lead = 1.0e9; continue
+			elif world.rush > 0.0 and s0[i] < 0.0 and absf(pos[i].x - fx) + absf(pos[i].z - fz) > R * 1.3: _release(i, q); continue          # left behind by a fast flight
 			elif alive > target and idx == q.size() - 1 and s0[i] < 0.0 and world.camera.global_position.distance_to(pos[i]) > 350.0: _release(i, q); continue
 			idx += 1
-	for k in empty: queues.erase(k)
+	for k in empty: if queues[k].is_empty(): queues.erase(k)          # somebody may have turned into it during this step
 	_draw()
 
 func _stops(i: int, e: int, d: int, t: int) -> void:
