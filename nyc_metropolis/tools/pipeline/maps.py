@@ -21,6 +21,9 @@ for br in (BROOKLYN, MANHATTAN): near += [(84, LineString([br.xz(t, -19), br.xz(
 m = []
 m.append(bake("sun_near", near, DIST, 1.25, 20)[0])
 d, Sc = bake("sun_far", near+[(h, g) for g, h in cv], CTX, 8.0, 40); m.append(d)
+# tree canopies cast their own, separately faded shadow: height in 1/10 m, 2.5 m/px
+tr_ = [(p[1]+10.2*p[4]-Y, shapely.Point(p[0], p[2]).buffer(3.5*p[4], quad_segs=2)) for p in json.load(open(f"{OUT}/props.json"))["tree"]]
+Ht = raster(tr_, DIST, 2.5); St = shadow(Ht, 2.5); np.clip(nd.gaussian_filter(St, .6)*10, 0, 255).astype("u1").tofile(f"{OUT}/tree_sun.r8"); tm = dict(w=St.shape[1], h=St.shape[0])
 # camera collision height, 2.5 m/px, u16 centimetres*10
 Hc = raster([(h, g) for h, g in near if h > 2], DIST, 2.5); (np.clip(Hc, 0, 6000)*10).astype("<u2").tofile(f"{OUT}/height.u16"); hm = dict(w=Hc.shape[1], h=Hc.shape[0], px=2.5, bounds=list(DIST))
 Lm = raster([(1, shapely.union_all([geo['land'], geo['pier']]).intersection(CBOX))], CTX, 16.0); (Lm > .5).astype('u1').tofile(f'{OUT}/land.u8'); lm = dict(w=Lm.shape[1], h=Lm.shape[0], px=16.0, bounds=list(CTX))
@@ -42,7 +45,7 @@ for g in geo["parks"]:
 for c, g in sorted(geo["ctxroads"], key=lambda a: a[0] in ("motorway", "trunk", "primary")):
     if c != "service": dr.line(T(g.coords), fill=(70, 70, 73), width={"motorway": 5, "trunk": 5, "primary": 4, "secondary": 3}.get(c, 2))
 a = np.array(im).astype(float); n = nd.gaussian_filter(rg.normal(size=(H, W)), 1.2)*14+nd.gaussian_filter(rg.normal(size=(H, W)), 8)*60; gmask = (a[..., 1] > a[..., 0]+8)[..., None]; a += n[..., None]*np.where(gmask, [.9, 1.1, .7], [1, .97, .92])
-Image.fromarray(np.clip(a, 0, 255).astype("u1")).save(f"{OUT}/ground_far.png"); json.dump(dict(maps=m, ground=dict(bounds=CTX), height=hm, land=lm), open(f"{OUT}/maps.json", "w"))
+Image.fromarray(np.clip(a, 0, 255).astype("u1")).save(f"{OUT}/ground_far.png"); json.dump(dict(maps=m, ground=dict(bounds=CTX), height=hm, land=lm, trees=tm), open(f"{OUT}/maps.json", "w"))
 # --- coarse land (everything outside the district) + seawalls ---------------------------
 M = MB(); land = geo["land"]; far = shapely.union_all([land, geo["pier"]]).difference(DBOX)
 # beyond the mapped region the shore is simply continued outwards (to the haze) so the horizon is land where it should be

@@ -167,21 +167,21 @@ def dog():
         for z, p in ((-.2, 1 if s < 0 else 2), (.2, 2 if s < 0 else 1)): m = MB(); m.beam((s*.08, .36, z), (s*.08, 0, z), .05, .05, c, k(.95, 0, 0, p)); a = m.arrays(); a[2][:, 1] = .36; M.add(*a)
     return M
 # ---- trees ----------------------------------------------------------------------------
-def tree(seed, lod):
-    """lod0/1: trunk + leaf-cluster cards (UV.x>=2 flags foliage, CUSTOM part=8); lod2: blob. ~9 m tall at scale 1."""
-    r = np.random.default_rng(seed); M = MB(); BK = (98, 82, 64, 255); H = 10.5; cy = 6.6; R = np.array([3.6, 3.4, 3.6])
-    if lod == 2:
-        m = MB(); m.sphere((0, 0, 0), 1, 6, 3, (255, 255, 255, 255), k(1, 0, 0, 7)); p, n, uv, c, q, i = m.arrays(); d = 1+.16*np.sin(p[:, 0]*5+seed)*np.cos(p[:, 2]*4+p[:, 1]*3); M.add(p*R*.93*d[:, None]+[0, cy, 0], n, uv, c, q, i); return M
-    M.tube([(0, -.2, 0), (.05, 1.6, 0), (.1, 3.6, .1), (0, 6, 0)], [.24, .19, .15, .07], 7 if lod == 0 else 4, BK, k(.95, 0, 0, 6))
-    if lod == 0:
-        for i in range(6): a = i*1.05+r.uniform(-.3, .3); M.tube([(.08, 2.9+i*.25, .06), (1.1*math.cos(a), 4.6+i*.2, 1.1*math.sin(a)), (2.3*math.cos(a), 6+r.uniform(-.4, 1.2), 2.3*math.sin(a))], [.09, .06, .025], 4, BK, k(.95, 0, 0, 6))
-    N = 92 if lod == 0 else 26; s0 = 1.55 if lod == 0 else 2.9
+def leaf_cards(M, L, r, N, s0, cy=6.7):
     for i in range(N):
-        v = r.normal(size=3); v /= np.linalg.norm(v); v[1] = abs(v[1])*.95-.25 if r.random() < .75 else v[1]; rad = r.uniform(.5, 1)**.5*(1 if lod == 0 else .74); c = v*R*rad+np.array([0, cy, 0]); n = v*.8+r.normal(size=3)*.45; n /= np.linalg.norm(n)
-        u = np.cross(n, r.normal(size=3)); u /= np.linalg.norm(u); w = np.cross(n, u); s = s0*r.uniform(.75, 1.2); q = [c-u*s/2-w*s/2, c+u*s/2-w*s/2, c+u*s/2+w*s/2, c-u*s/2+w*s/2]; sm = [(x-np.array([0, cy-1, 0])) for x in q]; sm = [x/np.linalg.norm(x) for x in sm]; ao = int(255*(.45+.55*rad)); o = 2+(i % 4)*2
-        p = MB(); p.add(q, sm, [(o, 0), (o+1, 0), (o+1, 1), (o, 1)], (ao, ao, ao, 255), k(.8, 0, 0, 8), [[0, 1, 2], [0, 2, 3]]); M.merge(p)
-    return M
-# ---- rooftop & street furniture ---------------------------------------------------------
+        p0, v, ex = crown_sample(L, r, .62, .98, cy); n = v*.8+r.normal(size=3)*.5; n /= np.linalg.norm(n); u = np.cross(n, r.normal(size=3)); u /= np.linalg.norm(u); w = np.cross(n, u); s = s0*r.uniform(.75, 1.2)
+        q = [p0-u*s/2-w*s/2, p0+u*s/2-w*s/2, p0+u*s/2+w*s/2, p0-u*s/2+w*s/2]; o_ = p0-np.array([0, cy-1, 0]); o_ /= np.linalg.norm(o_)+1e-6; sm = v*.55+o_*.45; sm /= np.linalg.norm(sm); ao = int(255*(.34+.66*ex)); o = 2+(i % 4)*2
+        p = MB(); p.add(q, [sm]*4, [(o, 0), (o+1, 0), (o+1, 1), (o, 1)], (ao, ao, ao, 255), k(.8, 0, 0, 8), [[0, 1, 2], [0, 2, 3]]); M.merge(p)
+def tree(seed, lod):
+    """lod0/1: trunk + leaf-cluster cards (UV.x>=2 flags foliage, CUSTOM part=8); lod2: one camera-facing card (part=9) with a picture of the same crown. ~10.5 m tall at scale 1."""
+    r = np.random.default_rng(seed); M = MB(); BK = (98, 82, 64, 255); L = crown(seed)
+    if lod == 2: o = 0 if seed == 1 else .5; M.add([(-5.2, -5.6, 0), (5.2, -5.6, 0), (5.2, 4.8, 0), (-5.2, 4.8, 0)], (0, 0, 1), [(o, 1), (o+.5, 1), (o+.5, 0), (o, 0)], (255, 255, 255, 255), k(1, 0, 0, 9), [[0, 1, 2], [0, 2, 3]]); return M
+    M.tube([(0, -.2, 0), (.05, 1.6, 0), (.1, 3.6, .1), (0, 6, 0)], [.27, .2, .16, .07], 8 if lod == 0 else 4, BK, k(.95, 0, 0, 6))
+    if lod == 0:
+        for i, (c, q) in enumerate(L[1:]): y0 = 2.5+((i*5) % 11)*.3; M.tube([(.06, y0, .05), (c[0]*.45, max(y0+.7, 4.2+(c[1]-4.2)*.45), c[2]*.45), tuple(c)], [.085, .055, .018], 4, BK, k(.95, 0, 0, 6))
+    leaf_cards(M, L, r, 128 if lod == 0 else 36, 1.6 if lod == 0 else 2.7); return M
+def bush(seed):
+    r = np.random.default_rng(seed); M = MB(); leaf_cards(M, [(np.array([x, .42, z]), .5) for x, z in ((-.45, .05), (.1, -.2), (.5, .15), (0, .3))], r, 20, .8, .4); return M
 def tank():
     M = MB(); WD = (118, 88, 62, 255)
     for i in range(18):
@@ -275,7 +275,7 @@ def billboard(): M = MB(); M.box((0, 4, .1), (9, 5, .3), (50, 52, 56, 255), k(.6
 A = dict(sedan=car(4.75, 1.84, 1.46, 1.25, "sedan"), sedan_l=car(4.75, 1.84, 1.46, 1.25, "sedan", lod=1), taxi=car(4.8, 1.86, 1.52, 1.2, "sedan", taxi=True), taxi_l=car(4.8, 1.86, 1.52, 1.2, "sedan", taxi=True, lod=1),
   suv=car(4.9, 1.98, 1.80, 1.15, "suv"), suv_l=car(4.9, 1.98, 1.80, 1.15, "suv", lod=1), van=car(5.9, 2.05, 2.55, 1.0, "van"), van_l=car(5.9, 2.05, 2.55, 1.0, "van", lod=1), bus=bus(), truck=truck("box"), dump=truck("dump"), mixer=truck("mixer"), firetruck=truck("fire"), ambulance=ambulance(),
   cyclist=bicycle(True), ferry_big=ferry_big(), ferry=ferry_small(), cargo=cargo(), tug=tug(), barge=barge(), speedboat=speedboat(), sailboat=sailboat(), helicopter=helicopter(),
-  ped0=person(0), ped1=person(1), ped2=person(2), ped3=person(3), ped_l=person_lod(), worker=worker(), sitter=sitter(), dog=dog(), tree0=tree(1, 0), tree1=tree(1, 1), tree2=tree(1, 2), treeb0=tree(9, 0), treeb1=tree(9, 1), treeb2=tree(9, 2),
+  ped0=person(0), ped1=person(1), ped2=person(2), ped3=person(3), ped_l=person_lod(), worker=worker(), sitter=sitter(), dog=dog(), bush=bush(4), tree0=tree(1, 0), tree1=tree(1, 1), tree2=tree(1, 2), treeb0=tree(9, 0), treeb1=tree(9, 1), treeb2=tree(9, 2),
   tank=tank(), ac=ac(), vent=vent(), duct=duct(), antenna=antenna(), lamp=lamp(), signal=signal(), hydrant=hydrant(), bench=bench(), bin=bin_(), mailbox=mailbox(), bikerack=bikerack(), fountain=fountain(), busstop=busstop(), subway=subway(), fire_escape=fire_escape(),
   crane=crane(), excavator=excavator(), barrier=barrier(), scaffold=scaffold(), materials=materials(), vendor=vendor(), flag=flag(), gull=gull(), billboard=billboard())
 for n, m in A.items(): m.save(f"{OUT}/mesh/m_{n}.bin")

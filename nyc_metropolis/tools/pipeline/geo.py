@@ -145,6 +145,10 @@ def skirt(g, y0, y1, sid, col=(255, 255, 255), flip=False, step=0):
 Y, YC = STREET_Y, STREET_Y + CURB
 paint(roadpoly, Y, ASPH); paint(walk, YC, WALK); paint(pg, YC, GRASS); paint(plz, YC, PAVE); paint(pitch, YC, GREEN)
 paint(pierD, Y-.2, DECK)
+# footprints whose mapped parts leave openings at street level (arcades, courts, setbacks): pave them, or the water plane shows through
+_b = load(DATA, "building", ["id", "has_parts", "geometry"]); _hp = [(r["id"], g) for r, g in zip(_b, geoms(_b)) if r["has_parts"] and g.intersects(DBOX)]; _p = load(DATA, "building_part", ["geometry", "min_height", "is_underground"])
+_low = unary_union([shapely.make_valid(g) for r, g in zip(_p, geoms(_p)) if not r["is_underground"] and (r["min_height"] or 0) < 3 and g.intersects(DBOX)])
+court = unary_union([shapely.make_valid(g) for _, g in _hp]).buffer(.45).difference(_low.buffer(-.1)).difference(block_all := unary_union([walk, plz, pg, pitch, roadpoly])).intersection(landD); court = unary_union([p for p in polys(court) if p.area > .8]); print("paved openings m2", round(court.area)); paint(court.buffer(.1), YC-.006, PAVE)
 def orient_skirt(g, y0, y1, sid, inward, GG=None):
     """Vertical faces along polygon g's boundary. inward=True faces into g (curb seen from the road)."""
     for p in polys(g):
@@ -319,6 +323,12 @@ for k, e in enumerate(edges):
     e["lanes"] = nl; e["lw"] = lw; e["pk"] = pk; e["base"] = base
     if e["lv"] or isbr(e): continue
     q = LineString(e["xy"]); L = q.length; t0 = e["trim"][0]+(3.8 if e["trim"][0] else 0); t1 = L-e["trim"][1]-(3.8 if e["trim"][1] else 0)
+    if L-sum(e["trim"]) > 3:                          # the carriageway itself: one ribbon per block carrying its own age and lane layout
+        ss = [e["trim"][0]]+[q.project(shapely.Point(*w)) for w in e["xy"][1:-1]]+[L-e["trim"][1]]; ss = sorted({round(v, 2) for v in ss if e["trim"][0] <= v <= L-e["trim"][1]}); pp = [np.array(q.interpolate(v).coords[0]) for v in ss]
+        dd = [(b-a)/(np.hypot(*(b-a))+1e-9) for a, b in zip(pp[:-1], pp[1:])]; nv = [np.array([-d[1], d[0]]) for d in dd]; nv = [nv[0]]+[(a+b)/max(.5, 1+a @ b) for a, b in zip(nv[:-1], nv[1:])]+[nv[-1]]; hw = e["hw"]; yy = Y+.005+(k % 5)*.002
+        cu = (10, int(rng.integers(256)), min(255, int(lw*16)), pk[0]+2*pk[1]+4*(cl == "service")+8*min(15, sum(nl)))
+        for a, b, na, nb, sa, sb in zip(pp[:-1], pp[1:], nv[:-1], nv[1:], ss[:-1], ss[1:]):
+            m_ = (a+b)/2; MK[chunk_of(*m_)].add([(a[0]-na[0]*hw, yy, a[1]-na[1]*hw), (b[0]-nb[0]*hw, yy, b[1]-nb[1]*hw), (b[0]+nb[0]*hw, yy, b[1]+nb[1]*hw), (a[0]+na[0]*hw, yy, a[1]+na[1]*hw)], (0, 1, 0), [(0, sa), (0, sb), (2*hw, sb), (2*hw, sa)], (255, 255, 255, 255), cu, [[0, 1, 2], [0, 2, 3]])
     if t1-t0 > 6 and cl != "service":
         offs = []
         n = sum(nl)
@@ -348,6 +358,11 @@ for k, e in enumerate(edges):
                 x += 1.15
             c = p+d*2.6; lo, hi = (-w, w) if e["ow"] else ((0, w) if en == 0 else (-w, 0))
             inbound = (e["ow"] >= 0 and en == 1) or (e["ow"] <= 0 and en == 0)
+            if inbound and sum(nl) > 1 and t1-t0 > 30:          # lane arrows ahead of the stop line
+                n_, b_, sg = (nl[0], base, 1) if en == 1 else (nl[0] if e["ow"] else nl[1], base if e["ow"] else base+lw*nl[0], -1)
+                for li in range(n_):
+                    c2 = p+d*9+nn*(b_+lw*(li+.5))*sg
+                    if roadprep.contains(shapely.Point(*c2)): strip(M, c2+d*1.5, c2-d*.3, .16, WHITE); M.add([(w_[0], MY, w_[1]) for w_ in (c2-d*1.5, c2-d*.2+nn*.42, c2-d*.2-nn*.42)], (0, 1, 0), (0, 0), (255, 255, 255, 255), (WHITE, 0, 0, 0), [[0, 1, 2]])
             if inbound: strip(M, c+nn*lo*(1 if en else -1)*(-1 if en == 0 else 1), c+nn*hi*(1 if en else -1)*(-1 if en == 0 else 1), .45, WHITE)
             if nd in sgn and inbound:          # far-right corner from the driver's view, else the near-right one
                 for along in (2*e["trim"][en]+2.6, -1.0):
@@ -408,17 +423,25 @@ def put(kind, p, yaw=None, s=1.0, y=YC, chk=True):
         if rb.contains(shapely.Point(*p)) or bb1.contains(shapely.Point(*p)): return False
     props[kind].append((float(p[0]), y, float(p[1]), float(facing(p)[0] if yaw is None else yaw), float(s))); return True
 T = lambda *c: [np.array(g.coords[0]) if g.geom_type == "Point" else np.array(g.centroid.coords[0]) for r, g in zip(INF, INFG) if r["class"] in c and g.intersects(DB2)]
+pgp = pg.buffer(3); shapely.prepare(pgp)
 for r, g in zip(LANDROWS, LANDG):
-    if r["class"] == "tree" and g.within(DB2): put("tree", np.array(g.coords[0]), rng.uniform(0, 6.28), rng.uniform(.72, 1.2))
+    if r["class"] == "tree" and g.within(DB2): put("tree", np.array(g.coords[0]), rng.uniform(0, 6.28), rng.uniform(1.0, 1.5) if pgp.contains(g) else rng.uniform(.75, 1.15))
 ntree = len(props["tree"]); tt = STRtree([shapely.Point(p[0], p[2]) for p in props["tree"]])
 for p in polys(unary_union([pg])):                  # fill under-mapped parks (The Battery is a dense grove)
     if p.area < 150: continue
     x0, z0, x1, z1 = p.bounds; c = (x0+x1)/2, (z0+z1)/2; bat = c[1] > -120 and c[0] < 260 and c[0] > -420 
-    m = int(p.area/(62 if bat else 120)); q = rng.uniform((x0, z0), (x1, z1), (m*3, 2)); n = 0
+    m = int(p.area/(46 if bat else 95)); q = rng.uniform((x0, z0), (x1, z1), (m*5, 2)); n = 0; new = np.zeros((0, 2))
     for w in q:
         if n >= m: break
-        pt = shapely.Point(*w)
-        if p.contains(pt) and len(tt.query(pt.buffer(4.2))) == 0: put("tree", w, rng.uniform(0, 6.28), rng.uniform(.75, 1.3)); n += 1
+        pt = shapely.Point(*w); gap = 5.6 if bat else 7.0
+        if math.sin(w[0]*.037+1.0)*math.sin(w[1]*.043+2.0) > (.62 if bat else .35): continue                        # lawns between the groves
+        if p.contains(pt) and len(tt.query(pt.buffer(gap-.8))) == 0 and (len(new) == 0 or np.hypot(*(new-w).T).min() > gap): put("tree", w, rng.uniform(0, 6.28), rng.uniform(1.0, 1.65)); new = np.vstack([new, w]); n += 1
+    for rg in rings(p.buffer(-.9)) if p.buffer(-.9).geom_type == "Polygon" and not p.buffer(-.9).is_empty else []:   # shrub borders in broken runs
+        l = LineString(np.vstack([rg, rg[:1]])); s = rng.uniform(0, 9)
+        while s < l.length:
+            run = s+rng.uniform(5, 16)
+            while s < min(run, l.length): a = np.array(l.interpolate(s).coords[0]); put("bush", a+rng.normal(size=2)*.16, rng.uniform(0, 6.28), rng.uniform(.75, 1.35)); s += rng.uniform(1.0, 1.35)
+            s += rng.uniform(8, 38)
 for e in edges:                                      # street trees and lamps where OSM has none
     if e["lv"] or isbr(e) or e["c"] not in MAJ or e["c"] == "motorway": continue
     q = LineString(e["xy"])
@@ -426,7 +449,7 @@ for e in edges:                                      # street trees and lamps wh
         s = e["trim"][0]+7+rng.uniform(0, 6)
         while s < q.length-e["trim"][1]-6:
             a, b = np.array(q.interpolate(s).coords[0]), np.array(q.interpolate(s+.5).coords[0]); d = b-a; d /= np.hypot(*d)+1e-9; w = a+np.array([-d[1], d[0]])*sd*(e["hw"]+.95); pt = shapely.Point(*w)
-            if e["row"] > 8.5 and len(tt.query(pt.buffer(7))) == 0 and rng.random() < .42: put("tree", w, rng.uniform(0, 6.28), rng.uniform(.5, .85))
+            if e["row"] > 8.5 and len(tt.query(pt.buffer(7))) == 0 and rng.random() < .42: put("tree", w, rng.uniform(0, 6.28), rng.uniform(.62, .98))
             s += rng.uniform(8, 13)
         s = e["trim"][0]+4
         while s < q.length-e["trim"][1]-3:

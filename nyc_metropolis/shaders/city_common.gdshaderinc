@@ -1,6 +1,7 @@
 // Shared lighting for every surface in the city.
 // The sun is fixed at golden hour, so its shadows are baked as a height field: a point is lit when it is
 // above the shadow height stored for its map position. One texture read gives crisp shadows at any distance.
+#include "colorspace.gdshaderinc"
 global uniform float city_time;    // seconds, wraps at 3840 (a multiple of the 64 s signal cycle), stops on pause
 global uniform float city_night;   // 0 day .. 1 night
 global uniform float city_baked;   // 1 while the sun matches the bake
@@ -37,5 +38,5 @@ vec3 city_light(vec3 wp, vec3 wn) {
 	lit *= mix(1.0, 0.72, smoothstep(0.54, 0.74, cloud));
 	float h = max(0.0, blur - wp.y);
 	float occ = 1.0 / (1.0 + h * 0.040);
-	return vec3(mix(1.0, lit, city_baked), mix(0.30, 1.0, occ), blur);
+	return vec3(mix(1.0, lit, city_baked), mix(0.40, 1.0, occ), blur);
 }

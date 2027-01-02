@@ -24,6 +24,7 @@ func _init() -> void:
 	for m in maps.maps:
 		var img := Image.create_from_data(int(m.w), int(m.h), false, Image.FORMAT_RGH, FileAccess.get_file_as_bytes(src + "/%s.rgh" % m.name))
 		ResourceSaver.save(ImageTexture.create_from_image(img), "res://assets/data/%s.res" % m.name, ResourceSaver.FLAG_COMPRESS)
+	ResourceSaver.save(ImageTexture.create_from_image(Image.create_from_data(int(maps.trees.w), int(maps.trees.h), false, Image.FORMAT_R8, FileAccess.get_file_as_bytes(src + "/tree_sun.r8"))), "res://assets/data/tree_sun.res", ResourceSaver.FLAG_COMPRESS)
 	index["maps"] = maps
 	_store("res://assets/data/index.dat", index)
 	_store("res://assets/data/height.dat", FileAccess.get_file_as_bytes(src + "/height.u16"))

@@ -20,7 +20,7 @@ PAL = dict(
   lime=[(214, 200, 172), (204, 188, 160), (222, 210, 186), (196, 184, 160), (210, 192, 158), (188, 172, 146)],
   conc=[(186, 180, 168), (168, 164, 156), (198, 192, 180), (150, 148, 144), (206, 198, 182)],
   paint=[(210, 202, 188), (168, 156, 144), (130, 128, 128), (196, 176, 156), (112, 92, 84), (182, 190, 192)],
-  glass=[(120, 146, 164), (96, 122, 142), (138, 160, 172), (84, 104, 122), (110, 140, 150), (150, 168, 176)],
+  glass=[(96, 124, 148), (74, 98, 122), (116, 142, 152), (62, 80, 98), (88, 116, 118), (136, 156, 170), (104, 130, 158), (70, 72, 78), (118, 104, 86)],
   dark=[(46, 46, 50), (58, 54, 52), (38, 42, 48), (70, 60, 54)])
 def hx(c):
     m = re.fullmatch(r"#?([0-9a-fA-F]{6})", c or ""); 
@@ -35,6 +35,13 @@ OVR = {   # recognisable towers of the photographed skyline: (style, layer, tint
  "8 Spruce Street": (RIBBON, METAL, (172, 174, 178), 2.4, 3.3), "Woolworth Building": (PIER, STONE, (222, 212, 188), 1.9, 3.9),
  "3 World Trade Center": (CURTAIN, GLASS, (122, 146, 162), 1.6, 4.1), "4 World Trade Center": (CURTAIN, GLASS, (146, 166, 180), 1.6, 4.1),
  "7 World Trade Center": (CURTAIN, GLASS, (132, 156, 176), 1.6, 4.0), "60 Wall Street": (PIER, STONE, (196, 184, 170), 2.4, 3.9),
+ "One World Trade Center": (CURTAIN, GLASS, (118, 146, 168), 1.5, 4.1), "2 World Trade Center": (CURTAIN, GLASS, (120, 144, 164), 1.6, 4.1), "50 West Street": (CURTAIN, GLASS, (98, 120, 136), 1.7, 3.6), "19 Dutch": (CURTAIN, GLASS, (104, 126, 142), 1.6, 3.4),
+ "161 Maiden Lane": (CURTAIN, GLASS, (132, 156, 172), 1.7, 3.4), "180 Maiden Lane": (CURTAIN, GLASS, (82, 116, 108), 1.6, 3.9), "One State Street Plaza": (CURTAIN, GLASS, (54, 62, 72), 1.6, 3.8), "Broad Financial Center": (CURTAIN, GLASS, (78, 104, 134), 1.6, 3.8),
+ "100 Wall Street": (CURTAIN, GLASS, (78, 92, 104), 1.6, 3.7), "111 Wall Street": (CURTAIN, GLASS, (84, 102, 112), 1.7, 3.8), "Jenga Building": (CURTAIN, GLASS, (132, 148, 158), 2.0, 4.0), "M Social Hotel New York Downtown": (CURTAIN, GLASS, (44, 48, 56), 1.6, 3.3),
+ "Link Apartments 8 Carlisle": (CURTAIN, GLASS, (112, 134, 150), 1.7, 3.2), "Millennium Point": (CURTAIN, GLASS, (104, 116, 122), 1.7, 3.5), "Barclay Tower": (GRID, BRICK, (176, 142, 112), 2.8, 3.2), "77 Water Street": (RIBBON, METAL, (150, 156, 158), 3.0, 3.8),
+ "Marine Midland Building": (STEEL, METAL, (30, 30, 34), 2.7, 4.1), "125 Broad Street": (GRID, CONCRETE, (184, 176, 160), 2.9, 3.8), "Goldman Sachs Building": (GRID, CONCRETE, (142, 112, 88), 3.0, 4.0), "33 Thomas Street": (BLANK, STONE, (162, 134, 118), 6.0, 5.5),
+ "The Trump Building": (PIER, STONE, (206, 192, 164), 2.1, 3.8), "American International Building": (PIER, BROWN, (176, 146, 112), 2.0, 3.7), "375 Pearl": (RIBBON, CONCRETE, (206, 200, 186), 3.0, 4.6), "Wall Street Plaza": (RIBBON, METAL, (190, 194, 196), 3.0, 3.9),
+ "Tribeca Tower": (CURTAIN, GLASS, (76, 92, 108), 1.7, 3.1), "DoubleTree by Hilton": (CURTAIN, GLASS, (110, 130, 142), 1.7, 3.1), "The Visionaire": (CURTAIN, GLASS, (108, 130, 126), 1.7, 3.2), "185 Broadway": (CURTAIN, GLASS, (70, 84, 96), 1.6, 3.4),
  "One Battery Park Plaza": (GRID, CONCRETE, (150, 128, 108), 2.6, 3.8), "200 Water Street": (RIBBON, BRICK, (150, 92, 70), 2.6, 3.0)}
 WFC = re.compile(r"(Brookfield Place|World Financial Center|200 Liberty|225 Liberty|200 Vesey|250 Vesey)", re.I)
 
@@ -49,15 +56,16 @@ def style_of(r, h, area, seed, pos):
     elif mat == "brick": s = (PUNCH, BRICK, pick("red") if u < .42 else pick("tan") if u < .85 else pick("lime"), 2.7, 3.2, True)
     elif mat in ("stone",): s = (PIER if h > 60 else PUNCH, STONE, pick("lime"), 2.4, 3.7, True)
     elif mat in ("concrete", "plaster"): s = (GRID, CONCRETE, pick("conc"), 2.9, 3.5, False)
+    elif pos is not None and pos[0] < -900 and h > 60 and u < .62: s = (CURTAIN, GLASS, pick("glass"), 1.7, 3.8, False)          # the Jersey waterfront is mostly glass
     elif h < 26:
         s = (PUNCH, BRICK, pick("red"), 2.5, 3.3, True) if u < .46 else (PUNCH, BROWN, pick("tan"), 2.5, 3.3, True) if u < .66 else (PUNCH, STONE, pick("lime"), 2.5, 3.5, True) if u < .8 else (PUNCH, PLASTER, pick("paint"), 2.6, 3.4, True) if u < .95 else (CURTAIN, GLASS, pick("glass"), 1.8, 3.8, False)
         if area > 1600 and u > .6: s = (GRID, CONCRETE, pick("conc"), 4.2, 4.2, False)
     elif h < 75:
-        s = (PUNCH, BRICK, pick("red"), 2.8, 3.1, True) if u < .34 else (PUNCH, BROWN, pick("tan"), 2.7, 3.2, True) if u < .56 else (PUNCH, STONE, pick("lime"), 2.6, 3.6, True) if u < .78 else (GRID, CONCRETE, pick("conc"), 3.0, 3.4, False) if u < .9 else (CURTAIN, GLASS, pick("glass"), 1.7, 3.7, False)
+        s = (PUNCH, BRICK, pick("red"), 2.8, 3.1, True) if u < .34 else (PUNCH, BROWN, pick("tan"), 2.7, 3.2, True) if u < .56 else (PUNCH, STONE, pick("lime"), 2.6, 3.6, True) if u < .72 else (GRID, CONCRETE, pick("conc"), 3.0, 3.4, False) if u < .82 else (CURTAIN, GLASS, pick("glass"), 1.7, 3.7, False)
     elif h < 165:
-        s = (PIER, STONE, pick("lime"), 2.3, 3.7, True) if u < .30 else (PIER, BROWN, pick("tan"), 2.4, 3.6, True) if u < .46 else (PUNCH, BRICK, pick("red"), 2.7, 3.1, True) if u < .58 else (GRID, CONCRETE, pick("conc"), 3.0, 3.7, False) if u < .74 else (RIBBON, CONCRETE, pick("conc"), 3.2, 3.8, False) if u < .82 else (STEEL, METAL, pick("dark"), 2.6, 3.9, False) if u < .91 else (CURTAIN, GLASS, pick("glass"), 1.6, 3.8, False)
+        s = (PIER, STONE, pick("lime"), 2.3, 3.7, True) if u < .22 else (PIER, BROWN, pick("tan"), 2.4, 3.6, True) if u < .36 else (PUNCH, BRICK, pick("red"), 2.7, 3.1, True) if u < .48 else (GRID, CONCRETE, pick("conc"), 3.0, 3.7, False) if u < .58 else (RIBBON, CONCRETE, pick("conc"), 3.2, 3.8, False) if u < .64 else (STEEL, METAL, pick("dark"), 2.6, 3.9, False) if u < .72 else (CURTAIN, GLASS, pick("glass"), 1.6, 3.8, False)
     else:
-        s = (PIER, STONE, pick("lime"), 2.2, 3.8, True) if u < .30 else (GRID, CONCRETE, pick("conc"), 2.9, 3.8, False) if u < .46 else (STEEL, METAL, pick("dark"), 2.4, 3.9, False) if u < .62 else (CURTAIN, GLASS, pick("glass"), 1.6, 3.9, False)
+        s = (PIER, STONE, pick("lime"), 2.2, 3.8, True) if u < .24 else (GRID, CONCRETE, pick("conc"), 2.9, 3.8, False) if u < .34 else (STEEL, METAL, pick("dark"), 2.4, 3.9, False) if u < .46 else (CURTAIN, GLASS, pick("glass"), 1.6, 3.9, False)
     if c and max(c) > 30:
         c = tuple(int(.8*v+.2*w) for v, w in zip(c, s[2])); s = s[:2] + (c,) + s[3:]
     f = rg.uniform(.93, 1.06); return s[:2] + (tuple(int(min(255, v*f)) for v in s[2]), s[3]*rg.uniform(.92, 1.12), s[4]*rg.uniform(.96, 1.06), s[5])
@@ -265,7 +273,7 @@ CT = 1536.0
 def ctxjob(a):
     (ci, cj), ids = a; M = MB(); vol = []
     for i in ids:
-        r, g = B[i], BG[i]; c = np.array(g.centroid.coords[0]); dist = np.hypot(*(c-CAM)); h = height_of(r, g) or 9.0; sd = seed_of(r["id"]); st = style_of(r, h, g.area, sd, None)
+        r, g = B[i], BG[i]; c = np.array(g.centroid.coords[0]); dist = np.hypot(*(c-CAM)); h = height_of(r, g) or 9.0; sd = seed_of(r["id"]); st = style_of(r, h, g.area, sd, c)
         tall = h > 90 and dist < 11500
         if not tall and (g.area < 45 + max(0, dist-4000)*.035 or (h < 7 and dist > 5000)): continue
         if tall:

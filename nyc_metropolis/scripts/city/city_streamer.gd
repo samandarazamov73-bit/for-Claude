@@ -11,6 +11,7 @@ const PROPS := {
 	"vent": ["vent", 620.0, 0.0, false, "prop", 1], "lamp": ["lamp", 620.0, 0.0, true, "prop", 1], "signal": ["signal", 620.0, 0.0, true, "prop", 1], "hydrant": ["hydrant", 330.0, 0.0, false, "prop", 1], "bench": ["bench", 380.0, 0.0, true, "prop", 1], "bin": ["bin", 330.0, 0.0, false, "prop", 1], "mailbox": ["mailbox", 330.0, 0.0, false, "prop", 1],
 	"bikerack": ["bikerack", 330.0, 0.0, false, "prop", 1], "fountain": ["fountain", 300.0, 0.0, false, "prop", 1], "busstop": ["busstop", 600.0, 0.0, true, "prop", 1], "subway": ["subway", 600.0, 0.0, true, "prop", 1], "fire_escape": ["fire_escape", 430.0, 0.0, false, "prop", 1],
 	"excavator": ["excavator", 900.0, 0.0, true, "prop", 1], "barrier": ["barrier", 600.0, 0.0, false, "prop", 1], "materials": ["materials", 700.0, 0.0, true, "prop", 1], "scaffold": ["scaffold", 700.0, 0.0, true, "prop", 1], "vendor": ["vendor", 600.0, 0.0, true, "prop", 1], "flag": ["flag", 700.0, 0.0, true, "prop", 1], "mixer_p": ["mixer", 800.0, 0.0, true, "prop", 1], "dump_p": ["dump", 800.0, 0.0, true, "prop", 1],
+	"bush": ["bush", 300.0, 0.0, false, "tree", 1],
 	"worker": ["worker", 420.0, 0.0, true, "person", 1], "sitter": ["sitter", 360.0, 0.0, false, "person", 1], "stander": ["ped", 420.0, 0.0, true, "person", 1], "parked": ["", 900.0, 0.0, true, "prop", 1]}
 
 class Chunk:
@@ -141,7 +142,7 @@ func _props(c: Chunk, tier: int, parent: Node) -> void:
 			if kind == "fire_escape":
 				for f in range(1, int(a[i + 5])): sets[mdl][0].append(Transform3D(Basis(Vector3.UP, yaw).scaled_local(Vector3(1, sc / 3.3, 1)), Vector3(a[i], a[i + 1] + sc * f, a[i + 2]))); sets[mdl][1].append(cu)
 			else: sets[mdl][0].append(Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3.ONE * sc), Vector3(a[i], a[i + 1], a[i + 2]))); sets[mdl][1].append(cu)
-		for m: String in sets: _multimesh(model(m), sets[m][0], sets[m][1], world.mats.person if s[4] == "person" else world.mats.prop, s[1], s[3], parent)
+		for m: String in sets: _multimesh(model(m), sets[m][0], sets[m][1], world.mats.person if s[4] == "person" else (world.mats.tree if s[4] == "tree" else world.mats.prop), s[1], s[3], parent)
 
 func _parked(c: Chunk, parent: Node) -> void:
 	var spots := world.net.parking_in(c.key); var sets := {}
@@ -159,7 +160,7 @@ func _parked(c: Chunk, parent: Node) -> void:
 		if k[0] == "1": mi.visibility_range_begin = 330.0 * _prop_scale
 
 func _trees_build() -> void:
-	var d: Dictionary = world.data.props["tree"]; var lod := [[0.0, 270.0], [270.0, 760.0], [760.0, 6000.0]]
+	var d: Dictionary = world.data.props["tree"]; var lod := [[0.0, 190.0], [190.0, 430.0], [430.0, 6000.0]]
 	for key: Vector2i in d:
 		var a: PackedFloat32Array = d[key]
 		for sp in 2:

@@ -13,11 +13,11 @@ static func instances(mesh: Mesh, count := 0) -> MultiMesh:
 
 func _init(data: CityData) -> void:
 	var t := "res://assets/textures/"
-	building = _make("building", data, {"wall_albedo": load(t + "walls_albedo.jpg"), "wall_nr": load(t + "walls_nr.jpg")})
-	ground = _make("ground", data, {"g_albedo": load(t + "ground_albedo.jpg"), "g_nr": load(t + "ground_nr.jpg"), "far_ground": load(t + "ground_far.jpg")})
+	building = _make("building", data, {"wall_albedo": load(t + "walls_albedo.jpg"), "wall_nr": load(t + "walls_nr.jpg"), "pano": load("res://assets/sky/kloppenheim_06_puresky_2k.hdr")})
+	ground = _make("ground", data, {"g_albedo": load(t + "ground_albedo.jpg"), "g_nr": load(t + "ground_nr.jpg"), "far_ground": load(t + "ground_far.jpg"), "tree_sun": load("res://assets/data/tree_sun.res")})
 	water = _make("water", data, {"wave_n": load(t + "water_n.png")})
 	prop = _make("prop", data, {}); person = _make("person", data, {})
-	tree = _make("tree", data, {"leaves": load(t + "leaves.png")})
+	tree = _make("tree", data, {"leaves": load(t + "leaves.png"), "crowns": load(t + "crowns.png"), "tree_sun": load("res://assets/data/tree_sun.res")})
 	wake = _make("wake", data, {}); clouds = _make("clouds", data, {})
 	sky = _make("sky", data, {"pano": load("res://assets/sky/kloppenheim_06_puresky_2k.hdr")})
 

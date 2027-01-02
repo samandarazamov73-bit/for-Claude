@@ -42,6 +42,6 @@ void fragment() {
 		vec3 A = q < 0.5 ? mix(vec3(0.05, 0.10, 0.28), vec3(0.95, 0.45, 0.15), smoothstep(0.2, 0.9, u.y + 0.15 * sin(u.x * 6.0 + city_time * 0.5))) : (q < 1.5 ? mix(vec3(0.02, 0.25, 0.22), vec3(0.85, 0.9, 0.7), step(0.5, fract((u.x + u.y) * 4.0 + city_time * 0.1))) : mix(vec3(0.5, 0.05, 0.10), vec3(1.0, 0.85, 0.3), 1.0 - smoothstep(0.18, 0.2, length((u - 0.5) * vec2(1.7, 1.0)))));
 		c = A * 0.5; e = A * mix(0.35, 1.6, city_night);
 	}
-	ALBEDO = c * mix(0.85, 1.1, texture(noise_tex, wpos.xz * 0.3 + wpos.y * 0.2).r); ROUGHNESS = max(r, 0.05); METALLIC = m; SPECULAR = 0.5; EMISSION = e;
+	ALBEDO = encode(c * mix(0.85, 1.1, texture(noise_tex, wpos.xz * 0.3 + wpos.y * 0.2).r)); ROUGHNESS = max(r, 0.05); METALLIC = m; SPECULAR = 0.5; EMISSION = encode(e);
 	AO = L.y; AO_LIGHT_AFFECT = 0.0; v_sun = L.x;
 }

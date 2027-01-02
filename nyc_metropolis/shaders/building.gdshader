@@ -2,9 +2,11 @@ shader_type spatial;
 render_mode cull_back;
 #include "city_common.gdshaderinc"
 #include "city_sunlight.gdshaderinc"
+#include "reflection.gdshaderinc"
 uniform sampler2DArray wall_albedo : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2DArray wall_nr : filter_linear_mipmap, repeat_enable;
 uniform float detail = 1.0;
+uniform float reflections = 1.0;      // 0 = sky only, 1 = sky and neighbouring blocks
 
 varying vec3 wpos;
 varying vec3 wnrm;
@@ -27,19 +29,23 @@ void fragment() {
 	float seed = floor(cus.b * 255.0 + 0.5);
 	vec3 n = normalize(wnrm);
 	vec3 base = tint.rgb * tint.rgb;                       // cheap sRGB decode
+	base /= 1.0 + 0.45 * dot(base, vec3(0.333));
 	vec3 L = city_light(wpos, n);
 	vec2 tx = abs(n.y) > 0.6 ? wpos.xz : vec2(dot(wpos.xz, normalize(vec2(n.z, -n.x) + 0.00001)), wpos.y);
 	float sc = layer < 2 ? 0.80 : (layer == 7 || layer == 8 ? 0.16 : 0.20);
-	vec3 wt = texture(wall_albedo, vec3(tx * sc, float(layer))).rgb;
+	vec3 wt = decode(texture(wall_albedo, vec3(tx * sc, float(layer))).rgb);
 	vec3 nr = texture(wall_nr, vec3(tx * sc, float(layer))).rgb;
 	float macro = texture(noise_tex, tx * 0.013 + seed * 0.37).r, streak = texture(noise_tex, vec2(tx.x * 0.11, tx.y * 0.006) + seed * 0.11).b;
-	vec3 wall = base * wt * 2.05 * mix(0.80, 1.18, macro);
+	vec3 wall = mix(base, base * base * 1.18, 0.55) * vec3(1.03, 0.98, 0.92) * wt * 1.86 * mix(0.78, 1.16, macro);       // pale stone is never white outdoors
 	if (abs(n.y) < 0.6) wall *= mix(0.84, 1.08, streak);
-	else wall *= 0.72 * mix(0.72, 1.2, texture(noise_tex, tx * 0.045 + seed * 0.21).a);
+	else {                                                    // roofs: weathered membrane, ponding marks, seams
+		vec4 rn = texture(noise_tex, tx * 0.045 + seed * 0.21); wall = mix(wall, vec3(dot(wall, vec3(0.333))) * vec3(1.02, 1.0, 0.97), 0.45);
+		wall *= 0.50 * mix(0.55, 1.25, rn.a) * mix(0.78, 1.12, smoothstep(0.35, 0.65, rn.g)) * mix(0.70, 1.15, fract(seed * 0.377));
+	}
 	float rough = mix(0.95, 0.62, 1.0 - nr.b), metal = 0.0, spec = 0.4;
 	if (layer == 6) { metal = 0.35; rough = 0.45; }
 	if (layer == 10) { metal = 0.5; rough = 0.25; }
-	vec3 emi = vec3(0.0);
+	vec3 emi = vec3(0.0); float mirror = 0.0; vec3 mtint = vec3(1.0);
 	vec2 dn = (nr.rg * 2.0 - 1.0) * (1.0 - smoothstep(40.0, 260.0, -VERTEX.z));
 
 	if (style != 15 && abs(n.y) < 0.6) {
@@ -62,12 +68,19 @@ void fragment() {
 		vec3 r = hash23(id + seed * 7.13);
 		vec3 rb = hash23(floor(p / vec2(4.0, 3.0)) + seed * 3.7);
 		float xa = wr.x, xb = wr.y, ya = wr.z, yb = wr.w;
+		// Where single windows fall below a pixel, groups of 2, 4, 8 bays take over, so facades keep their grid from the air
+		float oct = max(0.0, log2(max(fw.x, fw.y) / 0.36)), o0 = exp2(floor(oct)), okeep = 1.0 - smoothstep(2.2, 4.2, oct);
 		float win = pulse(xa, xb, p.x, fw.x) * pulse(ya, yb, p.y, fw.y);
+		if (oct > 0.0 && !shop) {
+			vec2 p0 = p / o0, f0 = fw / o0; float w0 = pulse(xa, xb, p0.x, f0.x) * pulse(ya, yb, p0.y, f0.y), w1 = pulse(xa, xb, p0.x * 0.5, f0.x * 0.5) * pulse(ya, yb, p0.y * 0.5, f0.y * 0.5);
+			win = mix(win, mix(w0, w1, smoothstep(0.2, 0.8, fract(oct))), okeep * 0.85);
+		}
 		vec2 fr = frame / cell;
 		float pane = pulse(xa + fr.x, xb - fr.x, p.x, fw.x) * pulse(ya + fr.y, yb - fr.y, p.y, fw.y);
 		if (style == 0 && !shop) pane *= 1.0 - pulse(0.525 - 0.010, 0.525 + 0.010, p.y, fw.y);
 		if (style == 4 || style == 3 || shop) pane *= 1.0 - pulse(0.5 - 0.5 * fr.x, 0.5 + 0.5 * fr.x, p.x, fw.x);
 		// reveal shadow: the lintel and the jamb nearest the sun shade the glass
+		if (oct > 0.0 && !shop) pane = win * 0.90;
 		float rs = recess / cell.y * 0.75;
 		float shade = pulse(ya, yb - rs, p.y, fw.y) * pulse(xa + recess * 0.35 / cell.x, xb, p.x, fw.x) / max(win, 0.02);
 		shade = mix(0.52, 1.0, clamp(shade, 0.0, 1.0));
@@ -87,12 +100,21 @@ void fragment() {
 		wall *= 1.0 + 0.16 * course;
 		// glass
 		vec3 gtint = glassy ? base : vec3(0.055, 0.070, 0.085);
-		float blind = step(0.52, r.x) * step(1.0 - r.y * 0.75, (f.y - ya) / (yb - ya)) * (glassy ? 0.35 : 0.8);
+		float blind = step(0.66, r.x) * step(1.0 - r.y * 0.75, (f.y - ya) / (yb - ya)) * (glassy ? 0.35 : 0.8);
 		blind = mix(blind, glassy ? 0.07 : 0.09, far);
-		vec3 inside = mix(vec3(0.016, 0.018, 0.022) * (0.5 + r.z), vec3(0.42, 0.39, 0.33), blind);
+		vec3 inside = mix(vec3(0.016, 0.018, 0.022) * (0.5 + r.z), vec3(0.25, 0.225, 0.185), blind);
 		vec3 gl = mix(inside, gtint * (glassy ? 0.80 : 0.5), glassy ? 0.62 : 0.25);
 		gl *= mix(0.72, 1.28, mix(r.z, 0.5, far * 0.55));
-		if (glassy) { float span = 1.0 - pulse(0.24, 1.0, p.y, fw.y); gl = mix(gl, base * 0.34, span * 0.55); gl *= mix(0.86, 1.14, rb.x); }
+		if (glassy) {                                         // three curtain-wall families: flush glass, spandrel bands, vertical fins
+			float fam = fract(seed * 0.137), span = 1.0 - pulse(0.24, 1.0, p.y, fw.y);
+			gl = mix(vec3(0.012, 0.015, 0.019) + base * 0.10, vec3(0.13, 0.118, 0.10), blind * 0.6) * mix(0.75, 1.25, r.z);
+			gl = mix(gl, base * (fam > 0.35 ? 0.42 : 0.14), span * 0.7);
+			mirror = mix(0.30, 0.46, fract(seed * 0.71)) * mix(1.0, fam > 0.35 ? 0.45 : 0.9, span) * (1.0 - blind * 0.25); mtint = normalize(base + 0.12) * 1.732;
+			if (fam > 0.7) { float fin = 1.0 - pulse(0.07, 0.93, p.x / max(o0, 1.0), fw.x / max(o0, 1.0)); win *= 1.0 - fin * 0.85; wall = mix(wall, vec3(0.30, 0.31, 0.32), 0.7); }
+		} else {
+			mirror = 0.15;                                        // rooms behind plain windows: ceiling light falling off towards the sill
+			gl += vec3(0.030, 0.027, 0.022) * (0.3 + r.z) * smoothstep(ya, yb, f.y) * (1.0 - blind) * (1.0 - far);
+		}
 		if (shop) {
 			vec3 sc2 = hash23(vec2(floor(p.x / 3.0), seed)); vec3 sign_c = mix(vec3(0.05), mix(vec3(dot(sc2, vec3(0.33))) * 0.4, sc2 * 0.35 + 0.03, 0.45), 0.85);
 			float band = pulse(0.78, 0.95, p.y, fw.y) * step(0.3, sc2.y); wall = mix(wall * 0.75, sign_c, band * 0.9);
@@ -106,12 +128,11 @@ void fragment() {
 		vec3 open = mix(frame_c, gl, clamp(pane / max(win, 0.01), 0.0, 1.0));
 		float gsh = mix(shade, 0.84, far * 0.5);
 		wall = mix(wall, open * mix(gsh, 1.0, glassy ? 0.8 : 0.0), win);
-		float pk = pane;
+		float pk = clamp(pane, 0.0, 1.0) * clamp(win / max(pane, 0.02), 0.0, 1.0); if (shop) mirror = 0.13;
 		rough = mix(rough, glassy ? 0.07 : 0.10, pk);
-		metal = mix(metal, glassy ? 0.72 : 0.22, pk);
-		spec = mix(spec, 0.9, pk);
+		metal = mix(metal, 0.0, pk); spec = mix(spec, 0.0, pk); mirror *= pk * (glassy ? 1.0 : mix(1.0, gsh, 0.7));
 		dn *= 1.0 - win;
-		dn += (r.xy - 0.5) * (glassy ? 0.030 : 0.045) * pk * (1.0 - far);
+		dn += (r.xy - 0.5) * (glassy ? 0.026 : 0.045) * pk * (1.0 - far * 0.7) + (rb.xy - 0.5) * 0.018 * pk;
 		L.x *= mix(1.0, gsh, win * (glassy ? 0.15 : 0.6));
 		// streets and neighbours, not open sky, are what low windows reflect
 		L.y *= mix(1.0, 0.62 + 0.38 * smoothstep(-20.0, 50.0, wpos.y - L.z), pk);
@@ -120,11 +141,16 @@ void fragment() {
 	vec3 B = cross(n, T);
 	vec3 wn = normalize(n + (T * dn.x + B * dn.y) * 0.75 * detail);
 	NORMAL = normalize((VIEW_MATRIX * vec4(wn, 0.0)).xyz);
+	if (mirror > 0.004) {
+		vec3 V = normalize((INV_VIEW_MATRIX * vec4(-VIEW, 0.0)).xyz), R = reflect(V, wn); float fr = pow(1.0 - clamp(dot(-V, wn), 0.0, 1.0), 5.0);
+		vec3 seen = reflections > 0.5 ? city_seen(wpos + n * 2.0, R, fwidth(wpos.y) + fwidth(wpos.x)) : mix(vec3(0.16, 0.15, 0.14) * (1.0 - 0.8 * city_night), sky_seen(R), smoothstep(-0.05, 0.30, R.y + (wpos.y - L.z) * 0.002));
+		emi += seen * mix(mtint, vec3(1.0), fr) * clamp(mirror + (0.85 - mirror) * fr * step(0.02, mirror), 0.0, 1.0);
+	}
 	// bounce light from the sunlit street
 	float ground = smoothstep(40.0, 2.0, wpos.y) * 0.05;
-	ALBEDO = clamp(wall, 0.0, 0.95);
+	ALBEDO = encode(clamp(wall, 0.0, 0.95));
 	ROUGHNESS = rough; METALLIC = metal; SPECULAR = spec * 0.6;
 	AO = L.y; AO_LIGHT_AFFECT = 0.0;
-	EMISSION = emi + wall * ground * vec3(1.0, 0.86, 0.68) * (1.0 - city_night);
+	EMISSION = encode(emi + wall * ground * vec3(1.0, 0.86, 0.68) * (1.0 - city_night));
 	v_sun = L.x; v_rough = rough;
 }

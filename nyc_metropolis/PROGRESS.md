@@ -12,6 +12,9 @@
 
 - **City:** 7,700 district buildings and about 250,000 skyline buildings at real positions, with mapped heights where known. Seven facade systems, setbacks, cornices, roof equipment, fire escapes, shopfronts.
 - **Landmarks:** One World Trade Center, Brooklyn and Manhattan Bridges modelled individually. Woolworth, 8 Spruce, Brookfield Place and others from mapped parts with matched materials.
+- **Glass:** windows reflect the real sky panorama and an approximation of the neighbouring blocks. About thirty known glass towers are set by name.
+- **Asphalt:** every block has its own age, wheel paths, joints, tar-sealed cracks, utility patches, manholes and lane arrows.
+- **Parks:** closed tree canopies with baked shadows, shrub borders, mown grass with leaves, paved paths.
 - **Streets:** real street graph with lanes, markings, crosswalks, 64 s signals, lamps, hydrants, bus stops, subway entrances, manholes, parked cars.
 - **Traffic:** ten vehicle types, car following, signal and junction rules, bus and taxi stops, bicycles, pooling.
 - **People:** sidewalks, waiting and crossing on signal, doorways, joggers, dogs, bench sitters, vendors, construction workers.
@@ -36,7 +39,8 @@
 - The Brooklyn Bridge sits further away than in the photo (see `docs/VISUAL_DIRECTION.md`).
 - About 0.2 % of sampled vehicles overlap another one, mostly cyclists beside cars and crossing turns.
 - Godot prints "resources still in use at exit" when the project is closed. Memory is steady while it runs.
-- The Compatibility renderer works but is darker and flatter than Mobile.
+- The Compatibility renderer has slightly darker streets than Mobile.
+- Reflections are an approximation: you see plausible blocks in the glass, not the exact building opposite.
 
 ## Measurements
 
@@ -45,13 +49,13 @@ Measured in a Linux container **without a GPU** (software rendering). Frame rate
 | Item | Value |
 |---|---|
 | Start to playable, after import | about 1.5 s |
-| Reference view, High | about 670 draw calls, 1.3 M triangles |
-| Exploration at 150 m, Medium | 609 draw calls, 1.4 M triangles |
-| Heaviest view seen, High | 766 draw calls, 3.1 M triangles |
-| Video memory | 323 to 361 MB |
+| Reference view, High | 678 draw calls, 1.0 M triangles |
+| Exploration at 150 m and heaviest view | measured before the realism pass: 609 and 766 draw calls; not repeated |
+| Video memory | 333 to 391 MB |
 | Traffic step, 480 vehicles | about 3 ms |
 | Pedestrian step, 800 people | 0.16 ms average |
 | Three streaming laps | memory unchanged at 350 MB, all chunks released |
+| Same route before and after the realism pass, software rendering | 5.0 to 5.2 fps before, 5.4 to 5.6 fps after |
 | **Frame rate on MacBook Air M1** | **not measured** |
 
 Behaviour suites: all passing (`tests/run.sh`).

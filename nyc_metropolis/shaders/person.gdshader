@@ -23,4 +23,4 @@ void vertex() {
 	if (al < 20) col = PAINT[12 + (look & 31) % 12]; else if (al < 90) col = CLOTH[(look >> 5) & 7]; else if (al < 160) col = SKINS[(look >> 8) & 3];
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; wnrm = normalize(mat3(MODEL_MATRIX) * NORMAL);
 }
-void fragment() { vec3 n = normalize(wnrm); vec3 L = city_light(wpos, n); ALBEDO = col; ROUGHNESS = 0.9; SPECULAR = 0.2; AO = L.y; AO_LIGHT_AFFECT = 0.0; v_sun = L.x; }
+void fragment() { vec3 n = normalize(wnrm); vec3 L = city_light(wpos, n); ALBEDO = encode(col); ROUGHNESS = 0.9; SPECULAR = 0.2; AO = L.y; AO_LIGHT_AFFECT = 0.0; v_sun = L.x; }

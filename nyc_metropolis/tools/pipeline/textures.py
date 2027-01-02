@@ -61,6 +61,21 @@ for q in range(4):
         a = np.array(l).astype(float); a[..., :3] *= np.array([.62, .72, .5])*f*rng.uniform(.8, 1.15); l = Image.fromarray(np.clip(a, 0, 255).astype("u1")); r = S*.42*rng.uniform(0, 1)**.6; t = rng.uniform(0, 6.28); cl.alpha_composite(l, (int(np.clip(S/2+r*np.cos(t)-l.width/2, 0, S-l.width)), int(np.clip(S/2+r*np.sin(t)-l.height/2, 0, S-l.height))))
     atlas.paste(cl, (q*S, 0))
 a = np.array(atlas); m = a[..., 3] < 20; a[m, :3] = (52, 68, 30); Image.fromarray(a).save(f"{OUT}/leaves.png")
+# distant trees: each crown photographed from 22 degrees above; RG = normal, B = brightness, A = coverage
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from common import crown, crown_sample
+K = 256; sheet = np.zeros((K, K*2, 4)); yy, xx = np.mgrid[0:K, 0:K]; cs, sn = np.cos(np.radians(22)), np.sin(np.radians(22))
+for v_, seed in enumerate((1, 9)):
+    r = np.random.default_rng(seed+50); L = crown(seed); pts = []
+    for _ in range(11000):
+        p, n, ex = crown_sample(L, r, .86, 1.07); o = p-np.array([0, 5.7, 0]); o /= np.linalg.norm(o)+1e-6; m = n*.62+o*.38+r.normal(size=3)*.26; m /= np.linalg.norm(m); q = p-np.array([0, 6.0, 0])
+        pts.append((q[2]*cs+q[1]*sn, q[0], q[1]*cs-q[2]*sn, m[0], m[1]*cs-m[2]*sn, m[2]*cs+m[1]*sn, (.30+.70*ex)*r.uniform(.72, 1.2)))
+    T_ = sheet[:, v_*K:(v_+1)*K]; T_[int(K*.62):int(K*.985), int(K*.49):int(K*.515)] = (.5, .5, .22, 1)
+    for d_, x, y, nx, ny, nz, b in sorted(pts):
+        cx, cy_ = (x+5.2)/10.4*K, (4.8-.4-y)/10.4*K; a = r.uniform(0, 3.14); rx, ry = r.uniform(2.6, 5.0), r.uniform(1.4, 2.6); x0, x1, y0, y1 = int(max(0, cx-6)), int(min(K, cx+7)), int(max(0, cy_-6)), int(min(K, cy_+7))
+        if x1 <= x0 or y1 <= y0: continue
+        X, Y_ = xx[y0:y1, x0:x1]-cx, yy[y0:y1, x0:x1]-cy_; u, w = X*np.cos(a)+Y_*np.sin(a), -X*np.sin(a)+Y_*np.cos(a); T_[y0:y1, x0:x1][(u/rx)**2+(w/ry)**2 < 1] = (nx*.5+.5, ny*.5+.5, np.clip(b*.8, 0, 1), 1)
+m = sheet[..., 3] < .5; fill = np.stack([nd.gaussian_filter(sheet[..., c_]*~m, 9)/np.maximum(nd.gaussian_filter((~m).astype(float), 9), 1e-3) for c_ in range(3)], -1); sheet[m, :3] = np.clip(fill[m], 0, 1)
+Image.fromarray((sheet*255).astype("u1")).save(f"{OUT}/crowns.png"); print("crown coverage", 1-m.mean())
 # tileable water normals: sum of directional sines + filtered noise
 M = 512; yy, xx = np.mgrid[0:M, 0:M]/M; h = np.zeros((M, M))
 for _ in range(90):

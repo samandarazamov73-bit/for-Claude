@@ -39,8 +39,9 @@ func _shoot(shots: Array, out: String) -> void:
 func _bench(seconds: float) -> void:
 	world.hud.visible = false; await get_tree().create_timer(3.0).timeout; var t := 0.0; var ms := PackedFloat32Array(); var path := Curve3D.new()
 	for p: Vector3 in [AerialCamera.HERO_POS, Vector3(0, 420, 700), Vector3(330, 130, 60), Vector3(520, 60, -200), Vector3(900, 260, -420), Vector3(1450, 120, 60), Vector3(1200, 500, 500)]: path.add_point(p, Vector3(0, 0, 120), Vector3(0, 0, -120))
+	var last := Time.get_ticks_usec()                       # wall clock: the engine caps its own delta at 133 ms
 	while t < seconds:
-		var a := path.sample_baked(path.get_baked_length() * t / seconds); world.camera.goal = a; world.camera.g_yaw = deg_to_rad(-10.9 - 25.0 * sin(t * 0.2)); world.camera.g_pitch = deg_to_rad(-22.0); await get_tree().process_frame; var d := get_process_delta_time(); t += d; ms.append(d * 1000.0)
+		var a := path.sample_baked(path.get_baked_length() * t / seconds); world.camera.goal = a; world.camera.g_yaw = deg_to_rad(-10.9 - 25.0 * sin(t * 0.2)); world.camera.g_pitch = deg_to_rad(-22.0); await get_tree().process_frame; var now := Time.get_ticks_usec(); var d := (now - last) / 1000000.0; last = now; t += d; ms.append(d * 1000.0)
 	ms.sort(); var n := ms.size(); var tot := 0.0
 	for x in ms: tot += x
 	print("BENCH frames=%d avg=%.1f fps median=%.1f ms p95=%.1f ms p99=%.1f ms worst=%.1f ms scale=%.2f auto_step=%d gpu=%s" % [n, 1000.0 * n / tot, ms[n / 2], ms[int(n * 0.95)], ms[int(n * 0.99)], ms[-1], world.quality.v.render_scale, world.quality.auto_step, RenderingServer.get_video_adapter_name()]); get_tree().quit()

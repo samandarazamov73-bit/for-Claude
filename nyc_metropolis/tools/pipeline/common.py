@@ -194,3 +194,16 @@ def autosmooth(v, t, ang=38):
     for i, q in enumerate(inv):
         f = np.array(by[q]); m = un[f] @ un[i//3] > c; n = fn[f][m].sum(0); N[i] = n/(np.linalg.norm(n)+1e-12)
     return p.reshape(-1, 3), N, np.arange(len(inv)).reshape(-1, 3)
+
+def crown(seed, R=(3.7, 3.3, 3.7), cy=6.7):
+    """Foliage masses of a broadleaf tree: [(centre, radius)], shared by the mesh and its distant picture."""
+    r = np.random.default_rng(seed); L = [(np.array([0, cy, 0]), 2.5)]; n = 11
+    for i in range(n):
+        y = 1-2*(i+.5)/n; a = i*2.39996+r.uniform(-.35, .35); h = math.sqrt(max(0, 1-y*y)); y = y if y > 0 else y*.62
+        L.append((np.array([math.cos(a)*h*R[0]*.66, cy+y*R[1]*.66, math.sin(a)*h*R[2]*.66])+r.normal(size=3)*.22, r.uniform(1.25, 1.95)))
+    return L
+def crown_sample(L, r, lo, hi, cy=6.7):
+    """random leaf position: point, outward normal of its mass, how exposed it is (0 inside/below .. 1 outside/top)"""
+    w = np.array([q*q for _, q in L]); c, q = L[r.choice(len(L), p=w/w.sum())]; v = r.normal(size=3); v /= np.linalg.norm(v); p = c+v*q*r.uniform(lo, hi)
+    d = np.array([(np.linalg.norm(p-c2)/q2) for c2, q2 in L]); out = np.linalg.norm((p-[0, cy, 0])/[3.9, 3.5, 3.9]); ex = np.clip(out*.75+.35*v[1]*.5+.12, 0, 1)*np.clip((np.sort(d)[1]-.45)*1.5, .35, 1)
+    return p, v, float(np.clip(ex, 0, 1))
