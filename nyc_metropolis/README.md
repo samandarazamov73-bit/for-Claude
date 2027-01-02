@@ -51,3 +51,5 @@ No frame rate has been measured on an M1 yet. This flies a fixed route for a min
 | `docs/`, `PROGRESS.md`, `ASSET_LICENSES.md` | Direction, status, licences |
 
 Rebuilding the assets is optional. It needs Python with numpy, scipy, shapely, pyproj, pyarrow, mapbox_earcut and pillow: run `tools/pipeline/fetch_overture.py` for each map layer, then `tools/build.sh <work_dir> <godot>`.
+
+The close-up vehicles and people come from `game_assets/meshy/` and are built separately: `python tools/pipeline/meshy_import.py ../game_assets/meshy <out_dir>`, then `godot --headless --path . --script res://bake/bake_hero.gd -- <out_dir>` and `godot --headless --path . --import`.

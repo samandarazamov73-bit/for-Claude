@@ -38,6 +38,9 @@ func _hw(t: TrafficManager, i: int) -> float: return 0.25 if t.kind[i] == t.CYCL
 func _traffic() -> void:
 	var t := w.traffic; var net := w.net; _view(Vector3(300, 420, 500), 12.0, -35.0); t.prefill()
 	check(t.alive == t.target, "vehicle population fills to its target (%d / %d)" % [t.alive, t.target])
+	_tick(); t.step(DT); var c0 := w.camera.global_position; var f0 := -w.camera.global_basis.z; var want := 0
+	for i in t.edge.size(): if t.used[i] and (t.pos[i].distance_to(c0) <= 30.0 or (t.pos[i] - c0).dot(f0) >= 0.25 * t.pos[i].distance_to(c0)): want += 1
+	check(want > 50 and t.drawn == want, "every vehicle in view reaches the renderer (%d of %d)" % [t.drawn, want])
 	var lane_overlap := 0; var red := 0; var entries := 0; var inside := 0; var pairs := 0; var kinds := {}; var es := {}; var samples := 0; var seen := 0; var still := PackedFloat32Array(); still.resize(t.edge.size()); var worst_still := 0.0; var moved := 0.0; var worst_at := ""; var lo := 9999; var hi := 0; var t0 := Time.get_ticks_usec(); var spent := 0
 	var n_steps := 30 * 200
 	for k in n_steps:
@@ -140,6 +143,7 @@ func _streaming() -> void:
 	var hidden := 0
 	for k: CityStreamer.Chunk in s.chunks.values(): for m in k.lite: if m.visible == (k.full != null): hidden += 1
 	check(hidden == 0, "each chunk shows exactly one level of detail")
+	_parked_near()
 	# camera: never inside a building, even when pushed through the densest blocks
 	var inside := 0
 	for i in 400: c.goal = Vector3(randf_range(-100, 800), 3.0, randf_range(-1200, 200)); c.set_process(false); c._process(0.1); for j in 12: c._process(0.1)
@@ -148,6 +152,15 @@ func _streaming() -> void:
 		for j in 40: c._process(0.1)
 		if c.position.y < w.data.height(c.position.x, c.position.z) - 0.2: inside += 1
 	check(inside == 0, "camera never rests inside a building (%d of 60 random pushes)" % inside)
+
+func _parked_near() -> void:
+	var s := w.streamer; var ok := 0; var tried := 0
+	for c: CityStreamer.Chunk in s.chunks.values():
+		if c.full == null or c.parked.is_empty() or tried >= 8: continue
+		var p: Vector4 = c.parked[0][1]; tried += 1; w.camera.global_position = Vector3(p.x + 3.0, p.y + 2.0, p.z); s._near_parked(); var n := 0
+		for m: MultiMesh in s._near.values(): n += m.visible_instance_count
+		if n > 0: ok += 1
+	check(tried > 0 and ok == tried, "parked cars next to the viewer are drawn in full detail (%d of %d places)" % [ok, tried])
 
 func _key(k: Key) -> void:
 	var e := InputEventKey.new(); e.keycode = k; e.pressed = true; w.hud._unhandled_key_input(e)

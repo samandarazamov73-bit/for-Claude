@@ -35,7 +35,11 @@ reflections/sky_reflections/ggx_samples=16
 limits/global_shader_variables/buffer_size=4096
 
 [shader_globals]
-city_time={
+
+city_eye={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}city_time={
 "type": "float",
 "value": 0.0
 }

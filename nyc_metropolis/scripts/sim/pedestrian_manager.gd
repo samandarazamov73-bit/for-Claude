@@ -7,23 +7,26 @@ enum Mode {WALK, WAIT, LEAVE}
 const TICK := 0.2
 const MAX_LEG := 55.0
 const NEAR := 120.0
+const PEOPLE: Array[String] = ["man", "woman", "suit", "girl"]
 var world: World; var net: RoadNetwork
 var target := 800; var alive := 0; var waiting := 0; var crossing := 0; var crossed_on_red := 0
 var edge := PackedInt32Array(); var back := PackedByteArray(); var leg := PackedInt32Array(); var mode := PackedByteArray(); var look := PackedInt32Array(); var used := PackedByteArray(); var dog := PackedByteArray()
-var speed := PackedFloat32Array(); var start := PackedFloat32Array(); var dur := PackedFloat32Array(); var lateral := PackedFloat32Array(); var yaw := PackedFloat32Array(); var cur := PackedFloat32Array(); var from := PackedVector3Array(); var to := PackedVector3Array()
-var mms: Array[MultiMesh] = []; var _clock := 0.0; var _now := 0.0
+var speed := PackedFloat32Array(); var start := PackedFloat32Array(); var dur := PackedFloat32Array(); var lateral := PackedFloat32Array(); var yaw := PackedFloat32Array(); var cur := PackedFloat32Array(); var phase := PackedFloat32Array(); var from := PackedVector3Array(); var to := PackedVector3Array()
+var mms: Array[MultiMesh] = []; var hero := 25.0; var _stride: Array = []; var _clock := 0.0; var _now := 0.0
 var _edges := PackedInt32Array(); var _acc := PackedFloat32Array(); var _centre := Vector3.INF; var _r := 0.0; var _pts: Dictionary = {}
 
 func setup(w: World) -> void:
 	world = w; net = w.net
-	for n in ["ped0", "ped1", "ped2", "ped3", "ped_l", "dog"]:
+	for p in PEOPLE: _stride.append(w.mats.hero_info[p].stride)
+	for n: String in ["man_h0", "woman_h0", "suit_h0", "girl_h0", "man_h1", "woman_h1", "suit_h1", "girl_h1", "ped_l", "dog", "ped_l"]:
 		var mm := CityMaterials.instances(w.streamer.model(n)); mm.custom_aabb = AABB(Vector3(-5000, -20, -5000), Vector3(10000, 200, 10000))
-		var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; mi.material_override = w.mats.person; mi.ignore_occlusion_culling = true; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if n == "ped_l" else GeometryInstance3D.SHADOW_CASTING_SETTING_ON; add_child(mi); mms.append(mm)
+		var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; mi.material_override = w.mats.hero(n.get_slice("_", 0)) if n.contains("_h") else w.mats.person; mi.ignore_occlusion_culling = true; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if mms.size() == 10 else (GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if n == "ped_l" or n.ends_with("_h1") else GeometryInstance3D.SHADOW_CASTING_SETTING_ON);      # the last set is the simple shadow of everybody drawn with the light model
+		add_child(mi); mms.append(mm)
 
 func apply(q: Dictionary) -> void:
-	target = q.people
+	target = q.people; hero = q.hero * 0.65
 	if edge.size() < target:
-		for a in [edge, back, leg, mode, look, used, dog, speed, start, dur, lateral, yaw, cur, from, to]: a.resize(target)
+		for a in [edge, back, leg, mode, look, used, dog, speed, start, dur, lateral, yaw, cur, phase, from, to]: a.resize(target)
 		for m in mms: m.instance_count = target
 
 func _path(e: int) -> PackedVector2Array:
@@ -73,6 +76,7 @@ func _begin(i: int, t: float) -> void:
 	if l > 0.05: yaw[i] = atan2(A.x - B.x, A.z - B.z)
 
 func _arrive(i: int, t: float) -> void:
+	if mode[i] != Mode.WAIT: phase[i] = fposmod(phase[i] + speed[i] * dur[i] / float(_stride[look[i] & 3][1 if speed[i] > 2.3 else 0]), 1.0)      # the feet carry on where the last leg ended
 	if mode[i] == Mode.LEAVE: used[i] = 0; alive -= 1; return
 	if mode[i] == Mode.WAIT:
 		if _can_cross(edge[i]): mode[i] = Mode.WALK; waiting -= 1; _begin(i, _now)
@@ -124,13 +128,16 @@ func step(dt: float) -> void:
 func position_of(i: int) -> Vector3: return from[i].lerp(to[i], clampf((_now - start[i]) / dur[i], 0.0, 1.0)) if mode[i] != Mode.WAIT else from[i]
 
 func _draw() -> void:
-	var cam := world.camera.global_position; var b: Array[PackedFloat32Array] = []; var n := PackedInt32Array([0, 0, 0, 0, 0, 0])
-	for k in 6: b.append(PackedFloat32Array())
+	var cam := world.camera.global_position; var b: Array[PackedFloat32Array] = []; var n := PackedInt32Array(); n.resize(11); var fwd := -world.camera.global_basis.z
+	for k in 11: b.append(PackedFloat32Array())
 	for i in edge.size():
 		if not used[i]: continue
-		var p := from[i]; var d2 := p.distance_squared_to(cam); var k := look[i] & 3 if d2 < NEAR * NEAR else 4; var c := cos(yaw[i]); var q := sin(yaw[i]); var h := 0.93 + float(look[i] % 17) * 0.009; var sp := 0.0 if mode[i] == Mode.WAIT else speed[i]; var t0 := fposmod(start[i], 64.0)
-		b[k].append_array([c, 0.0, q * h, p.x, 0.0, h, 0.0, p.y, -q, 0.0, c * h, p.z, 1.0, 1.0, 1.0, 1.0, t0, sp, float(look[i]), dur[i]]); n[k] += 1
-		if dog[i] and d2 < NEAR * NEAR: b[5].append_array([c, 0.0, q, p.x + c * 0.6 - q * 0.9, 0.0, 1.0, 0.0, p.y, -q, 0.0, c, p.z - q * 0.6 - c * 0.9, 1.0, 1.0, 1.0, 1.0, t0, sp, float(look[i]), dur[i]]); n[5] += 1
-	for k in 6:
+		var p := from[i]; var d2 := p.distance_squared_to(cam)
+		if d2 > 900.0 and (p - cam).dot(fwd) < 0.2 * sqrt(d2): continue
+		var k := (look[i] & 3) + (0 if d2 < hero * hero else 4) if d2 < NEAR * NEAR else 8; var c := cos(yaw[i]); var q := sin(yaw[i]); var h := 0.95 + float(look[i] % 17) * 0.006; var sp := 0.0 if mode[i] == Mode.WAIT else speed[i]; var t0 := fposmod(start[i], 64.0)
+		b[k].append_array([c, 0.0, q * h, p.x, 0.0, h, 0.0, p.y, -q, 0.0, c * h, p.z, phase[i], 1.0, 1.0, 1.0, t0, sp, float(look[i]), dur[i]]); n[k] += 1
+		if dog[i] and d2 < NEAR * NEAR: b[9].append_array([c, 0.0, q, p.x + c * 0.6 - q * 0.9, 0.0, 1.0, 0.0, p.y, -q, 0.0, c, p.z - q * 0.6 - c * 0.9, 1.0, 1.0, 1.0, 1.0, t0, sp, float(look[i]), dur[i]]); n[9] += 1
+	for k in range(4, 8): b[10].append_array(b[k]); n[10] += n[k]
+	for k in 11:
 		mms[k].visible_instance_count = n[k]
 		if n[k]: b[k].resize(mms[k].instance_count * 20); mms[k].buffer = b[k]

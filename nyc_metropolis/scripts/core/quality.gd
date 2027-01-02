@@ -6,9 +6,9 @@ signal changed
 enum {LOW, MEDIUM, HIGH}
 const NAMES: Array[String] = ["LOW", "MEDIUM", "HIGH"]
 const PRESETS: Array[Dictionary] = [
-	{"render_scale": 0.65, "shadows": 0, "texture": 1.0, "lod0": 420.0, "props": 0.55, "vehicles": 260, "people": 350, "trees": 0.5, "water": 0, "atmosphere": 0, "msaa": 0},
-	{"render_scale": 0.80, "shadows": 1, "texture": 0.0, "lod0": 750.0, "props": 0.80, "vehicles": 480, "people": 800, "trees": 0.8, "water": 1, "atmosphere": 1, "msaa": 1},
-	{"render_scale": 1.00, "shadows": 2, "texture": -0.4, "lod0": 1200.0, "props": 1.0, "vehicles": 750, "people": 1400, "trees": 1.0, "water": 1, "atmosphere": 1, "msaa": 1},
+	{"render_scale": 0.65, "shadows": 0, "texture": 1.0, "lod0": 420.0, "hero": 24.0, "props": 0.55, "vehicles": 260, "people": 350, "trees": 0.5, "water": 0, "atmosphere": 0, "msaa": 0},
+	{"render_scale": 0.80, "shadows": 1, "texture": 0.0, "lod0": 750.0, "hero": 36.0, "props": 0.80, "vehicles": 480, "people": 800, "trees": 0.8, "water": 1, "atmosphere": 1, "msaa": 1},
+	{"render_scale": 1.00, "shadows": 2, "texture": -0.4, "lod0": 1200.0, "hero": 50.0, "props": 1.0, "vehicles": 750, "people": 1400, "trees": 1.0, "water": 1, "atmosphere": 1, "msaa": 1},
 ]
 var v: Dictionary = PRESETS[MEDIUM].duplicate()
 var preset := MEDIUM

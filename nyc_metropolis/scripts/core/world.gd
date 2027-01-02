@@ -48,7 +48,7 @@ func _process(dt: float) -> void:
 	traffic.step(dt); people.step(dt); vessels.step(dt); life.step(dt)
 
 func _update_focus() -> void:
-	var p := camera.global_position; var f := -camera.global_basis.z; var alt := p.y - 2.6
+	var p := camera.global_position; RenderingServer.global_shader_parameter_set("city_eye", p); var f := -camera.global_basis.z; var alt := p.y - 2.6
 	var reach := alt / maxf(0.08, -f.y) if f.y < 0.0 else 4000.0
 	reach = clampf(reach, 0.0, minf(2200.0, 60.0 + alt * 2.5))          # near the horizon, stay with the streets below the viewer
 	var q := p + f * reach

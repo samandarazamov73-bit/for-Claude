@@ -11,7 +11,8 @@ const VMAX: Array[float] = [1.0, 1.08, 1.0, 0.95, 0.85, 0.8, 1.15, 0.95, 0.42, 0
 const MIX: Array[float] = [0.27, 0.27, 0.19, 0.09, 0.055, 0.035, 0.006, 0.004, 0.07, 0.01]
 const SPEED: Array[float] = [19.0, 14.0, 12.5, 11.5, 10.5, 9.5, 9.0, 4.0, 3.5]      # by road class
 const WEIGHT: Array[float] = [3.2, 3.0, 2.6, 2.2, 1.4, 0.8, 0.5, 0.05, 0.0]
-const LOD_NEAR := 230.0
+const TIERS := 4                                   ## detailed, light textured, far, simple shape that casts the shadow of the first two
+const DETAILED := BUS                              ## kinds up to this one have textured models
 
 var world: World; var net: RoadNetwork
 var target := 480
@@ -25,23 +26,26 @@ var claims: Dictionary = {}                   ## unsignalled junction -> vehicle
 var in_node: Dictionary = {}                  ## junction -> Array[int] of vehicles currently crossing it
 var pool: Array[int] = []
 var mms: Array = []
+var hero := 40.0                              ## radius of the fully detailed vehicles
+var light := 180.0                            ## radius of the light textured ones
 var spawn_edges: PackedInt32Array; var spawn_acc: PackedFloat32Array
 var _spawn_centre := Vector3.INF; var _spawn_r := 0.0; var _dt := 0.033
+var drawn := 0                               ## vehicles handed to the renderer in the last frame
 var stopped := 0; var completed_turns := 0
 
 func setup(w: World) -> void:
 	world = w; net = w.net
 	for k in MODEL.size():
 		var row := []
-		for lod in 2:
-			var n := MODEL[k] + ("_l" if lod == 1 else "")
-			if lod == 1 and k > VAN: row.append(null); continue
+		for lod in TIERS:
+			var tex := k <= DETAILED and lod < 2; var n := MODEL[k] + ("_h%d" % lod if tex else ("_l" if k <= VAN else ""))
+			if k > DETAILED and lod != 2: row.append(null); continue
 			var mm := CityMaterials.instances(w.streamer.model(n)); mm.custom_aabb = AABB(Vector3(-5000, -50, -5000), Vector3(10000, 400, 10000))
-			var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; mi.material_override = w.mats.prop; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if lod == 0 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mi.ignore_occlusion_culling = true; add_child(mi); row.append(mm)
+			var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; mi.material_override = w.mats.hero(MODEL[k]) if tex else w.mats.prop; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if lod == 3 else (GeometryInstance3D.SHADOW_CASTING_SETTING_ON if k > DETAILED else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF); mi.ignore_occlusion_culling = true; add_child(mi); row.append(mm)
 		mms.append(row)
 
 func apply(q: Dictionary) -> void:
-	target = q.vehicles
+	target = q.vehicles; hero = q.hero; light = q.hero * 4.5
 	if edge.size() < target: _grow(target)
 	for row in mms:
 		for mm in row: if mm and mm.instance_count < edge.size(): mm.instance_count = edge.size()
@@ -226,16 +230,22 @@ func _place(i: int, e: int, d: int) -> void:
 		pos[i] = net.pose(e, d, s[i], off); yaw[i] = lerp_angle(yaw[i], atan2(-net.fwd.x, -net.fwd.z), 0.22)
 
 func _draw() -> void:
-	var cam := world.camera.global_position; var bufs := []; var cnt := PackedInt32Array(); cnt.resize(MODEL.size() * 2)
-	for k in MODEL.size() * 2: bufs.append(PackedFloat32Array())
+	var cam := world.camera.global_position; var fwd := -world.camera.global_basis.z; var bufs: Array[PackedFloat32Array] = []; var cnt := PackedInt32Array(); cnt.resize(MODEL.size() * TIERS)
+	for k in MODEL.size() * TIERS: bufs.append(PackedFloat32Array())
 	for i in edge.size():
 		if not used[i]: continue
-		var p := pos[i]; var k := kind[i] * 2; if kind[i] <= VAN and p.distance_squared_to(cam) > LOD_NEAR * LOD_NEAR: k += 1
+		var p := pos[i]; var to := p - cam; var d2 := to.length_squared()
+		if d2 > 900.0 and to.dot(fwd) < 0.25 * sqrt(d2): continue            # well outside the view
+		var k := kind[i] * TIERS + (2 if kind[i] > DETAILED or d2 > light * light else (1 if d2 > hero * hero else 0))
 		var c := cos(yaw[i]); var q := sin(yaw[i]); cnt[k] += 1
-		(bufs[k] as PackedFloat32Array).append_array([c, 0.0, q, p.x, 0.0, 1.0, 0.0, p.y, -q, 0.0, c, p.z, 1.0, 1.0, 1.0, 1.0, float(paint[i]), float((paint[i] * 7 + i) % 24), float(brake[i]), 0.0])
-	for k in MODEL.size() * 2:
-		var mm: MultiMesh = mms[k >> 1][k & 1]
+		bufs[k].append_array([c, 0.0, q, p.x, 0.0, 1.0, 0.0, p.y, -q, 0.0, c, p.z, 1.0, 1.0, 1.0, 1.0, float(paint[i]), float((paint[i] * 7 + i) % 24), float(brake[i]), 0.0])
+	for k in range(3, (DETAILED + 1) * TIERS, TIERS): bufs[k].append_array(bufs[k - 3]); bufs[k].append_array(bufs[k - 2]); cnt[k] = cnt[k - 3] + cnt[k - 2]
+	drawn = 0
+	for k in MODEL.size() * TIERS: if k % TIERS < 3: drawn += bufs[k].size() / 20
+	for k in MODEL.size() * TIERS:
+		var mm: MultiMesh = mms[k / TIERS][k % TIERS]
 		if mm == null: continue
+		if bufs[k].size() != cnt[k] * 20: push_error("vehicle buffer out of step")
 		mm.visible_instance_count = cnt[k]
 		if cnt[k] == 0: continue
 		var b: PackedFloat32Array = bufs[k]; b.resize(mm.instance_count * 20); mm.buffer = b

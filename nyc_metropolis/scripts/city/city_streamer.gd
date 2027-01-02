@@ -15,7 +15,7 @@ const PROPS := {
 	"worker": ["worker", 420.0, 0.0, true, "person", 1], "sitter": ["sitter", 360.0, 0.0, false, "person", 1], "stander": ["ped", 420.0, 0.0, true, "person", 1], "parked": ["", 900.0, 0.0, true, "prop", 1]}
 
 class Chunk:
-	var key: Vector2i; var centre: Vector3; var lite: Array[MeshInstance3D] = []; var full: Node3D; var want := false; var pending: Array[String] = []; var tier1: Node3D; var occ: OccluderInstance3D
+	var key: Vector2i; var centre: Vector3; var lite: Array[MeshInstance3D] = []; var full: Node3D; var want := false; var pending: Array[String] = []; var tier1: Node3D; var occ: OccluderInstance3D; var parked: Array = []
 
 var world: World
 var chunks: Dictionary = {}
@@ -28,6 +28,8 @@ var _models: Dictionary = {}
 var _trees: Array[GeometryInstance3D] = []
 var _scaled: Array[GeometryInstance3D] = []
 var _prop_scale := 1.0
+var hero := 40.0                              ## parked cars closer than this are drawn in full detail
+var _near: Dictionary = {}                    ## model -> MultiMesh
 
 func setup(w: World) -> void:
 	world = w; var idx: Dictionary = world.data.index.city
@@ -61,6 +63,8 @@ func model(n: String) -> Mesh:
 	return _models[n]
 
 func apply(q: Dictionary) -> void:
+	hero = q.hero
+	for n in ["sedan", "taxi", "suv", "van", "truck"]: world.mats.hero(n).set_shader_parameter("near_cut", hero)
 	lod0_range = q.lod0; var s: float = q.props; _prop_scale = s
 	for t in _trees:
 		if is_instance_valid(t): (t as MultiMeshInstance3D).multimesh.visible_instance_count = int((t as MultiMeshInstance3D).multimesh.instance_count * q.trees)
@@ -72,7 +76,26 @@ func apply(q: Dictionary) -> void:
 func _process(dt: float) -> void:
 	_clock -= dt
 	if _clock <= 0.0: _clock = 0.25; _plan()
+	_near_parked()
 	_pump()
+
+## The instanced chunk copy of a parked car hides itself within the same radius (near_cut in vehicle.gdshader).
+func _near_parked() -> void:
+	var eye := world.camera.global_position; var b := {}
+	for n in ["sedan", "taxi", "suv", "van", "truck"]:
+		b[n] = PackedFloat32Array()
+		if not _near.has(n):
+			var mm := CityMaterials.instances(model(n + "_h0"), 64); mm.custom_aabb = AABB(Vector3(-5000, -50, -5000), Vector3(10000, 400, 10000)); var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; mi.material_override = world.mats.hero(n); mi.ignore_occlusion_culling = true; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(mi); _near[n] = mm
+	if eye.y < hero + 4.0:
+		for c: Chunk in chunks.values():
+			if c.full == null or maxf(absf(eye.x - c.centre.x), absf(eye.z - c.centre.z)) > 128.0 + hero + 20.0: continue
+			for q: Array in c.parked:
+				var p: Vector4 = q[1]
+				if Vector3(p.x, p.y, p.z).distance_to(eye) >= hero: continue
+				var co := cos(p.w); var si := sin(p.w); b[q[0]] += PackedFloat32Array([co, 0.0, si, p.x, 0.0, 1.0, 0.0, p.y, -si, 0.0, co, p.z, 1.0, 1.0, 1.0, 1.0, q[2], 0.0, -1.0, 0.0])
+	for n: String in b:
+		var mm: MultiMesh = _near[n]; var f: PackedFloat32Array = b[n]; var k := mini(f.size() / 20, 64); mm.visible_instance_count = k
+		if k: f.resize(64 * 20); mm.buffer = f
 
 func _plan() -> void:
 	var p := world.camera.global_position; var near: Array[Chunk] = []
@@ -137,27 +160,28 @@ func _props(c: Chunk, tier: int, parent: Node) -> void:
 			var h := hash(Vector2(a[i], a[i + 2])); var yaw := a[i + 3]; var sc := a[i + 4]; var cu := Color(h % 24, (h >> 5) % 24, float(h % 97) / 97.0, 0); var mdl: String = s[0]
 			if kind == "signal": yaw = PI * 0.5 - yaw; sc = 1.0; cu = Color(world.net.signals[int(a[i + 5])], a[i + 6], 0, 0)
 			elif s[4] == "person": cu = Color(0, 0, h % 1024, 0)
-			if kind == "stander": mdl = "ped%d" % (h % 4)
+			if kind == "stander": mdl = PedestrianManager.PEOPLE[h % 4] + "_h1"
 			if not sets.has(mdl): sets[mdl] = [[] as Array[Transform3D], PackedColorArray()]
 			if kind == "fire_escape":
 				for f in range(1, int(a[i + 5])): sets[mdl][0].append(Transform3D(Basis(Vector3.UP, yaw).scaled_local(Vector3(1, sc / 3.3, 1)), Vector3(a[i], a[i + 1] + sc * f, a[i + 2]))); sets[mdl][1].append(cu)
 			else: sets[mdl][0].append(Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3.ONE * sc), Vector3(a[i], a[i + 1], a[i + 2]))); sets[mdl][1].append(cu)
-		for m: String in sets: _multimesh(model(m), sets[m][0], sets[m][1], world.mats.person if s[4] == "person" else (world.mats.tree if s[4] == "tree" else world.mats.prop), s[1], s[3], parent)
+		for m: String in sets: _multimesh(model(m), sets[m][0], sets[m][1], world.mats.hero(m.get_slice("_", 0)) if m.ends_with("_h1") else world.mats.person if s[4] == "person" else (world.mats.tree if s[4] == "tree" else world.mats.prop), s[1], s[3], parent)
 
 func _parked(c: Chunk, parent: Node) -> void:
-	var spots := world.net.parking_in(c.key); var sets := {}
+	var spots := world.net.parking_in(c.key); var sets := {}; c.parked.clear()
 	for p: Vector4 in spots:
 		var h := hash(p); var r := h % 100; var m := "sedan_l" if r < 40 else ("suv_l" if r < 78 else ("van_l" if r < 90 else ("taxi_l" if r < 93 else "truck")))
 		for lod in 2:
-			if lod == 0: m = m.trim_suffix("_l")
-			elif m != "truck": m += "_l"
-			else: continue
+			m = m.get_slice("_", 0); var base := m; m += "_h1" if lod == 0 else ("_l" if m != "truck" else "")
 			var key := "%d%s" % [lod, m]
 			if not sets.has(key): sets[key] = [[] as Array[Transform3D], PackedColorArray()]
-			sets[key][0].append(Transform3D(Basis(Vector3.UP, p.w), Vector3(p.x, p.y, p.z))); sets[key][1].append(Color(0 if m.begins_with("taxi") else 1 + (h >> 7) % 11, 1 + (h >> 11) % 11, 0, 0))
+			sets[key][0].append(Transform3D(Basis(Vector3.UP, p.w), Vector3(p.x, p.y, p.z))); sets[key][1].append(Color(0 if m.begins_with("taxi") else 1 + (h >> 7) % 11, 1 + (h >> 11) % 11, -1 if lod == 0 else 0, 1 if lod == 0 else 0))
+			if lod == 0: c.parked.append([base, p, float(0 if base == "taxi" else 1 + (h >> 7) % 11)])
 	for k: String in sets:
-		var mi := _multimesh(model(k.substr(1)), sets[k][0], sets[k][1], world.mats.prop, 330.0 if k[0] == "0" and k != "0truck" else 1100.0, k[0] == "0", parent)
-		if k[0] == "1": mi.visibility_range_begin = 330.0 * _prop_scale
+		var mi := _multimesh(model(k.substr(1)), sets[k][0], sets[k][1], world.mats.hero(k.substr(1).get_slice("_", 0)) if k[0] == "0" else world.mats.prop, 210.0 if k[0] == "0" else 1100.0, false, parent)
+		if k[0] == "1":
+			mi.visibility_range_begin = 210.0 * _prop_scale
+			var sh := _multimesh(mi.multimesh.mesh, sets[k][0], sets[k][1], world.mats.prop, 330.0, true, parent); sh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 
 func _trees_build() -> void:
 	var d: Dictionary = world.data.props["tree"]; var lod := [[0.0, 190.0], [190.0, 430.0], [430.0, 6000.0]]

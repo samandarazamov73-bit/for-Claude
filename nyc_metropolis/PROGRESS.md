@@ -17,6 +17,7 @@
 - **Parks:** closed tree canopies with baked shadows, shrub borders, mown grass with leaves, paved paths.
 - **Streets:** real street graph with lanes, markings, crosswalks, 64 s signals, lamps, hydrants, bus stops, subway entrances, manholes, parked cars.
 - **Traffic:** ten vehicle types, car following, signal and junction rules, bus and taxi stops, bicycles, pooling.
+- **Close-up models:** sedan, taxi, SUV, van, truck, bus and four people have textured, AI-generated models near the camera, two detail levels each, with repainted bodies and clothes. Walking, running and standing are baked into textures, so hundreds of people animate on the GPU.
 - **People:** sidewalks, waiting and crossing on signal, doorways, joggers, dogs, bench sitters, vendors, construction workers.
 - **Water:** 22 vessels on routes checked against the coast, with wakes.
 - **Light:** golden hour with sun shadows baked for the whole city, real-time shadows near the camera, haze, clouds.
@@ -30,7 +31,7 @@
 - Vehicles do not change lanes along a block, signal turns, or leave and enter parking spaces. Passengers do not board.
 - People keep to their own slot on the sidewalk; they do not steer around each other.
 - No shop lettering or street-name signs.
-- People and vehicles are simple models, made for views from above. They look basic at street level.
+- Only six vehicle types have close-up models. The other types, and everything further away, are still simple shapes. There are four body types for all people, told apart by clothes and skin colour, and standing people share one pose.
 - Facades of most buildings are chosen by size and mapped material, so individual buildings differ from reality.
 - Sounds are synthesised, not recorded.
 
@@ -41,6 +42,7 @@
 - Godot prints "resources still in use at exit" when the project is closed. Memory is steady while it runs.
 - The Compatibility renderer has slightly darker streets than Mobile.
 - Reflections are an approximation: you see plausible blocks in the glass, not the exact building opposite.
+- At street level the close-up models add about a million triangles on High. Whether the M1 holds 30 fps there is unknown; Medium is the safer start.
 
 ## Measurements
 
@@ -49,12 +51,14 @@ Measured in a Linux container **without a GPU** (software rendering). Frame rate
 | Item | Value |
 |---|---|
 | Start to playable, after import | about 1.5 s |
-| Reference view, High | 678 draw calls, 1.0 M triangles |
+| Reference view, High | 695 draw calls, 1.0 M triangles |
 | Exploration at 150 m and heaviest view | measured before the realism pass: 609 and 766 draw calls; not repeated |
-| Video memory | 333 to 391 MB |
-| Traffic step, 480 vehicles | about 3 ms |
-| Pedestrian step, 800 people | 0.16 ms average |
-| Three streaming laps | memory unchanged at 350 MB, all chunks released |
+| Street level, High, three views | 524 to 660 draw calls, 3.0 to 3.7 M triangles. Before the close-up models three similar views had 2.0 to 2.5 M |
+| Street level, one view, Medium and Low | 2.3 M and 1.7 M triangles |
+| Video memory | 387 MB in the reference view, 355 to 506 MB at street level |
+| Traffic step, 480 vehicles | 2.7 to 3.5 ms |
+| Pedestrian step, 800 people | 0.14 to 0.19 ms average |
+| Three streaming laps | memory steady, all chunks released |
 | Same route before and after the realism pass, software rendering | 5.0 to 5.2 fps before, 5.4 to 5.6 fps after |
 | **Frame rate on MacBook Air M1** | **not measured** |
 
